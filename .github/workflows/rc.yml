@@ -74,6 +74,18 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
+      # Dependency cache per sub-run and lock. Twenty jobs fetching from Maven Central at once drew HTTP 429
+      # (Too Many Requests) in the first run, which left two sub-runs BLOCKED in setup. Products are still built
+      # from their locked commits on every run; only third-party downloads are reused.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: rc-deps-${{ matrix.subrun }}-${{ hashFiles('stack-lock.json') }}
+          restore-keys: rc-deps-${{ matrix.subrun }}-
+
       # Forseti's jobs build the upstream jars with the Maven version its candidate lock was taken with.
       - name: Maven ${{ matrix.maven }}
         if: matrix.maven != ''
@@ -87,6 +99,9 @@ jobs:
           echo "$RUNNER_TEMP/apache-maven-$V/bin" >> "$GITHUB_PATH"
 
       - name: Run ${{ matrix.subrun }}
+        # Download retries for Maven's resolver (HTTP 429/503 with back-off). Gates themselves still run once.
+        env:
+          MAVEN_ARGS: -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=15000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503
         run: bash scripts/rc/run-item.sh "${{ matrix.subrun }}"
 
       - name: Evidence

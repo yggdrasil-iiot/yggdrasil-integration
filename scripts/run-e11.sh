@@ -326,7 +326,7 @@ dc up -d e11-hivemq e11-postgres e11-temporal >"$E/logs/compose-up.log" 2>&1 \
   || { cat "$E/logs/compose-up.log"; blocked "docker compose up failed (set E11_COMPOSE_PROJECT to reuse an existing network if address pools are exhausted)"; }
 wait_port "$E11_BROKER_PORT" 90 || blocked "HiveMQ CE did not open :$E11_BROKER_PORT"
 ok=0   # a published port accepts connections before the broker inside is ready
-for i in $(seq 1 60); do dc logs e11-hivemq 2>/dev/null | grep -q "Started HiveMQ" && { ok=1; break; }; sleep 2; done
+for i in $(seq 1 60); do dc logs e11-hivemq 2>/dev/null | gq "Started HiveMQ" && { ok=1; break; }; sleep 2; done
 [ "$ok" = 1 ] || blocked "HiveMQ CE did not log 'Started HiveMQ'"
 ok=0
 for i in $(seq 1 60); do dc exec -T e11-postgres pg_isready -U hermod >/dev/null 2>&1 && { ok=1; break; }; sleep 2; done
@@ -399,9 +399,9 @@ muninn_refused() {  # label reason-ERE registry ref: refused before any message,
   before="$(msg_count)"
   muninn_feed "$1" "$3" "$4" "$MQTT_URL"
   [ "$code" -eq 1 ] || { mlog | tail -20; fail "Muninn exit $code, expected 1"; }
-  mlog | grep -Eq "^\[MUNINN\] refuse: .*($2)" \
+  mlog | gq -E "^\[MUNINN\] refuse: .*($2)" \
     || fail "Muninn refusal is not /$2/: $(mlog | grep -m1 refuse || echo none)"
-  mlog | grep -q '\[MUNINN\] birthed' && fail "a refused Muninn start reports a birth"
+  mlog | gq '\[MUNINN\] birthed' && fail "a refused Muninn start reports a birth"
   sleep 2
   after="$(msg_count)"
   event_record "$CASE" muninn "mqtt messages in $GROUP" "$before" "$after" 0
@@ -452,14 +452,14 @@ hermod_refused() {  # label error reason-ERE (empty: no reason expected)
   [ "$HCODE" = 409 ] || fail "Hermod answered $HCODE ($HBODY), expected 409"
   err="$(json_field "$HBODY" error)"; reason="$(json_field "$HBODY" reason)"
   [ "$err" = "$2" ] || fail "Hermod error '$err', expected '$2'"
-  if [ -n "$3" ]; then printf '%s' "$reason" | grep -Eq "$3" || fail "Hermod reason '$reason' is not /$3/"; fi
+  if [ -n "$3" ]; then printf '%s' "$reason" | gq -E "$3" || fail "Hermod reason '$reason' is not /$3/"; fi
   sleep 2
   ra="$(hermod_runs)"; ta="$(temporal_count)"
   event_record "$CASE" hermod "runs in GET /api/runs" "$rb" "$ra" 0
   event_record "$CASE" hermod "Temporal workflow executions" "$tb" "$ta" 0
   [ "$ra" -eq "$rb" ] || fail "$((ra - rb)) Hermod runs started by a refused reconcile"
   [ "$ta" -eq "$tb" ] || fail "$((ta - tb)) Temporal workflows started by a refused reconcile"
-  hlog | grep -q "reconciliation canonical .* attested by" && fail "Hermod logged an attested canonical"
+  hlog | gq "reconciliation canonical .* attested by" && fail "Hermod logged an attested canonical"
   H_REFUSAL="409 $err${reason:+: $reason}; 0 runs, 0 workflow starts"
 }
 hermod_ok() {  # label: one run started, attested by the publisher
@@ -508,7 +508,7 @@ twin_refused() {  # provenance attestation reason-ERE
   twin_expect_parsed
   [ "$T_PROV" = "$1" ] || fail "twin provenance $T_PROV, expected $1"
   [ "$T_ATT" = "$2" ] || fail "twin attestation $T_ATT, expected $2"
-  if [ -n "$3" ]; then printf '%s' "$T_REASON" | grep -Eq "$3" || fail "twin attestation reason '$T_REASON' is not /$3/"; fi
+  if [ -n "$3" ]; then printf '%s' "$T_REASON" | gq -E "$3" || fail "twin attestation reason '$T_REASON' is not /$3/"; fi
   [ "$T_FIND" -ge 1 ] || fail "twin reports no drift finding: the observation was not kept"
   event_record "$CASE" twin "setpoint proposals in GET /api/drift" 0 "$T_PROP" 0
   [ "$T_PROP" = 0 ] || fail "twin made $T_PROP proposals"
@@ -566,7 +566,7 @@ obs_start b2-01
 before="$(msg_count)"
 muninn_feed "$CASE" "$LIVE" "$UDT_REF" "$MQTT_URL"
 [ "$code" -eq 0 ] || { mlog | tail -20; fail "Muninn exit $code, expected 0"; }
-mlog | grep -q "^\[MUNINN\] $UDT_REF@$VER attested by $PUBLISHER" || fail "Muninn did not log $UDT_REF attested by $PUBLISHER"
+mlog | gq "^\[MUNINN\] $UDT_REF@$VER attested by $PUBLISHER" || fail "Muninn did not log $UDT_REF attested by $PUBLISHER"
 wait_line "$OBS_LOG" '^\[OBSERVE\] NDATA' 20 || fail "no NDATA after the signed start"
 after="$(msg_count)"
 event_record "$CASE" muninn "mqtt messages in $GROUP" "$before" "$after" ">0"
@@ -579,7 +579,7 @@ pass "default trust settings: attested by $PUBLISHER, NBIRTH byte-identical, NDA
 case_start B2-01/hermod
 case_inputs "$SP_FILE"
 hermod_start "$SP_FILE" "$CASE" || blocked "Hermod did not start on the setpoint file"
-hlog | grep -q "no published canonical" && fail "Hermod booted without the canonical"
+hlog | gq "no published canonical" && fail "Hermod booted without the canonical"
 SAVE="$(curl -s -o "$E/out/save-saga.json" -w '%{http_code}' -X POST "$HAPI/api/workflows?version=1.0.0" \
   -H 'Content-Type: application/json' --data-binary "@$(jp "$HERMOD/scripts/fixtures/compose/ot-recipe-stage-activate.json")")"
 [ "$SAVE" = 200 ] || blocked "saving ot-recipe-stage-activate@1.0.0 answered $SAVE ($(cat "$E/out/save-saga.json"))"
@@ -615,7 +615,7 @@ for v in "${VARIANTS[@]}"; do
     bifrost_verify "$1" "$2"
     policy_record "$CASE" granted "$1" "$2@$VER ($v)" bifrost "${BV_REASON:-none}" "exit $BV_RC"
     [ "$BV_RC" = 1 ] || fail "Bifrost verify $2 ($v) exit $BV_RC, expected 1"
-    printf '%s' "$BV_REASON" | grep -Eq "$BIF_RE" || fail "Bifrost refused $2 ($v) for '$BV_REASON', expected /$BIF_RE/"
+    printf '%s' "$BV_REASON" | gq -E "$BIF_RE" || fail "Bifrost refused $2 ($v) for '$BV_REASON', expected /$BIF_RE/"
   done
   pass "both refused: $BV_REASON"
 
@@ -627,7 +627,7 @@ for v in "${VARIANTS[@]}"; do
   muninn_verify_only "$CASE-setpoints" "$SREG" "$SP_REF"
   policy_record "$CASE" granted "$SREG" "$SP_REF@$VER ($v)" muninn "${M_REFUSAL:+refused}" "${M_REFUSAL:-exit $code}"
   [ "$code" -eq 1 ] || fail "Muninn on the $v setpoint file exit $code, expected 1"
-  printf '%s' "$M_REFUSAL" | grep -Eq "$MUN_RE" || fail "Muninn refused the $v setpoint file for '$M_REFUSAL'"
+  printf '%s' "$M_REFUSAL" | gq -E "$MUN_RE" || fail "Muninn refused the $v setpoint file for '$M_REFUSAL'"
   pass "UDT: exit 1, $udt_refusal, 0 messages; setpoint file: exit 1, $M_REFUSAL"
 
   case_start "B2-02/$v/hermod"
@@ -696,7 +696,7 @@ births_after="$(count_log '^\[OBSERVE\] NBIRTH')"
 event_record "$CASE" muninn "NBIRTH in $GROUP" "$births_before" "$births_after" 0
 [ "$code" -eq 1 ] || fail "the session exited $code, expected 1"
 [ "$births_after" -eq "$births_before" ] || fail "a second NBIRTH was published after revoking"
-tr -d '\r' <"$E/logs/muninn-session.log" | grep -Eq "\[MUNINN\] refuse: attestation refused: $REVOKED_RE $UDT_REF" \
+tr -d '\r' <"$E/logs/muninn-session.log" | gq -E "\[MUNINN\] refuse: attestation refused: $REVOKED_RE $UDT_REF" \
   || fail "the rebirth refusal is not the missing grant: $(tr -d '\r' <"$E/logs/muninn-session.log" | grep -m1 refuse || echo none)"
 policy_record "$CASE" revoked "$LIVE" "$UDT_REF@$VER" muninn refused "rebirth: $(tr -d '\r' <"$E/logs/muninn-session.log" | grep -m1 refuse)"
 obs_stop
@@ -751,7 +751,7 @@ case_inputs "$POLICY" "$UDT_DIR"
 before="$(msg_count)"
 muninn_feed "$CASE" "$LIVE" "$UDT_REF" "$MQTT_URL" --session 300 --max-cycles 3
 [ "$code" -eq 0 ] || { mlog | tail -20; fail "the restored session exited $code, expected 0"; }
-mlog | grep -q "^\[MUNINN\] $UDT_REF@$VER attested by $PUBLISHER" || fail "the restored session did not verify $PUBLISHER"
+mlog | gq "^\[MUNINN\] $UDT_REF@$VER attested by $PUBLISHER" || fail "the restored session did not verify $PUBLISHER"
 wait_line "$OBS_LOG" '^\[OBSERVE\] NDEATH bdSeq=0' 20 || fail "no NDEATH after the restored session"
 after="$(msg_count)"
 event_record "$CASE" muninn "mqtt messages in $GROUP" "$before" "$after" ">0"

@@ -381,8 +381,8 @@ PY"
 import sys, xml.etree.ElementTree as ET
 s = ET.parse(sys.argv[1]).getroot()
 n = {k: int(s.get(k, 0)) for k in ('tests', 'failures', 'errors', 'skipped')}
-case = [c for c in s.iter('testcase') if c.get('name') == 'deviceDataIsProcessInputAndNodeOnlyDataWithoutADeviceIsSplitOffAsNoDevice']
-ok = len(case) == 1 and not list(case[0])
+case = [c for c in s.iter('testcase') if (c.get('name') or '').rstrip('()') == 'deviceDataIsProcessInputAndNodeOnlyDataWithoutADeviceIsSplitOffAsNoDevice']
+ok = len(case) == 1 and not any(ch.tag in ('failure', 'error', 'skipped') for ch in case[0])
 line = 'BridgeCoreTest tests=%(tests)d failures=%(failures)d errors=%(errors)d skipped=%(skipped)d' % n
 line += ' noDevice=' + ('passed' if ok else 'missing-or-not-passed')
 good = ok and n['tests'] > 0 and n['failures'] == n['errors'] == n['skipped'] == 0
