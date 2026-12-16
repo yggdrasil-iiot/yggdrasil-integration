@@ -165,7 +165,7 @@ docker compose version >/dev/null 2>&1 || blocked "docker compose not available"
 pass "all tools found; $(java -version 2>&1 | head -1 | tr -d '\r')"
 
 case_start PRE-LOCK
-STACK_LOCK="$(jp "$LOCK")" WORK_DIR="$WORK_DIR" bash scripts/checkout-locked.sh >"$E/logs/checkout.log" 2>&1 \
+STACK_LOCK="$(jp "$LOCK")" WORK_DIR="$WORK_DIR" bash scripts/checkout-locked.sh bifrost muninn hermod resequence-twin-lab >"$E/logs/checkout.log" 2>&1 \
   || { cat "$E/logs/checkout.log"; blocked "checkout-locked.sh failed: $(tail -1 "$E/logs/checkout.log")"; }
 lock_get() { "$PY" -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8"))
 for k in sys.argv[2].split("."): d=d[k]
