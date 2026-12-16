@@ -109,8 +109,13 @@ wait_port() {  # port seconds
   for i in $(seq 1 "$2"); do port_busy "$1" && return 0; sleep 1; done
   return 1
 }
+# gq: grep -q that reads its whole input. Under pipefail, `producer | grep -q` can report "no match" for a line
+# that is there: grep -q exits at the first match and the producer then dies of SIGPIPE (exit 141), which the
+# pipeline returns. This showed up on a long Hermod log in CI.
+gq() { grep "$@" >/dev/null; }
+
 wait_line() {  # file ERE seconds
   local i
-  for i in $(seq 1 $(( $3 * 2 ))); do tr -d '\r' <"$1" 2>/dev/null | grep -Eq -- "$2" && return 0; sleep 0.5; done
+  for i in $(seq 1 $(( $3 * 2 ))); do tr -d '\r' <"$1" 2>/dev/null | gq -E -- "$2" && return 0; sleep 0.5; done
   return 1
 }

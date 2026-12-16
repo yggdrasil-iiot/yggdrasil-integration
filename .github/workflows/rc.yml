@@ -1,0 +1,166 @@
+# Release-candidate run (plan section 10, "CI and evidence": a release candidate needs E01-E12 at the locked versions).
+# This workflow runs E01-E11 against the one version set in stack-lock.json; E12's own live procedure is separate.
+#
+# plan: refuses a lock entry that is not a full commit SHA or an image digest, checks scenarios/e12-rc.json against
+#   the lock, runs the aggregator's self-test on synthetic job outputs (positive and negative controls) and emits the
+#   matrix, one job per sub-run of the scenario.
+# gate: one job per sub-run. scripts/rc/run-item.sh checks out the repositories the sub-run names at their locked
+#   commits and runs the owning repository's gate scripts there, passing it the locked checkouts of every other
+#   repository it reads. No step is retried. The job uploads its evidence directory (result.json, logs, the gate's own
+#   reports) as rc-<sub-run>-<attempt>; a re-run of a job uploads a second attempt, and the aggregate lists both.
+# aggregate: always runs after the gates; writes reports/<run-id>/summary.json (one entry per E item), junit.xml and
+#   versions.json, uploads them and fails unless every E item is PASS (a missing or blocked item is never PASS).
+name: rc
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - stack-lock.json
+      - scenarios/e12-rc.json
+      - scripts/rc/**
+      - .github/workflows/rc.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rc-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RC_RUN_ID: ${{ github.run_id }}
+
+jobs:
+  plan:
+    name: plan (lock, scenario, aggregator self-test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lock and scenario agree
+        run: python3 scripts/rc/rc.py check
+
+      - name: Aggregator self-test
+        run: python3 scripts/rc/rc.py selftest
+
+      - name: Matrix
+        id: matrix
+        run: |
+          m="$(python3 scripts/rc/rc.py matrix)"
+          echo "matrix=$m" >> "$GITHUB_OUTPUT"
+          python3 -c 'import json,sys; [print(e["subrun"], "java", e["java"], "timeout", e["timeout"]) for e in json.loads(sys.argv[1])["include"]]' "$m"
+
+  gate:
+    name: ${{ matrix.subrun }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: ${{ matrix.java }}
+          distribution: temurin
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      # Dependency cache per sub-run and lock. Twenty jobs fetching from Maven Central at once drew HTTP 429
+      # (Too Many Requests) in the first run, which left two sub-runs BLOCKED in setup. Products are still built
+      # from their locked commits on every run; only third-party downloads are reused.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: rc-deps-${{ matrix.subrun }}-${{ hashFiles('stack-lock.json') }}
+          restore-keys: rc-deps-${{ matrix.subrun }}-
+
+      # Forseti's jobs build the upstream jars with the Maven version its candidate lock was taken with.
+      - name: Maven ${{ matrix.maven }}
+        if: matrix.maven != ''
+        env:
+          V: ${{ matrix.maven }}
+        run: |
+          f=apache-maven-$V-bin.tar.gz; u=https://archive.apache.org/dist/maven/maven-3/$V/binaries
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$f" "$u/$f"
+          echo "$(curl -fsSL --retry 3 "$u/$f.sha512" | cut -c1-128)  $RUNNER_TEMP/$f" | sha512sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/apache-maven-$V/bin" >> "$GITHUB_PATH"
+
+      - name: Run ${{ matrix.subrun }}
+        # Download retries for Maven's resolver (HTTP 429/503 with back-off). Gates themselves still run once.
+        env:
+          MAVEN_ARGS: -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=15000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+        run: bash scripts/rc/run-item.sh "${{ matrix.subrun }}"
+
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc-${{ matrix.subrun }}-${{ github.run_attempt }}
+          path: work/rc/${{ env.RC_RUN_ID }}/${{ matrix.subrun }}/
+          if-no-files-found: warn
+
+  aggregate:
+    name: aggregate (E01-E11)
+    needs: [plan, gate]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      REPORT_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rc-e*
+          path: work/rc/collected
+
+      - name: Aggregate
+        id: agg
+        run: |
+          set +e
+          python3 scripts/rc/rc.py aggregate --results work/rc/collected --out "reports/$REPORT_ID" \
+            --run-id "$REPORT_ID" --integration-commit "$(git rev-parse HEAD)"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        if: always()
+        run: |
+          f="reports/$REPORT_ID/summary.json"
+          [ -f "$f" ] || { echo "no $f" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          python3 - "$f" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print("RC %s: %s" % (d["result"], d["counts"]))
+          print()
+          for i in d["items"]:
+              print("- %s %s: %s" % (i["item"], i["result"], i["reason"]))
+          for c in d["knownBlocked"] + d["blockedByDesign"]:
+              print("- BLOCKED case %s (%s): %s" % (c["caseId"], c["item"], c["reason"]))
+          if d["subRunsWithMoreThanOneAttempt"]:
+              print("- more than one attempt: %s" % ", ".join(d["subRunsWithMoreThanOneAttempt"]))
+          PY
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc-aggregate-${{ env.REPORT_ID }}
+          path: reports/
+          if-no-files-found: warn
+
+      - name: RC result
+        run: exit "${{ steps.agg.outputs.code }}"
