@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "description": "The versions an integration run uses. Every repository is checked out at its full commit; every image is pulled by digest. Jars are built from the locked commits by the named command and their SHA-256 is recorded in reports/<run-id>/versions.json.",
+  "repos": {
+    "bifrost": {
+      "url": "https://github.com/yggdrasil-iiot/bifrost",
+      "commit": "4d80b35ee2646fcefead70683a2701385ad069a0"
+    },
+    "muninn": {
+      "url": "https://github.com/yggdrasil-iiot/muninn",
+      "commit": "90cd4044da6378970e3a081f45278615a995e759"
+    },
+    "hermod": {
+      "url": "https://github.com/yggdrasil-iiot/hermod",
+      "commit": "52f3b023b7152554897b6435aa4da18c9b128aac"
+    },
+    "resequence-twin-lab": {
+      "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",
+      "commit": "f495e1dc483c726a3860166f675d6cb998b8a3e1"
+    }
+  },
+  "images": {
+    "hivemq-ce": "hivemq/hivemq-ce@sha256:bac6d4d1d815bffe4bc9a7fca8d06ea12b32d34f84ef2f1851ff4548560ee67b",
+    "postgres": "postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+    "temporal-auto-setup": "temporalio/auto-setup@sha256:b1edc1e20002d958c8182f2ae08dee877a125083683a627a44917683419ba6a8"
+  },
+  "jars": {
+    "bifrost-gates": {
+      "repo": "bifrost",
+      "path": "gates/target/bifrost-gates.jar",
+      "build": "mvn -q -pl core,sim,gates -am install -DskipTests"
+    },
+    "bifrost-sim": {
+      "repo": "bifrost",
+      "path": "sim/target/bifrost-sim.jar",
+      "build": "mvn -q -pl core,sim,gates -am install -DskipTests"
+    },
+    "muninn": {
+      "repo": "muninn",
+      "path": "target/muninn.jar",
+      "build": "mvn -q package -DskipTests"
+    },
+    "hermod-authoring-api": {
+      "repo": "hermod",
+      "path": "authoring-api/build/install/authoring-api/lib/authoring-api.jar",
+      "build": "./gradlew -q --no-daemon :authoring-api:installDist :opcua:installDist"
+    },
+    "hermod-opcua": {
+      "repo": "hermod",
+      "path": "opcua/build/install/opcua/lib/opcua.jar",
+      "build": "./gradlew -q --no-daemon :authoring-api:installDist :opcua:installDist"
+    },
+    "resequence-twin-control": {
+      "repo": "resequence-twin-lab",
+      "path": "control/target/resequence-twin-control-*.jar",
+      "build": "mvn -q -f control/pom.xml package -DskipTests"
+    }
+  }
+}

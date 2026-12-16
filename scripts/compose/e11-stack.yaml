@@ -1,0 +1,37 @@
+# Services the E11 run needs, started by scripts/run-e11.sh. Image references come from stack-lock.json
+# (the script exports them), so every image runs by digest. Host ports come from the script as well:
+# the broker defaults to 1886 so that gates using 1883 can run beside it. Temporal stays on 7233 because
+# Hermod's authoring API connects to localhost:7233 and has no setting for it.
+services:
+  e11-hivemq:
+    image: ${E11_IMAGE_HIVEMQ:?set by run-e11.sh from stack-lock.json}
+    ports:
+      - "${E11_BROKER_PORT:?}:1883"
+    environment:
+      HIVEMQ_ALLOW_ALL_CLIENTS: "true"   # HiveMQ CE 2026.x refuses every client without it
+  e11-postgres:
+    image: ${E11_IMAGE_POSTGRES:?set by run-e11.sh from stack-lock.json}
+    environment:
+      POSTGRES_USER: hermod
+      POSTGRES_PASSWORD: hermod
+      POSTGRES_DB: hermod
+    ports:
+      - "${E11_PG_PORT:?}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hermod"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  e11-temporal:
+    image: ${E11_IMAGE_TEMPORAL:?set by run-e11.sh from stack-lock.json}
+    depends_on:
+      e11-postgres:
+        condition: service_healthy
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: hermod
+      POSTGRES_PWD: hermod
+      POSTGRES_SEEDS: e11-postgres
+    ports:
+      - "7233:7233"

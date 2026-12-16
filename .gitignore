@@ -1,0 +1,4 @@
+# Per-run results and logs (uploaded by CI, never committed)
+reports/
+# Locked checkouts, builds, generated material and keys of a run
+work/
