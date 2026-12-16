@@ -20,7 +20,7 @@
     },
     "mimir": {
       "url": "https://github.com/yggdrasil-iiot/mimir",
-      "commit": "a4ea7481fb5de6c698ed99254e8be0772b58d261"
+      "commit": "0ac2ceea9690630b4ad12302ea08a47a57adbc44"
     },
     "muninn": {
       "url": "https://github.com/yggdrasil-iiot/muninn",
@@ -44,7 +44,9 @@
     }
   },
   "images": {
+    "conductor-standalone": "conductoross/conductor-standalone@sha256:099e36a7840616a979559fa0b2aebbcfada2c7b4b8c4c99cdc4679e8a26a7592",
     "hivemq-ce": "hivemq/hivemq-ce@sha256:bac6d4d1d815bffe4bc9a7fca8d06ea12b32d34f84ef2f1851ff4548560ee67b",
+    "kafka": "apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69",
     "postgres": "postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
     "temporal-auto-setup": "temporalio/auto-setup@sha256:b1edc1e20002d958c8182f2ae08dee877a125083683a627a44917683419ba6a8"
   },

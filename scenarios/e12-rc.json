@@ -1,0 +1,251 @@
+{
+  "id": "E12-RC",
+  "title": "Release-candidate run: E01-E11 against the one version set in stack-lock.json",
+  "script": "scripts/rc/run-item.sh",
+  "aggregator": "scripts/rc/rc.py aggregate",
+  "note": "Each sub-run checks out only the repositories it names, at the commits stack-lock.json locks, and runs the owning repository's own gate scripts there as black boxes. The other repositories a product gate reads are passed to it as the locked checkouts. An item is PASS only when every sub-run and every gate of it is PASS; a missing sub-run, a missing report, a known-blocked case or a blocked-by-design case is BLOCKED, never PASS.",
+  "imageAliases": [
+    {"tag": "hivemq/hivemq-ce:latest", "lockImage": "hivemq-ce", "usedBy": "hermod scripts/compose/broker.yml, vor docker-compose.yml"},
+    {"tag": "postgres:16", "lockImage": "postgres", "usedBy": "hermod docker-compose.yml"},
+    {"tag": "temporalio/auto-setup:1.25.2", "lockImage": "temporal-auto-setup", "usedBy": "hermod docker-compose.yml"},
+    {"tag": "conductoross/conductor-standalone:3.15.0", "lockImage": "conductor-standalone", "usedBy": "hermod docker-compose.yml"}
+  ],
+  "items": [
+    {
+      "id": "E01", "projects": "Mimir, Bifrost",
+      "judgement": "MI-01: the faithful definition is promoted, an incompatible one is promoted 0 times",
+      "subRuns": ["e01-mimir"]
+    },
+    {
+      "id": "E02", "projects": "Mimir, Tyr, Bifrost",
+      "judgement": "MI-02 and TY-02: hashes recomputed per stage, no missing link from source to submission evidence, approved and published bundle hashes equal",
+      "subRuns": ["e02-tyr"]
+    },
+    {
+      "id": "E03", "projects": "Bifrost, Muninn",
+      "judgement": "B2-01 Muninn start, M2-01..03: only signed input published by default, an earlier head refused",
+      "subRuns": ["e03-muninn"]
+    },
+    {
+      "id": "E04", "projects": "Muninn, Vor",
+      "judgement": "V1-02, V2-01..02: only values of approved mappings read, a new sample after rebirth",
+      "subRuns": ["e04-vor-recipe-allowed-unsigned", "e04-vor-all-signed"]
+    },
+    {
+      "id": "E05", "projects": "Bifrost, Hermod",
+      "judgement": "B1-01..05, H1-01..03: approve and refuse per command target and principal, applier call counts agree",
+      "subRuns": ["e05-hermod-r2-ncmd"]
+    },
+    {
+      "id": "E06", "projects": "twin, Muninn, Vor, Tyr",
+      "judgement": "twin Q01..Q12, M1-01..03, V1-01, TY-01, with the three negative controls of the owning gate",
+      "subRuns": ["e06-vor-gate", "e06-vor-nc-previous-value", "e06-vor-nc-non-finite", "e06-vor-nc-overlap"]
+    },
+    {
+      "id": "E07", "projects": "Hermod, twin",
+      "judgement": "H2-01..04, H3, T3: replay from the previous cursor after first-store failure, disconnect and rerun",
+      "subRuns": ["e07-e08-hermod-outbound"],
+      "caseFilter": {"e07-e08-outbound": "^(E07-|gate-H3$)"}
+    },
+    {
+      "id": "E08", "projects": "Hermod, twin",
+      "judgement": "T2, H2-03/05/06: id and generation kept on resume, new on full rerun, stale generations ignored, conflicting terminals judged both ways",
+      "subRuns": ["e07-e08-hermod-outbound"],
+      "caseFilter": {"e07-e08-outbound": "^E08-"}
+    },
+    {
+      "id": "E09", "projects": "Bifrost, Muninn, Forseti",
+      "fixedArm": {"subRun": "e09-forseti-f101-pinned", "why": "F1-01 is the fixed arm of E09: Forseti's own pinned baseline (live/stack-lock.json inside the locked forseti commit), so its Bifrost and Muninn commits follow from stack-lock.json through Forseti; they are recorded under e09FixedArm in versions.json, apart from the locked checkouts"},
+      "judgement": "F1-01..06: pinned and candidate results kept apart, Flink and Oracle agree on the same capture and every cut, the three drop-cut controls detected",
+      "subRuns": ["e09-forseti-f101-pinned", "e09-forseti-candidate", "e09-forseti-f105", "e09-forseti-f106-none", "e09-forseti-f106-drop-cut-flink",
+                  "e09-forseti-f106-drop-cut-oracle", "e09-forseti-f106-drop-cut-both"],
+      "sameExtra": {"key": "referenceSha256", "subRuns": ["e09-forseti-f106-none", "e09-forseti-f106-drop-cut-flink",
+                    "e09-forseti-f106-drop-cut-oracle", "e09-forseti-f106-drop-cut-both"],
+                    "why": "F1-06 replays against one reference registered before any engine run; every control job registers it again and the SHA-256 must be the same"}
+    },
+    {
+      "id": "E10", "projects": "Bifrost, Huginn",
+      "judgement": "HU-01..02: a valid policy, more than 0 observations, only the expected violations",
+      "subRuns": ["e10-huginn-seam"]
+    },
+    {
+      "id": "E11", "projects": "Bifrost, Muninn, Hermod, twin",
+      "judgement": "B2-01..03 in this repository: trust revocation seen at every re-verification point, only valid signatures accepted after restore",
+      "subRuns": ["e11"]
+    }
+  ],
+  "subRuns": {
+    "e01-mimir": {
+      "repos": ["mimir", "bifrost"], "java": "17", "python": "3.13", "timeoutMinutes": 45,
+      "gates": [
+        {"id": "e01-mi01-p2-regression", "owner": "mimir", "script": "scripts/run-p2-regression-gate.sh",
+         "pin": {"variable": "BIFROST_COMMIT", "repo": "bifrost"},
+         "report": {"kind": "marker", "pass": "^\\[GATE\\] PASS run-p2-regression-gate\\.sh", "also": "^\\[GATE\\] tests=[1-9][0-9]* skipped=0 failures=0 errors=0"}},
+        {"id": "e01-mimir-live", "owner": "mimir", "script": "scripts/run-mimir-gate.sh",
+         "report": {"kind": "marker", "pass": "^\\[GATE\\] PASS run-mimir-gate\\.sh"}}
+      ]
+    },
+    "e02-tyr": {
+      "repos": ["tyr", "mimir", "bifrost"], "java": "17", "python": "3.13", "timeoutMinutes": 30,
+      "gates": [
+        {"id": "e02", "owner": "tyr", "script": "scripts/e02_gate.py",
+         "report": {"kind": "cases", "summary": "summary.json"}}
+      ]
+    },
+    "e03-muninn": {
+      "repos": ["muninn", "bifrost"], "java": "17", "python": "3.13", "timeoutMinutes": 40,
+      "images": ["hivemq-ce"],
+      "gates": [
+        {"id": "e03", "owner": "muninn", "script": "scripts/run-muninn-gate.sh",
+         "report": {"kind": "cases", "summary": "summary.json"}}
+      ]
+    },
+    "e04-vor-recipe-allowed-unsigned": {
+      "repos": ["vor", "bifrost", "muninn"], "java": "21", "python": "3.13", "timeoutMinutes": 30,
+      "images": ["hivemq-ce"],
+      "gates": [
+        {"id": "e04-recipe-allowed-unsigned", "owner": "vor", "script": "scripts/vor_gate.py",
+         "report": {"kind": "cases", "summary": "summary.json"}}
+      ]
+    },
+    "e04-vor-all-signed": {
+      "repos": ["vor", "bifrost", "muninn"], "java": "21", "python": "3.13", "timeoutMinutes": 50,
+      "images": ["hivemq-ce"],
+      "gates": [
+        {"id": "e04-all-signed", "owner": "vor", "script": "scripts/vor_gate.py --all-signed",
+         "report": {"kind": "cases", "summary": "summary.json"}},
+        {"id": "e04-nc-bad-quality", "owner": "vor", "script": "scripts/vor_gate.py --all-signed --negative-control bad-quality",
+         "report": {"kind": "negative-control", "exit": 1, "pass": "^\\[GATE\\] FAIL gate-ii\\.bad "}},
+        {"id": "e04-nc-unit", "owner": "vor", "script": "scripts/vor_gate.py --all-signed --negative-control unit",
+         "report": {"kind": "negative-control", "exit": 1, "pass": "^\\[GATE\\] FAIL V1-02\\.unit "}},
+        {"id": "e04-nc-vor-publish", "owner": "vor", "script": "scripts/vor_gate.py --all-signed --negative-control vor-publish",
+         "report": {"kind": "negative-control", "exit": 1, "pass": "^\\[GATE\\] FAIL V2-02\\.vor-publish-count "}}
+      ]
+    },
+    "e05-hermod-r2-ncmd": {
+      "repos": ["hermod", "bifrost"], "java": "21", "python": "3.13", "timeoutMinutes": 60,
+      "images": ["postgres", "temporal-auto-setup", "conductor-standalone", "hivemq-ce"],
+      "gates": [
+        {"id": "e05", "owner": "hermod", "script": "scripts/run-r2-ncmd-gate.sh",
+         "report": {"kind": "cases", "summary": "summary.json"}}
+      ]
+    },
+    "e06-vor-gate": {
+      "repos": ["vor", "bifrost", "muninn", "resequence-twin-lab", "tyr"], "java": "21", "python": "3.13", "timeoutMinutes": 40,
+      "images": ["hivemq-ce"],
+      "gates": [
+        {"id": "e06", "owner": "vor", "script": "scripts/e06_quality_gate.py --steps tests,fixed-t,live",
+         "report": {"kind": "cases", "summary": "summary.json"}}
+      ]
+    },
+    "e06-vor-nc-previous-value": {
+      "repos": ["vor", "bifrost", "muninn", "resequence-twin-lab", "tyr"], "java": "21", "python": "3.13", "timeoutMinutes": 40,
+      "images": ["hivemq-ce"],
+      "gates": [
+        {"id": "e06-nc-previous-value", "owner": "vor", "script": "scripts/e06_quality_gate.py --steps live --negative-control previous-value",
+         "report": {"kind": "negative-control", "exit": 1, "pass": "^\\[GATE\\] NEGATIVE CONTROL previous-value: failed at live\\.B\\.M1-02\\.missing as intended"}}
+      ]
+    },
+    "e06-vor-nc-non-finite": {
+      "repos": ["vor", "bifrost", "muninn", "resequence-twin-lab", "tyr"], "java": "21", "python": "3.13", "timeoutMinutes": 40,
+      "images": ["hivemq-ce"],
+      "gates": [
+        {"id": "e06-nc-non-finite", "owner": "vor", "script": "scripts/e06_quality_gate.py --steps live --negative-control non-finite",
+         "report": {"kind": "negative-control", "exit": 1, "pass": "^\\[GATE\\] NEGATIVE CONTROL non-finite: failed at live\\.A\\.Q10-NaN as intended"}}
+      ]
+    },
+    "e06-vor-nc-overlap": {
+      "repos": ["vor", "bifrost", "muninn", "resequence-twin-lab", "tyr"], "java": "21", "python": "3.13", "timeoutMinutes": 40,
+      "images": ["hivemq-ce"],
+      "gates": [
+        {"id": "e06-nc-overlap", "owner": "vor", "script": "scripts/e06_quality_gate.py --steps live --negative-control overlap",
+         "report": {"kind": "negative-control", "exit": 1, "pass": "^\\[GATE\\] NEGATIVE CONTROL overlap: failed at live\\.B\\.Q04-Q09\\.overlap as intended"}}
+      ]
+    },
+    "e07-e08-hermod-outbound": {
+      "repos": ["hermod", "resequence-twin-lab"], "java": "21", "python": "3.12", "timeoutMinutes": 60,
+      "images": ["postgres", "temporal-auto-setup", "conductor-standalone", "hivemq-ce"],
+      "gates": [
+        {"id": "e07-e08-outbound", "owner": "hermod", "script": "scripts/run-outbound-emit-gate.sh",
+         "report": {"kind": "cases", "summary": "summary.json"}}
+      ]
+    },
+    "e09-forseti-f101-pinned": {
+      "repos": ["forseti"], "java": "17.0.21+9", "python": "3.13.18", "maven": "3.9.16", "timeoutMinutes": 75,
+      "images": ["hivemq-ce", "kafka"],
+      "gates": [
+        {"id": "e09-f101-lock", "owner": "forseti", "script": "scripts/build-live-jars.sh (live/stack-lock.json, the baseline lock)",
+         "report": {"kind": "marker", "pass": "^\\[RC\\] PASS fixed-arm jars match the baseline lock"}},
+        {"id": "e09-f101-pinned-loop", "owner": "forseti", "script": "scripts/run-full-loop-gate.sh --mode pinned",
+         "report": {"kind": "json", "summary": "run.json", "expect": [["outcome", "==", "passed"]]}}
+      ]
+    },
+    "e09-forseti-candidate": {
+      "repos": ["forseti", "bifrost", "muninn"], "java": "17.0.21+9", "python": "3.13.18", "maven": "3.9.16", "timeoutMinutes": 75,
+      "images": ["hivemq-ce", "kafka"],
+      "gates": [
+        {"id": "e09-candidate-lock", "owner": "forseti", "script": "scripts/build-live-jars.sh --lock live/stack-lock.candidate.json --write-lock",
+         "report": {"kind": "marker", "pass": "^\\[RC\\] PASS candidate lock names the locked Bifrost and Muninn commits"}},
+        {"id": "e09-signed-offline", "owner": "forseti", "script": "scripts/check-signed-live-fixtures.sh",
+         "report": {"kind": "json", "summary": "summary.json",
+                    "expect": [["failed", "==", 0], ["cases", ">", 0], ["passed", "==field", "cases"]]}},
+        {"id": "e09-full-loop-candidate", "owner": "forseti", "script": "scripts/run-full-loop-gate.sh --mode candidate",
+         "report": {"kind": "json", "summary": "run.json", "expect": [["outcome", "==", "passed"], ["mode", "==", "candidate"]]}}
+      ]
+    },
+    "e09-forseti-f105": {
+      "repos": ["forseti"], "java": "17.0.21+9", "python": "3.13.18", "timeoutMinutes": 30,
+      "gates": [
+        {"id": "e09-f105-bridge", "owner": "forseti", "script": "mvn -pl bridge test -Dtest=BridgeCoreTest",
+         "report": {"kind": "marker", "pass": "^\\[RC\\] PASS BridgeCoreTest tests=[1-9][0-9]* failures=0 errors=0 skipped=0 noDevice=passed"}}
+      ]
+    },
+    "e09-forseti-f106-none": {
+      "repos": ["forseti"], "java": "17.0.21+9", "python": "3.13.18", "timeoutMinutes": 150,
+      "images": ["kafka"],
+      "gates": [
+        {"id": "e09-f106-none", "owner": "forseti", "script": "forseti.jar gate --engine flink --live-recording (control none) + scripts/check-control-report.py",
+         "report": {"kind": "marker", "pass": "^\\[RC\\] check-control-report exit 0"}}
+      ]
+    },
+    "e09-forseti-f106-drop-cut-flink": {
+      "repos": ["forseti"], "java": "17.0.21+9", "python": "3.13.18", "timeoutMinutes": 150,
+      "images": ["kafka"],
+      "gates": [
+        {"id": "e09-f106-drop-cut-flink", "owner": "forseti", "script": "forseti.jar gate --engine flink --live-recording --negative-control drop-cut-flink + scripts/check-control-report.py",
+         "report": {"kind": "marker", "pass": "^\\[RC\\] check-control-report exit 0"}}
+      ]
+    },
+    "e09-forseti-f106-drop-cut-oracle": {
+      "repos": ["forseti"], "java": "17.0.21+9", "python": "3.13.18", "timeoutMinutes": 150,
+      "images": ["kafka"],
+      "gates": [
+        {"id": "e09-f106-drop-cut-oracle", "owner": "forseti", "script": "forseti.jar gate --engine flink --live-recording --negative-control drop-cut-oracle + scripts/check-control-report.py",
+         "report": {"kind": "marker", "pass": "^\\[RC\\] check-control-report exit 0"}}
+      ]
+    },
+    "e09-forseti-f106-drop-cut-both": {
+      "repos": ["forseti"], "java": "17.0.21+9", "python": "3.13.18", "timeoutMinutes": 150,
+      "images": ["kafka"],
+      "gates": [
+        {"id": "e09-f106-drop-cut-both", "owner": "forseti", "script": "forseti.jar gate --engine flink --live-recording --negative-control drop-cut-both + scripts/check-control-report.py",
+         "report": {"kind": "marker", "pass": "^\\[RC\\] check-control-report exit 0"}}
+      ]
+    },
+    "e10-huginn-seam": {
+      "repos": ["bifrost", "huginn"], "java": "17", "python": "3.13", "timeoutMinutes": 30,
+      "gates": [
+        {"id": "e10", "owner": "bifrost", "script": "scripts/test-huginn-seam-gate.sh",
+         "report": {"kind": "marker", "pass": "^\\[HST\\] RESULT status=PASS cases=[1-9][0-9]*$"}}
+      ]
+    },
+    "e11": {
+      "repos": ["bifrost", "muninn", "hermod", "resequence-twin-lab"], "java": "21", "python": "3.13", "timeoutMinutes": 60,
+      "images": ["hivemq-ce", "postgres", "temporal-auto-setup"],
+      "gates": [
+        {"id": "e11", "owner": "yggdrasil-integration", "script": "scripts/run-e11.sh",
+         "report": {"kind": "cases", "summary": "summary.json"}}
+      ]
+    }
+  }
+}

@@ -37,6 +37,31 @@ Bifrost의 `scripts/make-b2-fixtures.sh`가 신뢰 앵커 하나, 정책 하나,
 - **B2-03**: 발행 권한을 제거한다. 각 소비자는 자기 재검증 시점에 거부하며(Muninn은 rebirth와 다음 시작, Hermod는 재시작 없이 다음 reconcile 요청, 트윈은 재시작), 기존 발행물이 바뀌지 않았음을 해시로 입증한다. 권한을 복구하면 유효하게 서명된 자료만 받아들이고, 변조한 증명은 여전히 거부한다.
 - `scenarios/e11-signed-material.json`에 케이스 ID 43개가 나열되어 있다. 목록에 있으나 도달하지 못한 케이스는 PASS가 아니라 BLOCKED가 된다.
 
+## E12 릴리스 후보: E01~E11 고정 조합 실행
+
+`.github/workflows/rc.yml`은 하나의 버전 묶음인 `stack-lock.json`을 기준으로 E01-E11을 실행한다. 수동 실행하거나 `stack-lock.json`, `scenarios/e12-rc.json`, `scripts/rc/**`, `rc.yml`을 바꾼 pull request에서 돌아간다.
+
+- `scenarios/e12-rc.json`은 11개 항목과 20개 하위 실행을 정의한다.
+- 각 하위 실행은 작업 하나로 돌아간다. 필요한 저장소만 잠금 커밋으로 체크아웃하고, 나머지 잠금 체크아웃을 넘겨 제품 자체 게이트를 수정 없이 실행한다.
+- 제품 compose 파일의 태그 이미지에는 같은 태그 아래 잠금 다이제스트가 적용된다.
+
+```bash
+bash scripts/rc/run-item.sh <sub-run>   # 하위 실행 하나를 로컬에서 실행
+python scripts/rc/rc.py matrix          # 하위 실행 목록 출력
+python scripts/rc/rc.py selftest        # 집계기의 점검 실행
+```
+
+집계 작업은 `reports/<run-id>/` 아래에 결과를 기록한다.
+
+- `summary.json`(항목당 한 건), `junit.xml`, `versions.json`을 남긴다.
+- `items/<sub-run>/`에 작업별 로그와 제품 게이트 자체 보고서를 모은다.
+
+결과는 11개 항목이 모두 PASS일 때만 PASS다. 누락된 작업, 누락된 보고서, 잠금 커밋이 아닌 체크아웃, 알려진 차단 케이스는 모두 BLOCKED이며 PASS가 되지 않는다. 종료 코드는 0 PASS, 1 FAIL, 3 BLOCKED다.
+
+- 재시도는 하지 않는다. 작업을 수동으로 다시 실행하면 `summary.json`에 다른 시도로 기록된다.
+- E09에는 고정 조합(F1-01)과 후보 조합이 있다. 고정 조합은 잠금 Forseti 커밋 안에 기록된 Forseti 자체 기준 버전을 실행한다. 이 버전은 `versions.json`의 `e09FixedArm`에 따로 기록되며 혼합 버전으로 치지 않는다.
+- 알려진 차단 케이스는 E02의 `E02-XLINK-SNAPSHOT-TO-SUBMISSION`이다. Tyr의 제출 단계가 아직 구현되지 않았으므로 구현될 때까지 릴리스 후보 결과는 BLOCKED다.
+
 ## 보고서
 
 실행할 때마다 `reports/<run-id>/`에 아래 파일을 기록한다. `reports/`와 `work/`는 커밋하지 않는다.
