@@ -4,15 +4,15 @@
   "repos": {
     "bifrost": {
       "url": "https://github.com/yggdrasil-iiot/bifrost",
-      "commit": "5a6a3577815364e6140ea17066056e7edd751043"
+      "commit": "acaa00f9df0d3e47d5cde6df31089fbdfdc1a1fc"
     },
     "forseti": {
       "url": "https://github.com/yggdrasil-iiot/forseti",
-      "commit": "25308bf988de4a90e5fe9fca6be0b9efbed3e439"
+      "commit": "67350550b5c27b802fcd5d8279c49665d2f9a32a"
     },
     "hermod": {
       "url": "https://github.com/yggdrasil-iiot/hermod",
-      "commit": "510960376ad343a711f702273acd453907eef346"
+      "commit": "cbb09b8aaab84578ee0fb77ade43c25110a30024"
     },
     "huginn": {
       "url": "https://github.com/yggdrasil-iiot/huginn",
@@ -24,7 +24,7 @@
     },
     "muninn": {
       "url": "https://github.com/yggdrasil-iiot/muninn",
-      "commit": "30900a56cec668e39dcb58627d8c87ee82cf7c8c"
+      "commit": "9796df19989dcb6808404eb82e1d3fce35c5b21e"
     },
     "resequence-twin-lab": {
       "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",

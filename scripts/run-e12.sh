@@ -1279,12 +1279,12 @@ c_broker_cut() {
   fi
   # Hermod's worker logs nothing when its NCMD client reconnects (Paho automatic reconnect, growing back-off). A run
   # started before it is back must fail closed: no NCMD, no ledger intent, compensated. Up to four runs, 30 s apart.
-  local n=0 done_run="" refused="" wmark umark amark li0 nc0 st cmark armark res
+  local n=0 done_run="" refused="" wmark umark amark li0 nc0 st cmark res
   while [ "$n" -lt 4 ] && [ -z "$done_run" ]; do
     n=$((n + 1))
     wmark="$(grep -c 'ncmd write not sent' "$WLOG" || true)"; umark="$(grep -c 'is unconfirmed: ncmd write timeout' "$WLOG" || true)"
     amark="$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/Rpm ok=true' "$HLOG" || true)"; li0="$(ledger_total intents)"; nc0="$(pcount --kind NCMD)"
-    cmark="$(grep -c 'ncmd call not sent' "$WLOG" || true)"; armark="$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/ApplyRecipe' "$HLOG" || true)"
+    cmark="$(grep -c 'ncmd call not sent' "$WLOG" || true)"
     RUN="e12-after-cut-$n-$$"; RUN_REQ="req-after-cut-$n-$(newid)"
     reconcile "$RUN" "$RUN_REQ"
     [ "$HCODE" = 200 ] || no "reconcile after the cut answered $HCODE ($HBODY)" || return 1
@@ -1301,19 +1301,12 @@ c_broker_cut() {
         curl -fsS -X POST "$HAPI/api/runs/$RUN/approve" >/dev/null || no "approve of $RUN failed" || return 1
         res="$(completed "$RUN" 150)"
         if ! printf '%s' "$res" | e12_has '"completed":true'; then
-          # Seen once on CI: the write went through after the reconnect, then the worker's call client (a second
-          # MQTT connection, one per apply block) reported 'ncmd call not sent: Connection lost'. That is fail-closed
-          # only if the call reached no device (no ApplyRecipe at Heimdall) and the write was compensated.
+          # A call lost after the gate ('ncmd call not sent: Connection lost') was seen twice on CI. Its cause was the
+          # E05 relay, not Hermod: when the broker went away the relay kept the client side of a connection open on
+          # Linux, so the worker's call client held a dead link until its keepalive gave up (fixed in
+          # yggdrasil-iiot/hermod#53). A run that passed the gate after the reconnect must now complete.
           if [ "$(grep -c 'ncmd call not sent' "$WLOG" || true)" -gt "$cmark" ]; then
-            sleep 2
-            [ "$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/ApplyRecipe' "$HLOG" || true)" = "$armark" ] \
-              || no "$RUN: the worker reported the call not sent, but Heimdall applied ApplyRecipe" || return 1
-            printf '%s' "$res" | e12_has '"compensatedInReverseOrder":\["opcua.write"' \
-              || no "$RUN: the call was not sent but the write was not compensated first ($res)" || return 1
-            event_record "$CASE" heimdall "ApplyRecipe applies of fail-closed $RUN" "$armark" "$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/ApplyRecipe' "$HLOG" || true)" 0
-            step_record "$CASE" "$RUN_REQ" "$SP_REF@$VER" refused "call not sent after the gate ($(grep 'ncmd call not sent' "$WLOG" | tail -1 | sed 's/.*not sent: //' | tr -d "\r'" | cut -c1-60)): 0 ApplyRecipe, write compensated"
-            refused="$refused $RUN(call)"
-            sleep 30; continue
+            no "$RUN passed the activate gate after the reconnect but the worker reported '$(grep 'ncmd call not sent' "$WLOG" | tail -1 | sed 's/.*not sent: //' | tr -d "\r'" | cut -c1-60)' ($res)" || return 1
           fi
           no "$RUN did not complete ($res)" || return 1
         fi
@@ -1340,7 +1333,7 @@ c_broker_cut() {
   [ -n "$done_run" ] || no "no run completed in 4 attempts after the reconnect (fail-closed:$refused)" || return 1
   local ok2=0; for i in $(seq 1 40); do twin_cleared "$done_run" && { ok2=1; break; }; sleep 1; done
   [ "$ok2" = 1 ] || no "the twin did not record $done_run after the reconnect" || return 1
-  ACTUAL="broker stopped 8 s and started; twin and Heimdall lost and regained the broker; ${refused:+runs that failed closed first (write not sent: 0 ledger intents; (call) not sent after the gate: 0 ApplyRecipe, write compensated):$refused; }$done_run completed and reached the twin"
+  ACTUAL="broker stopped 8 s and started; twin and Heimdall lost and regained the broker; ${refused:+runs that failed closed first (write not sent: 0 ledger intents):$refused; }$done_run completed and reached the twin"
 }
 run_case S4/broker-cut S4/revocation -- c_broker_cut
 
