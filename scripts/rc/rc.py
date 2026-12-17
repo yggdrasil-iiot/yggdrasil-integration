@@ -17,6 +17,8 @@ Classification, never more lenient than the product gate:
   - a gate with a case report is PASS only with exit 0, at least one case, every case PASS (after the item's case
     filter) and no known-blocked case; any BLOCKED case makes it BLOCKED, any FAIL case FAIL; a report that does not
     meet the gate's report.require (for example the profile it must have run in) is FAIL;
+  - a case report that lacks a case named in the gate's report.requiredCases, names one more than once, or whose
+    knownBlocked list differs from its BLOCKED cases flagged known-blocked is FAIL, whatever its other cases say;
   - a marker gate is PASS only with exit 0 and its marker lines in the log; exit 0 without them is BLOCKED;
   - a negative control is PASS only when it exits with its intended code and names its intended failure;
   - an item is the worst of its gates and of its blocked-by-design cases (FAIL > BLOCKED > PASS); the run is PASS only
@@ -43,6 +45,7 @@ RANK = {"PASS": 0, "BLOCKED": 1, "FAIL": 2}
 REQUIRE_OPS = {"==": lambda got, want: got == want,
                "startswith": lambda got, want: isinstance(got, str) and got.startswith(want)}
 EXIT = {"PASS": 0, "FAIL": 1, "BLOCKED": 3}
+XLINK = "E02-XLINK-SNAPSHOT-TO-SUBMISSION"
 
 
 def load(path):
@@ -137,6 +140,11 @@ def check(scenario, lock):
             for req in g["report"].get("require") or []:
                 if len(req) != 3 or req[1] not in REQUIRE_OPS:
                     bad.append("scenario: gate %s has a bad report.require entry %r" % (g["id"], req))
+            rc_ids = g["report"].get("requiredCases")
+            if rc_ids is not None and (g["report"]["kind"] != "cases" or not rc_ids or len(set(rc_ids)) != len(rc_ids)
+                                       or not all(isinstance(x, str) and x for x in rc_ids)):
+                bad.append("scenario: gate %s has a bad report.requiredCases (a cases report, unique non-empty ids)"
+                           % g["id"])
     for a in scenario.get("imageAliases", []):
         if a["lockImage"] not in lock.get("images", {}):
             bad.append("scenario: alias %s names image %s, which the lock does not name" % (a["tag"], a["lockImage"]))
@@ -161,6 +169,24 @@ def norm_cases(summary):
         out.append({"caseId": cid, "result": res if res in RANK else "BLOCKED",
                     "reason": c.get("skipReason") or c.get("failReason") or c.get("actual"),
                     "knownBlocked": bool(c.get("knownBlocked"))})
+    return out
+
+
+def broken_contract(rep, summary):
+    """How a case report breaks its contract: a required case missing or repeated, or a knownBlocked list that is not
+    the set of BLOCKED cases flagged known-blocked (empty list when it keeps it). Checked before any case filter."""
+    cases = norm_cases(summary)
+    ids = [c["caseId"] for c in cases]
+    out = []
+    for cid in rep.get("requiredCases") or []:
+        n = ids.count(cid)
+        if n != 1:
+            out.append("required case %s %s" % (cid, "missing" if n == 0 else "reported %d times" % n))
+    listed = summary.get("knownBlocked")
+    if listed is not None:
+        flagged = sorted(c["caseId"] for c in cases if c["result"] == "BLOCKED" and c["knownBlocked"])
+        if not isinstance(listed, list) or sorted(listed) != flagged:
+            out.append("knownBlocked %r is not the BLOCKED cases flagged known-blocked %r" % (listed, flagged))
     return out
 
 
@@ -243,6 +269,9 @@ def classify_gate(gate, rec, base, case_filter=None):
             return dict(out, result="FAIL", reason="; ".join(probs))
         return dict(out, result="PASS", reason="exit 0; " + ", ".join("%s=%s" % kv for kv in out["counts"].items()))
     # kind == "cases"
+    broken = broken_contract(rep, summary)
+    if broken:
+        return dict(out, result="FAIL", reason="the report breaks its case contract: " + "; ".join(broken))
     cases = norm_cases(summary)
     if case_filter:
         rx = re.compile(case_filter)
@@ -545,14 +574,15 @@ def synth(scenario, lock, root, sid, mutate=None):
                 body = {"cases": 9, "passed": 9, "failed": 0} if rep["summary"] == "summary.json" else \
                     {"outcome": "passed", "mode": "candidate"}
             else:
-                ids = ["E07-a", "gate-H3", "E08-b", "gate-T1"] if g["id"] == "e07-e08-outbound" else ["PRE-1", "CASE-1"]
+                ids = ["E07-a", "gate-H3", "E08-b", "gate-T1"] if g["id"] == "e07-e08-outbound" else \
+                    [c for c in rep.get("requiredCases") or [] if c != XLINK] or ["PRE-1", "CASE-1"]
                 body = {"result": "PASS", "cases": [{"caseId": c, "result": "PASS"} for c in ids]}
                 for path, op, want in rep.get("require") or []:
                     body[path] = want if op == "==" else want + " (synthetic)"
                 if g["id"] == "e02":
-                    body["cases"].append({"caseId": "E02-XLINK-SNAPSHOT-TO-SUBMISSION", "status": "BLOCKED",
+                    body["cases"].append({"caseId": XLINK, "status": "BLOCKED",
                                           "skipReason": "Tyr P4-F D not implemented", "knownBlocked": True})
-                    body["knownBlocked"] = ["E02-XLINK-SNAPSHOT-TO-SUBMISSION"]
+                    body["knownBlocked"] = [XLINK]
             dump(body, os.path.join(d, rel))
             rec["reports"] = {rep["summary"]: rel}
         with open(os.path.join(d, log), "w", encoding="utf-8", newline="\n") as f:
@@ -611,26 +641,35 @@ def selftest():
             if sid not in skip:
                 synth(scen, lock, root, sid, mut.get(sid))
 
-    # Positive control of the aggregator itself: with E02's link present (and no blocked-by-design case),
-    # every synthetic job passing gives PASS. An aggregator that never says PASS fails here.
+    # Positive control of the aggregator itself: with E02's link present (its cross-link case PASS, nothing
+    # known-blocked, no blocked-by-design case), every synthetic job passing gives PASS. An aggregator that never says
+    # PASS fails here.
     clean = json.loads(json.dumps(scenario))
     for i in clean["items"]:
         i.pop("blockedByDesign", None)
 
-    def no_known(r, d):
-        p = os.path.join(d, r["gates"][0]["reports"]["summary.json"])
-        b = load(p)
-        b["cases"] = [c for c in b["cases"] if c.get("caseId") != "E02-XLINK-SNAPSHOT-TO-SUBMISSION"]
-        b.pop("knownBlocked")
-        dump(b, p)
+    def e02_summary(edit):
+        def mutate(r, d):
+            p = os.path.join(d, r["gates"][0]["reports"]["summary.json"])
+            b = load(p)
+            edit(b)
+            dump(b, p)
+        return mutate
+
+    def link_passes(b):
+        for c in b["cases"]:
+            if c.get("caseId") == XLINK:
+                c.update(status="PASS", skipReason=None, knownBlocked=False)
+        b["knownBlocked"] = []
+    no_known = e02_summary(link_passes)
     run_case("positive", clean, lambda s, d: all_pass(s, d, **{"e02-tyr": no_known}), "PASS",
              {"E%02d" % n: "PASS" for n in range(1, 12)})
 
     # The real scenario with every job passing: only E02's known-blocked cross-link keeps the run from PASS.
     summ = run_case("as-planned", scenario, all_pass, "BLOCKED",
                     dict({"E%02d" % n: "PASS" for n in range(1, 12)}, E02="BLOCKED"))
-    if [c["caseId"] for c in summ["knownBlocked"]] != ["E02-XLINK-SNAPSHOT-TO-SUBMISSION"]:
-        failures.append("as-planned: E02-XLINK-SNAPSHOT-TO-SUBMISSION not listed as known-blocked")
+    if [c["caseId"] for c in summ["knownBlocked"]] != [XLINK]:
+        failures.append("as-planned: %s not listed as known-blocked" % XLINK)
         print("[RC-SELFTEST] FAIL as-planned: knownBlocked is %s" % summ["knownBlocked"])
     v = summ["_versions"]
     fa = v.get("e09FixedArm") or {}
@@ -708,6 +747,23 @@ def selftest():
         run_case(name, clean, lambda s, d, kv=kv: all_pass(s, d, **{"e07-e08-hermod-outbound": summary_set(**kv),
                                                                       "e02-tyr": no_known}),
                  "FAIL", {"E07": "FAIL", "E08": "FAIL"})
+
+    # Negative: E02's report breaks its case contract while every case it does name passes or is known-blocked: the
+    # cross-link case is missing, a case is reported twice, or the knownBlocked list leaves out the blocked cross-link.
+    # Each makes E02 FAIL, so a gate that silently drops the cross-link can never let the run PASS.
+    def drop_link(b):
+        b["cases"] = [c for c in b["cases"] if c.get("caseId") != XLINK]
+        b["knownBlocked"] = []
+
+    def repeat_case(b):
+        b["cases"].append(dict(b["cases"][0]))
+
+    def unlist_link(b):
+        b["knownBlocked"] = []
+    for name, scen, edit in (("e02-link-missing", clean, drop_link), ("e02-case-repeated", scenario, repeat_case),
+                             ("e02-known-list-differs", scenario, unlist_link)):
+        run_case(name, scen, lambda s, d, edit=edit: all_pass(s, d, **{"e02-tyr": e02_summary(edit)}),
+                 "FAIL", {"E02": "FAIL"})
 
     # Negative: a gate that stopped before writing its report (exit 3) is BLOCKED.
     def no_report(r, d):

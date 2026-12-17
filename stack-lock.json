@@ -36,7 +36,7 @@
     },
     "tyr": {
       "url": "https://github.com/yggdrasil-iiot/tyr",
-      "commit": "f1a749ae0eb1a1844bff46b0357153948c037cdf"
+      "commit": "d09479812f90daf5ea54b6cf5e16f4c765ac27f7"
     },
     "vor": {
       "url": "https://github.com/yggdrasil-iiot/vor",

@@ -61,7 +61,9 @@ python scripts/rc/rc.py selftest        # 집계기의 점검 실행
 - 재시도는 하지 않는다. 작업을 수동으로 다시 실행하면 `summary.json`에 다른 시도로 기록된다.
 - E09에는 고정 조합(F1-01)과 후보 조합이 있다. 고정 조합은 잠금 Forseti 커밋 안에 기록된 Forseti 자체 기준 버전을 실행한다. 이 버전은 `versions.json`의 `e09FixedArm`에 따로 기록되며 혼합 버전으로 치지 않는다.
 - E07과 E08은 잠금 Bifrost 체크아웃을 사용해 Hermod 자체 게이트 `scripts/run-outbound-emit-gate.sh`를 서명 프로파일(`HERMOD_EMIT_GATE_PROFILE=signed`)로 실행한다. 집계기는 프로파일이 `signed`가 아니거나, 대조군 실행이거나, 프로파일 검사가 `PASS`로 시작하지 않으면 모든 케이스가 통과했더라도 게이트의 `summary.json`을 `FAIL`로 처리한다.
-- 알려진 차단 케이스는 E02의 `E02-XLINK-SNAPSHOT-TO-SUBMISSION`이다. Tyr의 제출 단계가 아직 구현되지 않았으므로 구현될 때까지 릴리스 후보 결과는 BLOCKED다.
+- E02의 Tyr 게이트는 MI-02(Mimir 해석에서 Tyr 수신)와 TY-02(Tyr 제출, Bifrost 검증, 분리 승인, 발행) 두 사슬을 따로 검사하며 둘 다 동작한다. Tyr가 수신한 Mimir 해석 스냅샷을 제출에 채택하고 Bifrost가 그 증거를 독립 검증하는 경로는 아직 없다(Tyr P4-F D, 우선 Tyr 저장소 `MVP-PLAN.md`의 D0 슬라이스). 따라서 이 경로가 채워지기 전까지 `E02-XLINK-SNAPSHOT-TO-SUBMISSION`은 알려진 차단 케이스로 남고 릴리스 후보 결과는 `BLOCKED`다.
+- 시나리오는 E02의 필수 케이스 20건을 `requiredCases`에 나열한다. 집계기는 필수 케이스가 빠지거나 두 번 이상 보고되거나 `knownBlocked` 목록이 알려진 차단 표시가 붙은 `BLOCKED` 케이스와 다르면 다른 케이스 결과와 무관하게 게이트의 `summary.json`을 `FAIL`로 처리한다. 따라서 교차 연결 케이스를 조용히 뺀 보고서로는 릴리스 후보를 `PASS`로 만들 수 없다.
+- Tyr 자체 E02 게이트는 `PASS`가 아닌 케이스가 목록에 오른 알려진 차단 케이스뿐이고 사유도 목록과 일치하면 종료 코드 0으로 끝난다. 그래도 릴리스 후보 집계기는 그 실행을 `BLOCKED`(종료 코드 3)로 집계한다. E12의 파트 A(이 릴리스 후보 실행)는 11개 항목, 파트 B(아래 수용 절차)는 48개 케이스를 센다. 두 결과는 별개이며 파트 B 통과가 파트 A 통과를 뜻하지 않는다.
 
 ## E12 릴리스 후보 수용 절차: 단계 1~5
 
