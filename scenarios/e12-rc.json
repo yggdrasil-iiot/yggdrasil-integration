@@ -18,7 +18,7 @@
     },
     {
       "id": "E02", "projects": "Mimir, Tyr, Bifrost",
-      "judgement": "MI-02 and TY-02: hashes recomputed per stage, no missing link from source to submission evidence, approved and published bundle hashes equal",
+      "judgement": "MI-02 and TY-02 checked as two chains: hashes recomputed per stage, no missing link inside each chain, approved and published bundle hashes equal, every required E02 case reported once; the link from the accepted Mimir snapshot to a Tyr submission (E02-XLINK-SNAPSHOT-TO-SUBMISSION) is known-blocked until Tyr P4-F D, so E02 is BLOCKED until then",
       "subRuns": ["e02-tyr"]
     },
     {
@@ -89,7 +89,14 @@
       "repos": ["tyr", "mimir", "bifrost"], "java": "17", "python": "3.13", "timeoutMinutes": 30,
       "gates": [
         {"id": "e02", "owner": "tyr", "script": "scripts/e02_gate.py",
-         "report": {"kind": "cases", "summary": "summary.json"}}
+         "report": {"kind": "cases", "summary": "summary.json",
+                    "requiredCases": ["E02-PIN-MIMIR", "MI02-SOURCE-PIN", "MI02-CLI-RUN", "MI02-INPUT-MANIFEST",
+                                      "MI02-DOC-DIGESTS", "MI02-CLI-EQUALS-PIN", "MI02-HANDOFF-VALID",
+                                      "MI02-HANDOFF-BODY-TAMPERED", "MI02-HANDOFF-REF-BROKEN", "MI02-SOURCE-ONLY-CONTROL",
+                                      "E02-PIN-BIFROST", "TY02-FLOW", "TY02-PROPOSAL-ONLY-NOT-PUBLISHED",
+                                      "TY02-VALIDATION", "TY02-APPROVAL-SEPARATE", "TY02-APPROVED-EQ-PUBLISHED",
+                                      "TY02-LINK-TABLE", "TY02-LINK-TABLE-CONTROL", "TY02-TAMPER-AFTER-APPROVAL",
+                                      "E02-XLINK-SNAPSHOT-TO-SUBMISSION"]}}
       ]
     },
     "e03-muninn": {
