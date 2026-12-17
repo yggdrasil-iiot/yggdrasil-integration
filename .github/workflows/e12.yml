@@ -3,7 +3,9 @@
 # runs steps 1-5: preflight, the signed profile with its negative controls, the paths (product gates of
 # sparkplug-governance-lab, Vor and Forseti, then the Hermod -> Heimdall -> device -> twin path on the E12 stack),
 # failure injection with the E07 subset and the E11 repeat, and convergence within 60 s after a DB and broker
-# outage. A case that cannot run is BLOCKED with its reason; the run goes on. reports/<run-id>/ (summary.json,
+# outage. Last, S4/e07-full runs hermod's own scripts/run-outbound-emit-gate.sh in its signed profile on hermod's
+# stack, after the E12 stack is gone (its ports are fixed), and its result is a case of the same report. A case that
+# cannot run is BLOCKED with its reason; the run goes on. reports/<run-id>/ (summary.json,
 # junit.xml, versions.json, policy-check.json, event-diff.json, steps.json, ids.json) and the logs are uploaded.
 # Private keys and tokens are made per run and deleted before the script exits.
 name: e12
@@ -16,6 +18,7 @@ on:
       - scripts/lib/e12*
       - scenarios/e12-acceptance.json
       - scripts/compose/e12-stack.yaml
+      - scenarios/e12-rc.json
       - .github/workflows/e12.yml
 
 permissions:
@@ -25,7 +28,7 @@ jobs:
   e12:
     name: E12 release-candidate acceptance
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     env:
       RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
       AWARE_VERSION: 4.33.4
@@ -74,6 +77,16 @@ jobs:
           img="$(python3 -c 'import json; print(json.load(open("stack-lock.json"))["images"]["hivemq-ce"])')"
           docker pull "$img"
           docker tag "$img" hivemq/hivemq-ce:latest
+
+      - name: Hermod's compose files name tags (S4/e07-full); tag the locked digests so no other image is pulled
+        run: |
+          python3 - <<'PY' | while read -r tag ref; do { docker pull -q "$ref" && docker tag "$ref" "$tag" && echo "$tag -> $ref"; } || exit 1; done
+          import json
+          lock = json.load(open("stack-lock.json"))["images"]
+          for a in json.load(open("scenarios/e12-rc.json"))["imageAliases"]:
+              if "hermod" in a["usedBy"]:
+                  print(a["tag"], lock[a["lockImage"]])
+          PY
 
       - name: Run E12
         run: bash scripts/run-e12.sh

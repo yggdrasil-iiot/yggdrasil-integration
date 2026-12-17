@@ -15,8 +15,9 @@
 # tamper-body, tamper-manifest, tamper-attestation.
 #
 # Cases (scenarios/e11-signed-material.json lists them with their expectations):
-#   B2-01  same trust policy for all; Bifrost verifies all three publications; Muninn verifies the setpoint
-#          file the other two read and starts on the UDT (publisher match, NBIRTH byte-identical); Hermod
+#   B2-01  same trust policy for all; Bifrost verifies all three publications; Muninn verifies the signature of
+#          the setpoint file the other two read and refuses it as not a UDT definition (exit 1, the refusal
+#          names the publisher), and starts on the UDT (publisher match, NBIRTH byte-identical); Hermod
 #          boots on the setpoint file and a reconcile request is Ok and starts a run; the twin reports
 #          VERIFIED and SIGNED and makes proposals for its drifted nodes.
 #   B2-02  per variant: Bifrost refuses it; Muninn refuses it with 0 messages; Hermod (restarted on it) refuses
@@ -551,14 +552,19 @@ for ref in "$B2_REF" "$UDT_REF" "$SP_REF"; do
 done
 pass "verify-attestation OK for $B2_REF, $UDT_REF and $SP_REF"
 
+# The setpoint file is a valid signed publication but not a UDT definition, so Muninn refuses it by kind after the
+# hash and signature checks: the refusal names the publisher whose signature verified. The grant is still in place,
+# so the entry is recorded under the granted policy with verdict "refused", as every Muninn refusal in this script is.
 case_start B2-01/muninn-setpoints
 case_inputs "$SP_DIR"
 muninn_verify_only "$CASE" "$LIVE" "$SP_REF"
-policy_record "$CASE" granted "$LIVE" "$SP_REF@$VER" muninn "${M_ATTESTED:+attested by $M_ATTESTED}" "${M_REFUSAL:-exit $code}"
-[ -z "$M_REFUSAL" ] || fail "Muninn refused the setpoint file: $M_REFUSAL"
-[ "$M_ATTESTED" = "$PUBLISHER" ] || { mlog | tail -10; fail "Muninn did not name $PUBLISHER as the publisher of $SP_REF"; }
-[ "$code" -eq 2 ] || fail "Muninn exit $code, expected 2 (stopped at the closed broker port after verifying)"
-pass "attested by $PUBLISHER; stopped at the closed broker port (exit 2)"
+policy_record "$CASE" granted "$LIVE" "$SP_REF@$VER" muninn "${M_REFUSAL:+refused}" "${M_REFUSAL:-exit $code}"
+SP_NOT_UDT="definition refused: $SP_REF@$VER (attested by $PUBLISHER) is not a UDT definition: "
+[ -n "$M_REFUSAL" ] || { mlog | tail -10; fail "Muninn did not refuse the setpoint file (exit $code), expected the not-a-UDT refusal"; }
+[[ "$M_REFUSAL" == "$SP_NOT_UDT"?* ]] || fail "Muninn refused the setpoint file for '$M_REFUSAL', expected '$SP_NOT_UDT<reason>'"
+[ -z "$M_ATTESTED" ] || fail "Muninn logged '$SP_REF@$VER attested by $M_ATTESTED' before refusing: the definition was accepted first"
+[ "$code" -eq 1 ] || fail "Muninn exit $code, expected 1 (refused before connecting to the closed broker port)"
+pass "exit 1 before any connect: $M_REFUSAL (the signature of $PUBLISHER verified; refused by kind)"
 
 case_start B2-01/muninn-start
 case_inputs "$UDT_DIR"

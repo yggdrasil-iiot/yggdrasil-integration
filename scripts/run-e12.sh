@@ -21,11 +21,14 @@
 #            across a restart; the profile check of everything the run launched, with its negative controls
 #   3b S3/path-b, S3/forseti-live, S3/ids
 #   4  S4/*  signed command vs ledger, device and twin; unsigned command refused; H1-03; publish-grant revocation;
-#            broker cut and reconnect; E07 consistency subset (the full E07 gate is BLOCKED, see S4/e07-full)
+#            broker cut and reconnect; E07 consistency subset in the E12 environment
 #   5  S5/*  DB and broker outage, then within 60 s: engine terminal set = ledger, compensation per generation,
 #            0 pending creation / publish / unprocessed, 0 duplicate business applies, 0 per-key mismatches; step
 #            records; cleanup of services and keys
 #   4  S4/e11-repeat: this repository's run-e11.sh, after the E12 stack is down (it binds Temporal 7233 and 48400)
+#   4  S4/e07-full: E07 repeated with hermod's own scripts/run-outbound-emit-gate.sh in its signed profile, last
+#            (its fixed ports: 1883, 1884, 7233, 8081, 15432, 18088-18090, 48400); its cases gate-T4,
+#            E07-H2-01-resend, E07-T3-replay and E07-T3-03-reconnect stop and start its emit broker
 #
 # A case that cannot run does not stop the run: it is BLOCKED with its reason and the run goes on. Exit 0 when every
 # case passed, 1 when a case failed, 3 otherwise. Ports (each overridable; a busy one is BLOCKED): broker
@@ -40,7 +43,8 @@
 # Inputs from the environment: E12_AWARE_ZIP (the HiveMQ Sparkplug Aware Extension 4.33.4 zip; its SHA-256 is
 # checked) or E12_AWARE_EXT (an extracted copy), E12_VOR_PYTHON (a Python with Vor's gate extra), E12_COMPOSE_PROJECT
 # (an existing Compose project whose network to reuse), E12_FORSETI_SHARD (default inj-baseline), E12_SKIP (space-
-# separated: bridge vor forseti e11; a skipped case is BLOCKED, never PASS).
+# separated: bridge vor forseti e11 e07full; a skipped case is BLOCKED, never PASS), E12_HERMOD_COMPOSE_PROJECT (the
+# Compose project hermod's stack and gate run under for S4/e07-full; default: the E12 project).
 set -euo pipefail
 # The whole script is one brace group, so bash parses all of it before running any of it.
 {
@@ -172,6 +176,7 @@ cleanup() {
   local rc=$?
   stop_e12_processes
   stop_e12_stack
+  declare -F stop_hermod_stack >/dev/null && stop_hermod_stack
   delete_keys
   if [ "${E12_REPORT_WRITTEN:-0}" = 0 ]; then
     [ -n "$CASE" ] && e12_record "$CASE" FAIL "run exited with status $rc inside the case" ""
@@ -1372,7 +1377,8 @@ PY
 }
 run_case S4/e07-subset S3/path-b -- c_e07_subset
 
-block_case S4/e07-full "hermod's E07/E08 gate (scripts/run-outbound-emit-gate.sh at the locked commit) sets HERMOD_REQUIRE_ATTESTATION=0 and HERMOD_APPLY_MODE=direct with no way to override them (lines 'export HERMOD_APPLY_MODE=direct' and 'export HERMOD_REQUIRE_ATTESTATION=0'), so a pass there is an unsigned-exception result that E12 step 4 excludes; it also fixes the API on 18090 and the twin on 8081 and needs Conductor and hermod's own compose project. Its H2-01/H2-03 Conductor composite is not reproduced here; S4/e07-subset covers the consistency, H3 paging and negative-control checks in the signed E12 environment"
+# S4/e07-full (hermod's own E07/E08 gate in its signed profile) runs at the end, after the E12 stack and the E11
+# repeat are gone: the gate binds fixed ports (1883, 1884, 7233, 8081, 15432, 18088-18090, 48400). See c_e07_full.
 
 # =======================================================================================================
 # Step 5: DB and broker outage, then convergence within 60 s.
@@ -1605,6 +1611,108 @@ c_e11() {
   ACTUAL="scripts/run-e11.sh at the same lock: PASS $cnt (B2-01..03 incl. revocation at each re-verification point), reports/$rid"
 }
 run_case S4/e11-repeat S1/lock -- c_e11
+
+# ---- Step 4, run last: E07 repeated with hermod's own gate in its signed profile --------------------------------------
+# hermod's scripts/run-outbound-emit-gate.sh at the locked commit, run from the locked hermod checkout as hermod's
+# .github/workflows/outbound-emit-gate.yml runs it (its stack: Postgres, Temporal, Conductor from hermod's
+# docker-compose.yml; init-db.sh; the twin compiled; run-add-block-gate.sh), with HERMOD_EMIT_GATE_PROFILE=signed and
+# the locked Bifrost checkout. It runs after the E12 stack and the E11 repeat are down because it binds fixed ports
+# (API 18090, twin 8081, Postgres 15432, Temporal 7233, Conductor 18088, proxy 18089, emit broker 1883, command broker
+# 1884, Hermod's sim 48400). The gate's compose commands run under one Compose project (E12_HERMOD_COMPOSE_PROJECT,
+# default: the E12 project), so its broker joins the stack's network and no other network is made; a project that
+# already holds hermod's services is BLOCKED, never reused. Its verdict comes from its own summary.json and
+# versions.json (scripts/lib/e12_e07full.py); a skip, a busy port or a missing image is BLOCKED.
+E07FULL_PORTS="1883 1884 7233 8081 15432 18088 18089 18090 48400"
+HERMOD_PROJECT="${E12_HERMOD_COMPOSE_PROJECT:-$COMPOSE_PROJECT}"
+HSTACK_STARTED=0; HSTACK_NET_MADE=0
+hdc() { (cd "$HERMOD" && COMPOSE_PROJECT_NAME="$HERMOD_PROJECT" docker compose "$@"); }
+stop_hermod_stack() {  # only what c_e07_full started; the network only when this run made it
+  [ "$HSTACK_STARTED" = 1 ] || return 0
+  hdc logs --timestamps postgres temporal conductor >"$E/logs/e07-full-stack.log" 2>&1 || true
+  (cd "$HERMOD" && COMPOSE_PROJECT_NAME="$HERMOD_PROJECT" docker compose -f "$(jp "$HERMOD/scripts/compose/broker.yml")" --profile signed rm -fsv) >/dev/null 2>&1 || true
+  hdc rm -fsv postgres temporal conductor >/dev/null 2>&1 || true
+  if [ "$HSTACK_NET_MADE" = 1 ] && [ -z "$(docker network inspect "${HERMOD_PROJECT}_default" --format '{{range .Containers}}x{{end}}' 2>/dev/null)" ]; then
+    docker network rm "${HERMOD_PROJECT}_default" >/dev/null 2>&1 || true
+  fi
+  HSTACK_STARTED=0
+}
+hermod_image_tags() {  # the tags hermod's compose files name, each with the lock image it must be (scenarios/e12-rc.json)
+  "$PY" - "$(jp "$ROOT/scenarios/e12-rc.json")" <<'PY' | tr -d '\r'
+import json, sys
+for a in json.load(open(sys.argv[1], encoding="utf-8"))["imageAliases"]:
+    if "hermod" in a["usedBy"]:
+        print(a["tag"] + "\t" + a["lockImage"])
+PY
+}
+c_e07_full() {
+  local r=0
+  e07_full_inner || r=$?
+  stop_hermod_stack
+  local left; left="$(docker ps -aq --filter "label=com.docker.compose.project=$HERMOD_PROJECT" 2>/dev/null \
+    | xargs -r docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' 2>/dev/null \
+    | grep -xE 'postgres|temporal|conductor|hivemq-ce|hivemq-cmd' | tr '\n' ' ' || true)"
+  if [ "$r" = 0 ] && [ -n "$left" ]; then no "containers of hermod's stack left after the case: $left"; return 1; fi
+  return "$r"
+}
+e07_full_inner() {
+  if skipped e07full; then blk "$SKIP_WHY"; return 3; fi
+  local gate="$HERMOD/scripts/run-outbound-emit-gate.sh" rid="$RUN_ID-e07-full" out="$E/product/hermod-e07-full"
+  local lh lb lt p tag img ref i rc cuts line verdict
+  lh="$(lock_get repos.hermod.commit)"; lb="$(lock_get repos.bifrost.commit)"; lt="$(lock_get repos.resequence-twin-lab.commit)"
+  [ -f "$gate" ] || { blk "hermod has no scripts/run-outbound-emit-gate.sh"; return 3; }
+  grep -q '^  signed)' "$gate" || { blk "hermod's gate at $lh has no signed profile (HERMOD_EMIT_GATE_PROFILE=signed)"; return 3; }
+  [ "$(git -C "$HERMOD" rev-parse HEAD)" = "$lh" ] || { blk "hermod is not at its locked commit $lh"; return 3; }
+  [ "$(git -C "$BIFROST" rev-parse HEAD)" = "$lb" ] || { blk "bifrost is not at its locked commit $lb"; return 3; }
+  [ "$(git -C "$TWIN" rev-parse HEAD)" = "$lt" ] || { blk "resequence-twin-lab is not at its locked commit $lt"; return 3; }
+  for p in $E07FULL_PORTS; do port_busy "$p" && { blk "host port $p is busy (hermod's gate binds it)"; return 3; }; done
+  # Lock-only: hermod's compose files name tags; each must already be the locked digest (e12.yml tags them).
+  while IFS=$'\t' read -r tag img; do
+    [ -n "$tag" ] || continue
+    ref="$(lock_get "images.$img")"
+    docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' 2>/dev/null | tr -d '\r' | grep -qxF "$ref" \
+      || { blk "$tag is not present as the locked $ref (hermod's compose names the tag; tag the locked digest first)"; return 3; }
+    EXTRA_IMAGES="${EXTRA_IMAGES:+$EXTRA_IMAGES;}$tag (hermod compose, S4/e07-full)=$ref"
+  done < <(hermod_image_tags)
+  [ -z "$(docker ps -aq --filter "label=com.docker.compose.project=$HERMOD_PROJECT" --filter "label=com.docker.compose.service=postgres" 2>/dev/null)$(docker ps -aq --filter "label=com.docker.compose.project=$HERMOD_PROJECT" --filter "label=com.docker.compose.service=conductor" 2>/dev/null)" ] \
+    || { blk "Compose project $HERMOD_PROJECT already holds hermod services; set E12_HERMOD_COMPOSE_PROJECT to a project of this run"; return 3; }
+  cuts="$("$PY" "$(jp "$LIB/e12_e07full.py")" cuts "$(jp "$gate")" | tr -d '\r')" || no "hermod's gate at $lh stops and starts no emit broker, so it cannot repeat E07 after a broker cut" || return 1
+  docker network inspect "${HERMOD_PROJECT}_default" >/dev/null 2>&1 || HSTACK_NET_MADE=1
+  HSTACK_STARTED=1
+  hdc up -d postgres temporal conductor >"$E/logs/e07-full-stack-up.log" 2>&1 \
+    || { blk "hermod's stack did not start (project $HERMOD_PROJECT): $(grep -m1 -iE 'error|pool' "$E/logs/e07-full-stack-up.log" | tr -d '\r' | cut -c1-200)"; return 3; }
+  for i in $(seq 1 60); do hdc exec -T temporal temporal operator cluster health --address temporal:7233 >/dev/null 2>&1 && break; sleep 5; done
+  hdc exec -T temporal temporal operator cluster health --address temporal:7233 >/dev/null 2>&1 || { blk "Temporal in hermod's stack is not healthy"; return 3; }
+  for i in $(seq 1 60); do curl -sf http://localhost:18088/health 2>/dev/null | grep -q '"healthy":true' && break; sleep 5; done
+  curl -sf http://localhost:18088/health 2>/dev/null | grep -q '"healthy":true' || { blk "Conductor in hermod's stack is not healthy on :18088"; return 3; }
+  (cd "$HERMOD" && COMPOSE_PROJECT_NAME="$HERMOD_PROJECT" bash scripts/init-db.sh) >"$E/logs/e07-full-init-db.log" 2>&1 || { blk "hermod's init-db.sh failed"; return 3; }
+  (cd "$TWIN" && mvn -B -ntp -q -f control/pom.xml -DskipTests compile) >"$E/logs/e07-full-twin.log" 2>&1 || { blk "the twin did not compile"; return 3; }
+  (cd "$HERMOD" && env "${SCRUB[@]}" COMPOSE_PROJECT_NAME="$HERMOD_PROJECT" bash scripts/run-add-block-gate.sh) >"$E/logs/e07-full-add-block.log" 2>&1 \
+    || { blk "hermod's run-add-block-gate.sh failed (the worker binds demo-with-greet): $(tail -1 "$E/logs/e07-full-add-block.log" | tr -d '\r' | cut -c1-200)"; return 3; }
+  # The gate is run with no HERMOD_* setting from this shell: it sets its own for the signed profile.
+  local unset_h=(); for p in $(compgen -e | grep '^HERMOD_' || true); do unset_h+=(-u "$p"); done
+  rm -rf "$HERMOD/build/outbound-emit-gate/reports/$rid"
+  profile_env gate:hermod-e07-full HERMOD_EMIT_GATE_PROFILE=signed "BIFROST_DIR=$BIFROST" "BIFROST_SHA=$lb" "TWIN_DIR=$TWIN" "GATE_RUN_ID=$rid" "COMPOSE_PROJECT_NAME=$HERMOD_PROJECT"
+  set +e
+  (cd "$HERMOD" && env "${SCRUB[@]}" "${unset_h[@]}" -u HERMOD_EMIT_GATE_CONTROL COMPOSE_PROJECT_NAME="$HERMOD_PROJECT" \
+      HERMOD_EMIT_GATE_PROFILE=signed BIFROST_DIR="$BIFROST" BIFROST_SHA="$lb" TWIN_DIR="$TWIN" PYTHON="$PY" GATE_RUN_ID="$rid" \
+      bash scripts/run-outbound-emit-gate.sh) >"$E/logs/gate-e07-full.log" 2>&1
+  rc=$?
+  set -e
+  local rep="$HERMOD/build/outbound-emit-gate/reports/$rid"
+  mkdir -p "$out"
+  cp -R "$rep/." "$out/" 2>/dev/null || true
+  local f; for f in api.log worker.log twin.log bridge.log conductor-proxy.jsonl; do cp "$HERMOD/build/outbound-emit-gate/$f" "$out/" 2>/dev/null || true; done
+  sub_run "$CASE" "hermod scripts/run-outbound-emit-gate.sh (HERMOD_EMIT_GATE_PROFILE=signed)" "$rc" "${WORK_DIR}/src/hermod/build/outbound-emit-gate/reports/$rid"
+  case_inputs "$gate" "$rep/summary.json" "$rep/versions.json"
+  line="$("$PY" "$(jp "$LIB/e12_e07full.py")" judge "$rc" "$(jp "$rep/summary.json")" "$(jp "$rep/versions.json")" "$(jp "$gate")" "$lh" "$lb" "$lt" | tr -d '\r' || true)"
+  verdict="${line%%$'\t'*}"; line="${line#*$'\t'}"
+  case "$verdict" in
+    PASS) ACTUAL="hermod gate run $rid, summary ${WORK_DIR}/src/hermod/build/outbound-emit-gate/reports/$rid/summary.json (copied to ${WORK_DIR}/e12/product/hermod-e07-full): $line" ;;
+    BLOCKED) blk "hermod gate run $rid (exit $rc): $line"; return 3 ;;
+    *) no "hermod gate run $rid (exit $rc): ${line:-no verdict}" || return 1 ;;
+  esac
+}
+run_case S4/e07-full S1/lock -- c_e07_full
 
 e12_write_report ""
 "$PY" -c 'import json,sys; d=json.load(open(sys.argv[1])); r=d["result"]; sys.exit(0 if r=="PASS" else (1 if r=="FAIL" else 3))' "$(jp "$REPORT_DIR/summary.json")"

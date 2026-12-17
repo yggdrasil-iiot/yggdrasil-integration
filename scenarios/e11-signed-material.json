@@ -24,7 +24,7 @@
 
     {"id": "B2-01/trust-policy", "expected": "all consumers read one trust anchor and one policy (same bytes) naming the B2 publisher"},
     {"id": "B2-01/bifrost-verify", "expected": "Bifrost provenance verify-attestation: OK for mix-recipe, the UDT and the setpoint file"},
-    {"id": "B2-01/muninn-setpoints", "expected": "Muninn verifies the setpoint file Hermod and the twin read: attested by the B2 publisher (stopped at a closed broker port)"},
+    {"id": "B2-01/muninn-setpoints", "expected": "Muninn verifies the signature of the setpoint file Hermod and the twin read, then refuses it as not a UDT definition: exit 1 before any connect, refusal 'definition refused: line1@1.0.0 (attested by b2-publisher) is not a UDT definition: <reason>'"},
     {"id": "B2-01/muninn-start", "expected": "Muninn, default trust settings: UDT attested by the B2 publisher, NBIRTH byte-identical, NDATA published"},
     {"id": "B2-01/hermod", "expected": "Hermod boots on the setpoint file with HERMOD_REQUIRE_ATTESTATION=1; a reconcile request is Ok (attested by the B2 publisher) and starts one run"},
     {"id": "B2-01/twin", "expected": "the twin parses the setpoint file: provenance VERIFIED, attestation SIGNED by the B2 publisher, a drifted Good node carries a proposal"},

@@ -3,7 +3,7 @@
   "title": "Release-candidate acceptance: preflight, signed profile, three paths, failure injection, convergence",
   "script": "scripts/run-e12.sh",
   "repos": ["bifrost", "forseti", "hermod", "huginn", "mimir", "muninn", "resequence-twin-lab", "sparkplug-governance-lab", "tyr", "vor"],
-  "images": ["hivemq-ce", "postgres", "temporal-auto-setup"],
+  "images": ["hivemq-ce", "postgres", "temporal-auto-setup", "conductor-standalone"],
   "planItems": ["E12 step 1", "E12 step 2", "E12 step 3", "E12 step 4", "E12 step 5"],
   "excluded": "passes of product gates run with --unsigned-exception, HERMOD_REQUIRE_ATTESTATION=0, HERMOD_APPLY_MODE=direct or a Heimdall signing setting off are not counted",
   "cases": [
@@ -47,7 +47,7 @@
     {"id": "S4/revocation", "step": 4, "expected": "publish grant revoked: the next reconcile is refused (409 canonical-attestation-refused, missing grant) with 0 runs, 0 workflows, 0 NCMD, 0 ledger intents; restored: a run completes"},
     {"id": "S4/broker-cut", "step": 4, "expected": "broker cut and reconnect: the twin loses and regains its subscription; a run after the cut completes and reaches the twin"},
     {"id": "S4/e07-subset", "step": 4, "expected": "E07 repeat (subset in the signed E12 environment): H3 paging rules hold; twin against Hermod's ledger: 0 partial, 0 mixing, 0 unprocessed, 0 per-key mismatch; altered copies are caught"},
-    {"id": "S4/e07-full", "step": 4, "expected": "E07 repeat with hermod's own scripts/run-outbound-emit-gate.sh in the signed profile"},
+    {"id": "S4/e07-full", "step": 4, "expected": "E07 repeat with hermod's own scripts/run-outbound-emit-gate.sh at the locked commit in the signed profile (HERMOD_EMIT_GATE_PROFILE=signed, the locked Bifrost checkout), run after the E12 stack is gone: exit 0; summary.json profile signed, profileCheck PASS, PASS=31 FAIL=0 BLOCKED=0, including the cases that stop and restart its emit broker (gate-T4, E07-H2-01-resend, E07-T3-replay, E07-T3-03-reconnect); versions.json profile signed, hermod, bifrost and twin at their locked commits, bifrostDirty false"},
     {"id": "S5/outage", "step": 5, "expected": "the test DB and the broker stopped and started again"},
     {"id": "S5/converged-60s", "step": 5, "expected": "every step-5 check holds within 60 s after the DB and broker recovered"},
     {"id": "S5/engine-vs-ledger", "step": 5, "expected": "the workflow engine's closed runs equal Hermod's run ledger (status, one terminal event each)"},
