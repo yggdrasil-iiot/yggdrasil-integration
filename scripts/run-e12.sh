@@ -154,6 +154,11 @@ stop_e12_processes() {
   fi
 }
 stop_e12_stack() {
+  if [ "$STACK_STARTED" = 1 ]; then
+    # Kept for diagnosis: the broker's own log and the relay's connection and command events.
+    dc logs --timestamps e12-hivemq >"$E/logs/hivemq.log" 2>&1 || true
+    [ -f "$E/relay/events.log" ] && cp "$E/relay/events.log" "$E/logs/relay-events.log" 2>/dev/null || true
+  fi
   if [ "$STACK_STARTED" = 1 ] && [ "${E12_KEEP_STACK:-0}" != 1 ]; then
     dc rm -fsv e12-hivemq e12-postgres e12-temporal >/dev/null 2>&1 || true
     STACK_STARTED=0
@@ -1269,11 +1274,12 @@ c_broker_cut() {
   fi
   # Hermod's worker logs nothing when its NCMD client reconnects (Paho automatic reconnect, growing back-off). A run
   # started before it is back must fail closed: no NCMD, no ledger intent, compensated. Up to four runs, 30 s apart.
-  local n=0 done_run="" refused="" wmark umark amark li0 nc0 st
+  local n=0 done_run="" refused="" wmark umark amark li0 nc0 st cmark armark res
   while [ "$n" -lt 4 ] && [ -z "$done_run" ]; do
     n=$((n + 1))
     wmark="$(grep -c 'ncmd write not sent' "$WLOG" || true)"; umark="$(grep -c 'is unconfirmed: ncmd write timeout' "$WLOG" || true)"
     amark="$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/Rpm ok=true' "$HLOG" || true)"; li0="$(ledger_total intents)"; nc0="$(pcount --kind NCMD)"
+    cmark="$(grep -c 'ncmd call not sent' "$WLOG" || true)"; armark="$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/ApplyRecipe' "$HLOG" || true)"
     RUN="e12-after-cut-$n-$$"; RUN_REQ="req-after-cut-$n-$(newid)"
     reconcile "$RUN" "$RUN_REQ"
     [ "$HCODE" = 200 ] || no "reconcile after the cut answered $HCODE ($HBODY)" || return 1
@@ -1288,7 +1294,24 @@ c_broker_cut() {
     case "$st" in
       gate)
         curl -fsS -X POST "$HAPI/api/runs/$RUN/approve" >/dev/null || no "approve of $RUN failed" || return 1
-        completed "$RUN" 150 | e12_has '"completed":true' || no "$RUN did not complete" || return 1
+        res="$(completed "$RUN" 150)"
+        if ! printf '%s' "$res" | e12_has '"completed":true'; then
+          # Seen once on CI: the write went through after the reconnect, then the worker's call client (a second
+          # MQTT connection, one per apply block) reported 'ncmd call not sent: Connection lost'. That is fail-closed
+          # only if the call reached no device (no ApplyRecipe at Heimdall) and the write was compensated.
+          if [ "$(grep -c 'ncmd call not sent' "$WLOG" || true)" -gt "$cmark" ]; then
+            sleep 2
+            [ "$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/ApplyRecipe' "$HLOG" || true)" = "$armark" ] \
+              || no "$RUN: the worker reported the call not sent, but Heimdall applied ApplyRecipe" || return 1
+            printf '%s' "$res" | e12_has '"compensatedInReverseOrder":\["opcua.write"' \
+              || no "$RUN: the call was not sent but the write was not compensated first ($res)" || return 1
+            event_record "$CASE" heimdall "ApplyRecipe applies of fail-closed $RUN" "$armark" "$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/ApplyRecipe' "$HLOG" || true)" 0
+            step_record "$CASE" "$RUN_REQ" "$SP_REF@$VER" refused "call not sent after the gate ($(grep 'ncmd call not sent' "$WLOG" | tail -1 | sed 's/.*not sent: //' | tr -d "\r'" | cut -c1-60)): 0 ApplyRecipe, write compensated"
+            refused="$refused $RUN(call)"
+            sleep 30; continue
+          fi
+          no "$RUN did not complete ($res)" || return 1
+        fi
         id_record execution "$(exec_of "$RUN")" "$CASE" "execution of $RUN"
         step_record "$CASE" "$RUN_REQ" "$SP_REF@$VER" completed "$RUN after the broker cut"
         done_run="$RUN" ;;
@@ -1302,18 +1325,17 @@ c_broker_cut() {
         refused="$refused $RUN"
         sleep 30 ;;
       unconfirmed)
-        # Heimdall applied the write and answered, but the worker never saw the answer: hermod's NCMD transport
-        # (opcua/.../ncmd/MqttTransport.kt, PahoMqttTransport) connects with cleanSession=true and automatic reconnect
-        # and does not subscribe again after a reconnect, so its RESULT subscription is gone after the broker restart.
+        # Heimdall applied the write and answered, but the worker never saw the answer. Seen before hermod 0a9cf74
+        # (yggdrasil-iiot/hermod#50): its NCMD transport did not subscribe again after an automatic reconnect.
         local ap; ap="$(grep -c '\[BRIDGE\] APPLY cmd=ns=2;s=Recipe/Rpm ok=true' "$HLOG" || true)"
-        no "$RUN after the reconnect: Heimdall applied the write ($amark -> $ap APPLY ok=true) but the worker reported 'unconfirmed: ncmd write timeout' (no RESULT received; hermod's NCMD MQTT transport does not resubscribe after an automatic reconnect)${refused:+; failed closed before:$refused}" || return 1 ;;
+        no "$RUN after the reconnect: Heimdall applied the write ($amark -> $ap APPLY ok=true) but the worker reported 'unconfirmed: ncmd write timeout' (no RESULT received after the reconnect)${refused:+; failed closed before:$refused}" || return 1 ;;
       *) no "$RUN neither reached the activate gate nor failed closed in 120 s" || return 1 ;;
     esac
   done
   [ -n "$done_run" ] || no "no run completed in 4 attempts after the reconnect (fail-closed:$refused)" || return 1
   local ok2=0; for i in $(seq 1 40); do twin_cleared "$done_run" && { ok2=1; break; }; sleep 1; done
   [ "$ok2" = 1 ] || no "the twin did not record $done_run after the reconnect" || return 1
-  ACTUAL="broker stopped 8 s and started; twin and Heimdall lost and regained the broker; ${refused:+runs started before the worker reconnected failed closed (not sent, 0 ledger intents):$refused; }$done_run completed and reached the twin"
+  ACTUAL="broker stopped 8 s and started; twin and Heimdall lost and regained the broker; ${refused:+runs that failed closed first (write not sent: 0 ledger intents; (call) not sent after the gate: 0 ApplyRecipe, write compensated):$refused; }$done_run completed and reached the twin"
 }
 run_case S4/broker-cut S4/revocation -- c_broker_cut
 
