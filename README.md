@@ -60,6 +60,7 @@ python scripts/rc/rc.py selftest        # 집계기의 점검 실행
 
 - 재시도는 하지 않는다. 작업을 수동으로 다시 실행하면 `summary.json`에 다른 시도로 기록된다.
 - E09에는 고정 조합(F1-01)과 후보 조합이 있다. 고정 조합은 잠금 Forseti 커밋 안에 기록된 Forseti 자체 기준 버전을 실행한다. 이 버전은 `versions.json`의 `e09FixedArm`에 따로 기록되며 혼합 버전으로 치지 않는다.
+- E07과 E08은 잠금 Bifrost 체크아웃을 사용해 Hermod 자체 게이트 `scripts/run-outbound-emit-gate.sh`를 서명 프로파일(`HERMOD_EMIT_GATE_PROFILE=signed`)로 실행한다. 집계기는 프로파일이 `signed`가 아니거나, 대조군 실행이거나, 프로파일 검사가 `PASS`로 시작하지 않으면 모든 케이스가 통과했더라도 게이트의 `summary.json`을 `FAIL`로 처리한다.
 - 알려진 차단 케이스는 E02의 `E02-XLINK-SNAPSHOT-TO-SUBMISSION`이다. Tyr의 제출 단계가 아직 구현되지 않았으므로 구현될 때까지 릴리스 후보 결과는 BLOCKED다.
 
 ## E12 릴리스 후보 수용 절차: 단계 1~5

@@ -300,7 +300,12 @@ case "$SUB" in
     step hermod-stack hermod_stack
     step build-twin bash -c "cd '$TWIN' && mvn -B -ntp -q -f control/pom.xml -DskipTests compile"
     step add-block-gate bash -c "cd '$HERMOD' && bash scripts/run-add-block-gate.sh"
-    gate e07-e08-outbound "$HERMOD" env TWIN_DIR="$TWIN" PYTHON="$PY" GATE_RUN_ID="$RC_RUN_ID-e07-e08" \
+    # The signed profile (attestation on, NCMD through Heimdall built from the locked Bifrost checkout), the one E12
+    # step 4 accepts; the unsigned-direct profile stays in hermod's own CI. The aggregator checks the profile in the
+    # gate's summary.json (report.require in scenarios/e12-rc.json).
+    extra "e07Profile" "signed"
+    gate e07-e08-outbound "$HERMOD" env HERMOD_EMIT_GATE_PROFILE=signed BIFROST_DIR="$BIFROST" \
+      BIFROST_SHA="$(lock_get repos.bifrost.commit)" TWIN_DIR="$TWIN" PYTHON="$PY" GATE_RUN_ID="$RC_RUN_ID-e07-e08" \
       bash scripts/run-outbound-emit-gate.sh
     report e07-e08-outbound "$HERMOD/build/outbound-emit-gate/reports/$RC_RUN_ID-e07-e08/summary.json" \
       "$HERMOD/build/outbound-emit-gate/reports/$RC_RUN_ID-e07-e08/versions.json"

@@ -163,11 +163,12 @@
       ]
     },
     "e07-e08-hermod-outbound": {
-      "repos": ["hermod", "resequence-twin-lab"], "java": "21", "python": "3.12", "timeoutMinutes": 60,
+      "repos": ["hermod", "resequence-twin-lab", "bifrost"], "java": "21", "python": "3.12", "timeoutMinutes": 60,
       "images": ["postgres", "temporal-auto-setup", "conductor-standalone", "hivemq-ce"],
       "gates": [
-        {"id": "e07-e08-outbound", "owner": "hermod", "script": "scripts/run-outbound-emit-gate.sh",
-         "report": {"kind": "cases", "summary": "summary.json"}}
+        {"id": "e07-e08-outbound", "owner": "hermod", "script": "HERMOD_EMIT_GATE_PROFILE=signed scripts/run-outbound-emit-gate.sh",
+         "report": {"kind": "cases", "summary": "summary.json",
+                    "require": [["profile", "==", "signed"], ["control", "==", null], ["profileCheck", "startswith", "PASS"]]}}
       ]
     },
     "e09-forseti-f101-pinned": {
