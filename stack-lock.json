@@ -12,7 +12,7 @@
     },
     "hermod": {
       "url": "https://github.com/yggdrasil-iiot/hermod",
-      "commit": "0a9cf74b2ddddec17ec0d9d6f92aee6e5813953d"
+      "commit": "510960376ad343a711f702273acd453907eef346"
     },
     "huginn": {
       "url": "https://github.com/yggdrasil-iiot/huginn",
@@ -24,7 +24,7 @@
     },
     "muninn": {
       "url": "https://github.com/yggdrasil-iiot/muninn",
-      "commit": "90cd4044da6378970e3a081f45278615a995e759"
+      "commit": "30900a56cec668e39dcb58627d8c87ee82cf7c8c"
     },
     "resequence-twin-lab": {
       "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",

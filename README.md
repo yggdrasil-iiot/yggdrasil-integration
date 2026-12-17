@@ -32,7 +32,7 @@ E11은 Bifrost, Muninn, Hermod, 트윈(resequence-twin-lab)에 걸쳐 서명된 
 
 Bifrost의 `scripts/make-b2-fixtures.sh`가 신뢰 앵커 하나, 정책 하나, 발행자 `b2-publisher`를 만든다. Bifrost 자체 CLI가 `b2-publisher`로 서명한 발행물 두 건(Muninn의 UDT, Hermod와 트윈이 읽는 setpoint 파일)을 추가한다. 모든 소비자는 같은 레지스트리를 읽으며, 키는 실행마다 새로 만들고 끝나면 삭제한다.
 
-- **B2-01**: 모든 소비자가 같은 신뢰 정책을 읽고 자료를 파싱해 검증한다. Muninn은 발행자 일치와 birth, Hermod는 Ok와 실행 1건 시작, 트윈은 SIGNED와 제안을 확인한다.
+- **B2-01**: 모든 소비자가 같은 신뢰 정책을 읽고 자료를 파싱해 검증한다. Muninn은 발행자 일치와 birth, Hermod는 Ok와 실행 1건 시작, 트윈은 SIGNED와 제안을 확인한다. Muninn은 setpoint 파일의 서명을 검증한 뒤 UDT 정의가 아니라는 이유로 거부하고(종료 코드 1, 거부 메시지에 `b2-publisher` 명시), UDT로는 시작한다.
 - **B2-02**: 각각 파일 하나만 유효하게 바꾼 변조 사본 세 개(본문, 매니페스트, 증명)를 쓴다. 모든 소비자는 다음 검증에서 거부하고 거부 사유를 확인하며, 부작용은 0건이다(Muninn MQTT 메시지 0건, Hermod 실행 0건·워크플로 0건, 트윈 제안 0건).
 - **B2-03**: 발행 권한을 제거한다. 각 소비자는 자기 재검증 시점에 거부하며(Muninn은 rebirth와 다음 시작, Hermod는 재시작 없이 다음 reconcile 요청, 트윈은 재시작), 기존 발행물이 바뀌지 않았음을 해시로 입증한다. 권한을 복구하면 유효하게 서명된 자료만 받아들이고, 변조한 증명은 여전히 거부한다.
 - `scenarios/e11-signed-material.json`에 케이스 ID 43개가 나열되어 있다. 목록에 있으나 도달하지 못한 케이스는 PASS가 아니라 BLOCKED가 된다.
@@ -73,7 +73,7 @@ bash scripts/run-e12.sh
 - 단계 1(사전 점검): 도구, 잠금, 빌드, 입력, 빈 포트, 서비스와 시뮬레이터를 점검한다.
 - 단계 2: 실행 중 만든 임시 키로 서명된 프로파일과 그 음성 대조를 검증한다.
 - 단계 3: sparkplug-governance-lab, Vor, Forseti 제품 게이트를 실행한 뒤, E12 스택에서 Hermod -> Heimdall -> 장치 -> 트윈 경로를 검증한다.
-- 단계 4: 장애 주입, E07 부분집합, 같은 잠금에서의 E11 반복(`scripts/run-e11.sh`)을 실행한다.
+- 단계 4: 장애 주입, E07 부분집합, 서명 프로파일의 Hermod E07 게이트(`S4/e07-full`), 같은 잠금에서의 E11 반복(`scripts/run-e11.sh`)을 실행한다.
 - 단계 5: 테스트 DB와 브로커를 중지하고 다시 시작한 뒤 60초 안에 수렴하는지 확인한다(워크플로 엔진과 Hermod 원장 간 불일치 0건, 보상, 대기 항목, 중복 적용, 키별 트윈 상태).
 
 실행할 수 없는 케이스는 사유와 함께 BLOCKED로 기록하고 실행을 이어간다. 건너뛴 케이스는 PASS가 아니라 BLOCKED다. 종료 코드는 0 PASS, 1 FAIL, 3 BLOCKED다.
@@ -85,10 +85,11 @@ bash scripts/run-e12.sh
 - 기본 포트: 브로커 1887, Postgres 15443, Hermod API 18191, 트윈 18182, Bifrost 시뮬레이터 48402, 워커 릴레이 18832, Forseti 라이브 루프 MQTT 1889, Kafka 19092이며, 각각 환경 변수로 재정의할 수 있다.
 - 제품 고정 포트: Temporal 7233, Hermod 시뮬레이터 48400. JSON 브리지 게이트와 Vor 게이트는 1883과 48400을 직접 바인딩하므로 E12 스택이 시작하기 전에 실행한다.
 - `E12_COMPOSE_PROJECT`: Docker가 네트워크를 만들 수 없는 호스트에서 재사용할 기존 Compose 프로젝트 이름을 지정한다.
+- `E12_HERMOD_COMPOSE_PROJECT`: S4/e07-full이 Hermod 스택을 올리고 게이트를 실행할 Compose 프로젝트(기본값: E12 프로젝트)를 지정한다. Hermod 서비스가 이미 있는 프로젝트는 BLOCKED로 처리한다.
 - Linux 전용: E09 Flink 재생(`S3/forseti-flink`)과 그 입력 점검(`S1/inputs-e09`)은 다른 호스트에서 BLOCKED가 된다.
 - Forseti 라이브 루프(`S3/forseti-live`): 자체 Compose 네트워크를 만들므로 Docker가 네트워크를 만들 수 없으면 BLOCKED가 된다.
 
-알려진 BLOCKED 케이스는 `S4/e07-full`(서명된 프로파일의 Hermod 자체 `scripts/run-outbound-emit-gate.sh`)이다. 이 게이트는 `HERMOD_REQUIRE_ATTESTATION=0`을 고정하고 직접 적용하므로 서명된 프로파일에서 실행할 수 없다. E12는 대신 E07 부분집합(`S4/e07-subset`)을 실행하며, Hermod 게이트가 서명된 프로파일을 지원할 때까지 E12 결과는 BLOCKED로 남는다.
+S4/e07-full은 잠금 커밋의 Hermod 자체 `scripts/run-outbound-emit-gate.sh`를 서명 프로파일(`HERMOD_EMIT_GATE_PROFILE=signed`, 잠금 Bifrost 체크아웃 사용)로 실행한다. 게이트가 고정 포트(1883, 1884, 7233, 8081, 15432, 18088-18090, 48400)를 바인드하므로 E12 스택과 E11 반복이 내려간 뒤 가장 마지막에 실행한다. 게이트가 0으로 종료하고, `summary.json`에 프로파일 `signed`, `PASS`로 시작하는 `profileCheck`, `PASS=31 FAIL=0 BLOCKED=0`을 기록하며, `versions.json`에 잠금 Hermod, Bifrost, 트윈 커밋과 `bifrostDirty` false를 기록할 때만 통과한다. 게이트는 `gate-T4`, `E07-H2-01-resend`, `E07-T3-replay`, `E07-T3-03-reconnect` 케이스에서 emit 브로커를 중지하고 다시 시작해 브로커 단절과 재연결 뒤의 E07을 다룬다. 건너뛰기, 사용 중인 포트, 잠금 다이제스트가 아닌 이미지 태그는 BLOCKED로 처리한다.
 
 ## 보고서
 
