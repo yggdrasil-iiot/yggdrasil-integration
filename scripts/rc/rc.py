@@ -15,7 +15,8 @@ Classification, never more lenient than the product gate:
   - a sub-run with no result.json, a checkout that is not at its locked commit, a setup step that failed or a gate
     that was not reached is BLOCKED;
   - a gate with a case report is PASS only with exit 0, at least one case, every case PASS (after the item's case
-    filter) and no known-blocked case; any BLOCKED case makes it BLOCKED, any FAIL case FAIL;
+    filter) and no known-blocked case; any BLOCKED case makes it BLOCKED, any FAIL case FAIL; a report that does not
+    meet the gate's report.require (for example the profile it must have run in) is FAIL;
   - a marker gate is PASS only with exit 0 and its marker lines in the log; exit 0 without them is BLOCKED;
   - a negative control is PASS only when it exits with its intended code and names its intended failure;
   - an item is the worst of its gates and of its blocked-by-design cases (FAIL > BLOCKED > PASS); the run is PASS only
@@ -39,6 +40,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SCENARIO = os.path.join(ROOT, "scenarios", "e12-rc.json")
 LOCK = os.path.join(ROOT, os.environ.get("STACK_LOCK", "stack-lock.json"))
 RANK = {"PASS": 0, "BLOCKED": 1, "FAIL": 2}
+REQUIRE_OPS = {"==": lambda got, want: got == want,
+               "startswith": lambda got, want: isinstance(got, str) and got.startswith(want)}
 EXIT = {"PASS": 0, "FAIL": 1, "BLOCKED": 3}
 
 
@@ -131,6 +134,9 @@ def check(scenario, lock):
             for k in ("pass", "also"):
                 if g["report"].get(k):
                     re.compile(g["report"][k])
+            for req in g["report"].get("require") or []:
+                if len(req) != 3 or req[1] not in REQUIRE_OPS:
+                    bad.append("scenario: gate %s has a bad report.require entry %r" % (g["id"], req))
     for a in scenario.get("imageAliases", []):
         if a["lockImage"] not in lock.get("images", {}):
             bad.append("scenario: alias %s names image %s, which the lock does not name" % (a["tag"], a["lockImage"]))
@@ -155,6 +161,16 @@ def norm_cases(summary):
         out.append({"caseId": cid, "result": res if res in RANK else "BLOCKED",
                     "reason": c.get("skipReason") or c.get("failReason") or c.get("actual"),
                     "knownBlocked": bool(c.get("knownBlocked"))})
+    return out
+
+
+def unmet(rep, summary):
+    """report.require entries [path, op, value] the gate's own report does not meet."""
+    out = []
+    for path, op, want in rep.get("require") or []:
+        got = json_path(summary, path)
+        if not REQUIRE_OPS[op](got, want):
+            out.append("%s %s %r (got %r)" % (path, op, want, got))
     return out
 
 
@@ -248,6 +264,9 @@ def classify_gate(gate, rec, base, case_filter=None):
     if code != 0:
         return dict(out, result="FAIL" if code == 1 else "BLOCKED",
                     reason="exit %s although every %scase is PASS" % (code, "selected " if case_filter else ""))
+    probs = unmet(rep, summary)
+    if probs:
+        return dict(out, result="FAIL", reason="the report does not meet report.require: " + "; ".join(probs))
     if summary.get("result") not in (None, "PASS"):
         return dict(out, result="BLOCKED", reason="the report says %s" % summary.get("result"))
     return dict(out, result="PASS", reason="%d/%d cases PASS" % (counts["PASS"], len(cases)))
@@ -528,6 +547,8 @@ def synth(scenario, lock, root, sid, mutate=None):
             else:
                 ids = ["E07-a", "gate-H3", "E08-b", "gate-T1"] if g["id"] == "e07-e08-outbound" else ["PRE-1", "CASE-1"]
                 body = {"result": "PASS", "cases": [{"caseId": c, "result": "PASS"} for c in ids]}
+                for path, op, want in rep.get("require") or []:
+                    body[path] = want if op == "==" else want + " (synthetic)"
                 if g["id"] == "e02":
                     body["cases"].append({"caseId": "E02-XLINK-SNAPSHOT-TO-SUBMISSION", "status": "BLOCKED",
                                           "skipReason": "Tyr P4-F D not implemented", "knownBlocked": True})
@@ -671,6 +692,22 @@ def selftest():
         r["gates"][0]["exitCode"] = 1
     run_case("shared-gate", clean, lambda s, d: all_pass(s, d, **{"e07-e08-hermod-outbound": e08_fail, "e02-tyr": no_known}),
              "FAIL", {"E07": "FAIL", "E08": "FAIL"})
+
+    # Negative: E07/E08's gate passed every case but ran in the unsigned-direct profile (or as a control, or its
+    # profile check did not pass): the report does not meet report.require, so E07 and E08 are FAIL.
+    def summary_set(**kv):
+        def mutate(r, d):
+            p = os.path.join(d, r["gates"][0]["reports"]["summary.json"])
+            b = load(p)
+            b.update(kv)
+            dump(b, p)
+        return mutate
+    for name, kv in (("e07-unsigned-profile", {"profile": "unsigned-direct", "profileCheck": "not applicable (unsigned-direct)"}),
+                     ("e07-control-run", {"control": "attestation-off"}),
+                     ("e07-profile-check-refused", {"profileCheck": "FAIL: HERMOD_REQUIRE_ATTESTATION is 0"})):
+        run_case(name, clean, lambda s, d, kv=kv: all_pass(s, d, **{"e07-e08-hermod-outbound": summary_set(**kv),
+                                                                      "e02-tyr": no_known}),
+                 "FAIL", {"E07": "FAIL", "E08": "FAIL"})
 
     # Negative: a gate that stopped before writing its report (exit 3) is BLOCKED.
     def no_report(r, d):
