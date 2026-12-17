@@ -18,7 +18,7 @@
     },
     {
       "id": "E02", "projects": "Mimir, Tyr, Bifrost",
-      "judgement": "MI-02 and TY-02 checked as two chains: hashes recomputed per stage, no missing link inside each chain, approved and published bundle hashes equal, every required E02 case reported once; the link from the accepted Mimir snapshot to a Tyr submission (E02-XLINK-SNAPSHOT-TO-SUBMISSION) is known-blocked until Tyr P4-F D, so E02 is BLOCKED until then",
+      "judgement": "Three chains checked: MI-02, TY-02, and the cross-link chain from the Mimir files Tyr received, through Tyr adoption, a 2.28.0 submission carrying the interpretation-evidence manifest, Bifrost validation, separate approval and publication; hashes recomputed per stage, no missing link inside each chain, approved and published bundle hashes equal, every required E02 case reported once, every negative control refused, no known-blocked case",
       "subRuns": ["e02-tyr"]
     },
     {
@@ -96,7 +96,10 @@
                                       "E02-PIN-BIFROST", "TY02-FLOW", "TY02-PROPOSAL-ONLY-NOT-PUBLISHED",
                                       "TY02-VALIDATION", "TY02-APPROVAL-SEPARATE", "TY02-APPROVED-EQ-PUBLISHED",
                                       "TY02-LINK-TABLE", "TY02-LINK-TABLE-CONTROL", "TY02-TAMPER-AFTER-APPROVAL",
-                                      "E02-XLINK-SNAPSHOT-TO-SUBMISSION"]}}
+                                      "E02-XLINK-ADOPTION", "E02-XLINK-SUBMISSION", "E02-XLINK-SNAPSHOT-TO-SUBMISSION",
+                                      "E02-XLINK-NEG-SNAPSHOT-DIGEST", "E02-XLINK-NEG-COUNTER-TO-MODE",
+                                      "E02-XLINK-NEG-UNRELATED-WORKSPACE", "E02-XLINK-NEG-PASTED-ID",
+                                      "E02-XLINK-NEG-MANIFEST-LESS-EXPORT"]}}
       ]
     },
     "e03-muninn": {
