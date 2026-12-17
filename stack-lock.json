@@ -4,7 +4,7 @@
   "repos": {
     "bifrost": {
       "url": "https://github.com/yggdrasil-iiot/bifrost",
-      "commit": "4d80b35ee2646fcefead70683a2701385ad069a0"
+      "commit": "5a6a3577815364e6140ea17066056e7edd751043"
     },
     "forseti": {
       "url": "https://github.com/yggdrasil-iiot/forseti",
@@ -12,7 +12,7 @@
     },
     "hermod": {
       "url": "https://github.com/yggdrasil-iiot/hermod",
-      "commit": "6b832f4b9f293e7e1a0e100d632dcc51d2741e42"
+      "commit": "0a9cf74b2ddddec17ec0d9d6f92aee6e5813953d"
     },
     "huginn": {
       "url": "https://github.com/yggdrasil-iiot/huginn",
@@ -47,6 +47,7 @@
     "conductor-standalone": "conductoross/conductor-standalone@sha256:099e36a7840616a979559fa0b2aebbcfada2c7b4b8c4c99cdc4679e8a26a7592",
     "hivemq-ce": "hivemq/hivemq-ce@sha256:bac6d4d1d815bffe4bc9a7fca8d06ea12b32d34f84ef2f1851ff4548560ee67b",
     "kafka": "apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69",
+    "mosquitto": "eclipse-mosquitto@sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98",
     "postgres": "postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
     "temporal-auto-setup": "temporalio/auto-setup@sha256:b1edc1e20002d958c8182f2ae08dee877a125083683a627a44917683419ba6a8"
   },

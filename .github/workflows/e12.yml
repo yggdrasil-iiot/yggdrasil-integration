@@ -1,0 +1,105 @@
+# E12 (plan section 10): release-candidate acceptance under one integration test id (the run id).
+# scripts/run-e12.sh checks out all ten repositories at the commits stack-lock.json names, builds them there and
+# runs steps 1-5: preflight, the signed profile with its negative controls, the paths (product gates of
+# sparkplug-governance-lab, Vor and Forseti, then the Hermod -> Heimdall -> device -> twin path on the E12 stack),
+# failure injection with the E07 subset and the E11 repeat, and convergence within 60 s after a DB and broker
+# outage. A case that cannot run is BLOCKED with its reason; the run goes on. reports/<run-id>/ (summary.json,
+# junit.xml, versions.json, policy-check.json, event-diff.json, steps.json, ids.json) and the logs are uploaded.
+# Private keys and tokens are made per run and deleted before the script exits.
+name: e12
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/run-e12.sh
+      - scripts/lib/e12*
+      - scenarios/e12-acceptance.json
+      - scripts/compose/e12-stack.yaml
+      - .github/workflows/e12.yml
+
+permissions:
+  contents: read
+
+jobs:
+  e12:
+    name: E12 release-candidate acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      AWARE_VERSION: 4.33.4
+      AWARE_SHA256: e70014e239b41f896fb5f179f37dfbb1b92ff3933ffbf9e3b7ab8f404876ad39
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: |
+            17
+            21
+          distribution: temurin
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Show the lock
+        run: |
+          python3 -c 'import json; d=json.load(open("stack-lock.json"))
+          [print(k, v["commit"]) for k, v in d["repos"].items()]
+          [print(k, v) for k, v in d["images"].items()]' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Sparkplug Aware Extension (pinned SHA-256)
+        run: |
+          mkdir -p "$RUNNER_TEMP/aware"
+          zip="$RUNNER_TEMP/aware/hivemq-sparkplug-aware-extension-$AWARE_VERSION.zip"
+          curl -fsSL -o "$zip" "https://github.com/hivemq/hivemq-sparkplug-aware-extension/releases/download/$AWARE_VERSION/hivemq-sparkplug-aware-extension-$AWARE_VERSION.zip"
+          echo "$AWARE_SHA256  $zip" | sha256sum -c -
+          echo "E12_AWARE_ZIP=$zip" >> "$GITHUB_ENV"
+
+      - name: Python for the Vor gate and Forseti's oracle (from the locked checkouts)
+        run: |
+          bash scripts/checkout-locked.sh
+          python -m venv "$RUNNER_TEMP/vor-venv"
+          "$RUNNER_TEMP/vor-venv/bin/python" -m pip install -q -e "work/src/vor[gate]"
+          python -m venv "$RUNNER_TEMP/oracle-venv"
+          "$RUNNER_TEMP/oracle-venv/bin/python" -m pip install -q -e "work/src/forseti/oracle[dev]"
+          echo "E12_VOR_PYTHON=$RUNNER_TEMP/vor-venv/bin/python" >> "$GITHUB_ENV"
+          echo "E12_FORSETI_PYTHON=$RUNNER_TEMP/oracle-venv/bin/python" >> "$GITHUB_ENV"
+          echo "E12_FORSETI_JAVA=$JAVA_HOME_17_X64/bin/java" >> "$GITHUB_ENV"
+
+      - name: Vor's compose names hivemq/hivemq-ce:latest; tag the locked digest so no other image is pulled
+        run: |
+          img="$(python3 -c 'import json; print(json.load(open("stack-lock.json"))["images"]["hivemq-ce"])')"
+          docker pull "$img"
+          docker tag "$img" hivemq/hivemq-ce:latest
+
+      - name: Run E12
+        run: bash scripts/run-e12.sh
+
+      - name: Summary
+        if: always()
+        run: |
+          f="reports/$RUN_ID/summary.json"
+          [ -f "$f" ] || { echo "no $f" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          python3 - "$f" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print("E12 %s: %s" % (d["result"], d["counts"]))
+          for c in d["cases"]:
+              print("- %s %s%s" % (c["result"], c["caseId"], (": " + c["skipReason"]) if c.get("skipReason") else ""))
+          PY
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e12-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/
+            work/e12/logs/
+            work/e12/out/
+            work/e12/product/
+            work/e12/cases.tsv
+          if-no-files-found: warn

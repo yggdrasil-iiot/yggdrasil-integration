@@ -62,6 +62,34 @@ python scripts/rc/rc.py selftest        # 집계기의 점검 실행
 - E09에는 고정 조합(F1-01)과 후보 조합이 있다. 고정 조합은 잠금 Forseti 커밋 안에 기록된 Forseti 자체 기준 버전을 실행한다. 이 버전은 `versions.json`의 `e09FixedArm`에 따로 기록되며 혼합 버전으로 치지 않는다.
 - 알려진 차단 케이스는 E02의 `E02-XLINK-SNAPSHOT-TO-SUBMISSION`이다. Tyr의 제출 단계가 아직 구현되지 않았으므로 구현될 때까지 릴리스 후보 결과는 BLOCKED다.
 
+## E12 릴리스 후보 수용 절차: 단계 1~5
+
+`scripts/run-e12.sh`는 하나의 실행 ID로 릴리스 후보 수용 절차 단계 1~5를 실행한다. `stack-lock.json`이 지정한 커밋으로 저장소 10곳을 모두 체크아웃하고 그 자리에서 빌드한다. `scenarios/e12-acceptance.json`은 케이스 48개를 정의한다.
+
+```bash
+bash scripts/run-e12.sh
+```
+
+- 단계 1(사전 점검): 도구, 잠금, 빌드, 입력, 빈 포트, 서비스와 시뮬레이터를 점검한다.
+- 단계 2: 실행 중 만든 임시 키로 서명된 프로파일과 그 음성 대조를 검증한다.
+- 단계 3: sparkplug-governance-lab, Vor, Forseti 제품 게이트를 실행한 뒤, E12 스택에서 Hermod -> Heimdall -> 장치 -> 트윈 경로를 검증한다.
+- 단계 4: 장애 주입, E07 부분집합, 같은 잠금에서의 E11 반복(`scripts/run-e11.sh`)을 실행한다.
+- 단계 5: 테스트 DB와 브로커를 중지하고 다시 시작한 뒤 60초 안에 수렴하는지 확인한다(워크플로 엔진과 Hermod 원장 간 불일치 0건, 보상, 대기 항목, 중복 적용, 키별 트윈 상태).
+
+실행할 수 없는 케이스는 사유와 함께 BLOCKED로 기록하고 실행을 이어간다. 건너뛴 케이스는 PASS가 아니라 BLOCKED다. 종료 코드는 0 PASS, 1 FAIL, 3 BLOCKED다.
+
+`reports/<run-id>/`에는 `summary.json`, `junit.xml`, `versions.json`, `policy-check.json`, `event-diff.json`, `steps.json`, `ids.json`이 담긴다. 스크립트가 끝나기 전에 임시 개인 키와 토큰은 삭제한다.
+
+`.github/workflows/e12.yml`은 수동 실행과 E12 스크립트, 라이브러리, 시나리오, Compose 파일, 워크플로가 바뀐 풀 리퀘스트에서 이를 실행한다.
+
+- 기본 포트: 브로커 1887, Postgres 15443, Hermod API 18191, 트윈 18182, Bifrost 시뮬레이터 48402, 워커 릴레이 18832, Forseti 라이브 루프 MQTT 1889, Kafka 19092이며, 각각 환경 변수로 재정의할 수 있다.
+- 제품 고정 포트: Temporal 7233, Hermod 시뮬레이터 48400. JSON 브리지 게이트와 Vor 게이트는 1883과 48400을 직접 바인딩하므로 E12 스택이 시작하기 전에 실행한다.
+- `E12_COMPOSE_PROJECT`: Docker가 네트워크를 만들 수 없는 호스트에서 재사용할 기존 Compose 프로젝트 이름을 지정한다.
+- Linux 전용: E09 Flink 재생(`S3/forseti-flink`)과 그 입력 점검(`S1/inputs-e09`)은 다른 호스트에서 BLOCKED가 된다.
+- Forseti 라이브 루프(`S3/forseti-live`): 자체 Compose 네트워크를 만들므로 Docker가 네트워크를 만들 수 없으면 BLOCKED가 된다.
+
+알려진 BLOCKED 케이스는 `S4/e07-full`(서명된 프로파일의 Hermod 자체 `scripts/run-outbound-emit-gate.sh`)이다. 이 게이트는 `HERMOD_REQUIRE_ATTESTATION=0`을 고정하고 직접 적용하므로 서명된 프로파일에서 실행할 수 없다. E12는 대신 E07 부분집합(`S4/e07-subset`)을 실행하며, Hermod 게이트가 서명된 프로파일을 지원할 때까지 E12 결과는 BLOCKED로 남는다.
+
 ## 보고서
 
 실행할 때마다 `reports/<run-id>/`에 아래 파일을 기록한다. `reports/`와 `work/`는 커밋하지 않는다.
