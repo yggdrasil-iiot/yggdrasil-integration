@@ -45,7 +45,12 @@ RANK = {"PASS": 0, "BLOCKED": 1, "FAIL": 2}
 REQUIRE_OPS = {"==": lambda got, want: got == want,
                "startswith": lambda got, want: isinstance(got, str) and got.startswith(want)}
 EXIT = {"PASS": 0, "FAIL": 1, "BLOCKED": 3}
+# E02's cross-link case (Tyr P4-F D0): the Mimir files Tyr received, found byte-equal in the published release.
 XLINK = "E02-XLINK-SNAPSHOT-TO-SUBMISSION"
+# The other cases of E02's cross-link chain, in Tyr's order: adoption, submission and five negative controls.
+XLINK_OTHERS = ("E02-XLINK-ADOPTION", "E02-XLINK-SUBMISSION", "E02-XLINK-NEG-SNAPSHOT-DIGEST",
+                "E02-XLINK-NEG-COUNTER-TO-MODE", "E02-XLINK-NEG-UNRELATED-WORKSPACE", "E02-XLINK-NEG-PASTED-ID",
+                "E02-XLINK-NEG-MANIFEST-LESS-EXPORT")
 
 
 def load(path):
@@ -575,14 +580,14 @@ def synth(scenario, lock, root, sid, mutate=None):
                     {"outcome": "passed", "mode": "candidate"}
             else:
                 ids = ["E07-a", "gate-H3", "E08-b", "gate-T1"] if g["id"] == "e07-e08-outbound" else \
-                    [c for c in rep.get("requiredCases") or [] if c != XLINK] or ["PRE-1", "CASE-1"]
+                    rep.get("requiredCases") or ["PRE-1", "CASE-1"]
                 body = {"result": "PASS", "cases": [{"caseId": c, "result": "PASS"} for c in ids]}
                 for path, op, want in rep.get("require") or []:
                     body[path] = want if op == "==" else want + " (synthetic)"
                 if g["id"] == "e02":
-                    body["cases"].append({"caseId": XLINK, "status": "BLOCKED",
-                                          "skipReason": "Tyr P4-F D not implemented", "knownBlocked": True})
-                    body["knownBlocked"] = [XLINK]
+                    # Tyr's E02 gate now that it checks the cross-link (P4-F D0): every required case, the cross-link
+                    # chain included, reported once and PASS, and an empty knownBlocked list.
+                    body["knownBlocked"] = []
             dump(body, os.path.join(d, rel))
             rec["reports"] = {rep["summary"]: rel}
         with open(os.path.join(d, log), "w", encoding="utf-8", newline="\n") as f:
@@ -641,12 +646,12 @@ def selftest():
             if sid not in skip:
                 synth(scen, lock, root, sid, mut.get(sid))
 
-    # Positive control of the aggregator itself: with E02's link present (its cross-link case PASS, nothing
-    # known-blocked, no blocked-by-design case), every synthetic job passing gives PASS. An aggregator that never says
-    # PASS fails here.
+    # Positive control of the aggregator itself: with no blocked-by-design case, every synthetic job passing (E02's
+    # cross-link chain included, nothing known-blocked) gives PASS. An aggregator that never says PASS fails here.
     clean = json.loads(json.dumps(scenario))
     for i in clean["items"]:
         i.pop("blockedByDesign", None)
+    run_case("positive", clean, all_pass, "PASS", {"E%02d" % n: "PASS" for n in range(1, 12)})
 
     def e02_summary(edit):
         def mutate(r, d):
@@ -656,20 +661,11 @@ def selftest():
             dump(b, p)
         return mutate
 
-    def link_passes(b):
-        for c in b["cases"]:
-            if c.get("caseId") == XLINK:
-                c.update(status="PASS", skipReason=None, knownBlocked=False)
-        b["knownBlocked"] = []
-    no_known = e02_summary(link_passes)
-    run_case("positive", clean, lambda s, d: all_pass(s, d, **{"e02-tyr": no_known}), "PASS",
-             {"E%02d" % n: "PASS" for n in range(1, 12)})
-
-    # The real scenario with every job passing: only E02's known-blocked cross-link keeps the run from PASS.
-    summ = run_case("as-planned", scenario, all_pass, "BLOCKED",
-                    dict({"E%02d" % n: "PASS" for n in range(1, 12)}, E02="BLOCKED"))
-    if [c["caseId"] for c in summ["knownBlocked"]] != [XLINK]:
-        failures.append("as-planned: %s not listed as known-blocked" % XLINK)
+    # The real scenario with every job passing: PASS, with no known-blocked case. E02's cross-link is checked for real
+    # (Tyr P4-F D0), so nothing keeps the run from PASS.
+    summ = run_case("as-planned", scenario, all_pass, "PASS", {"E%02d" % n: "PASS" for n in range(1, 12)})
+    if summ["knownBlocked"]:
+        failures.append("as-planned: known-blocked cases listed")
         print("[RC-SELFTEST] FAIL as-planned: knownBlocked is %s" % summ["knownBlocked"])
     v = summ["_versions"]
     fa = v.get("e09FixedArm") or {}
@@ -693,33 +689,33 @@ def selftest():
              "FAIL", {"E05": "FAIL", "E10": "BLOCKED", "E01": "PASS"})
 
     # Negative: only a missing item (no FAIL anywhere) is BLOCKED, never PASS.
-    run_case("missing-only", clean, lambda s, d: all_pass(s, d, skip=("e11",), **{"e02-tyr": no_known}), "BLOCKED",
+    run_case("missing-only", clean, lambda s, d: all_pass(s, d, skip=("e11",)), "BLOCKED",
              {"E11": "BLOCKED", "E10": "PASS"})
 
     # Negative: a checkout that is not the locked commit blocks its item even though its gate passed.
     def mixed(r, d):
         r["versions"]["repos"]["bifrost"]["checkedOut"] = "0" * 40
         r["versions"]["repos"]["bifrost"]["matchesLock"] = False
-    run_case("mixed-version", clean, lambda s, d: all_pass(s, d, **{"e10-huginn-seam": mixed, "e02-tyr": no_known}),
+    run_case("mixed-version", clean, lambda s, d: all_pass(s, d, **{"e10-huginn-seam": mixed}),
              "BLOCKED", {"E10": "BLOCKED"})
 
     # Negative: exit 0 without the pass marker (a gate that skipped) is BLOCKED, not PASS.
     def no_marker(r, d):
         with open(os.path.join(d, r["gates"][0]["log"]), "w", encoding="utf-8") as f:
             f.write("[HS] SKIP: no capture\n[HST] RESULT status=BLOCKED\n")
-    run_case("exit0-no-marker", clean, lambda s, d: all_pass(s, d, **{"e10-huginn-seam": no_marker, "e02-tyr": no_known}),
+    run_case("exit0-no-marker", clean, lambda s, d: all_pass(s, d, **{"e10-huginn-seam": no_marker}),
              "BLOCKED", {"E10": "BLOCKED"})
 
     # Negative: a negative control that passes (exit 0) is a FAIL of its item.
     def control_passed(r, d):
         r["gates"][0]["exitCode"] = 0
-    run_case("control-passed", clean, lambda s, d: all_pass(s, d, **{"e06-vor-nc-overlap": control_passed, "e02-tyr": no_known}),
+    run_case("control-passed", clean, lambda s, d: all_pass(s, d, **{"e06-vor-nc-overlap": control_passed}),
              "FAIL", {"E06": "FAIL"})
 
     # Negative: the F1-06 controls registered different references.
     def other_ref(r, d):
         r["extra"]["referenceSha256"] = "cd" * 32
-    run_case("reference-differs", clean, lambda s, d: all_pass(s, d, **{"e09-forseti-f106-drop-cut-both": other_ref, "e02-tyr": no_known}),
+    run_case("reference-differs", clean, lambda s, d: all_pass(s, d, **{"e09-forseti-f106-drop-cut-both": other_ref}),
              "FAIL", {"E09": "FAIL"})
 
     # Negative: E07's cases pass but an E08 case fails in the same gate run: E08 FAIL, E07 FAIL (gate exit 1).
@@ -729,7 +725,7 @@ def selftest():
         b["cases"][2]["result"] = "FAIL"
         dump(b, p)
         r["gates"][0]["exitCode"] = 1
-    run_case("shared-gate", clean, lambda s, d: all_pass(s, d, **{"e07-e08-hermod-outbound": e08_fail, "e02-tyr": no_known}),
+    run_case("shared-gate", clean, lambda s, d: all_pass(s, d, **{"e07-e08-hermod-outbound": e08_fail}),
              "FAIL", {"E07": "FAIL", "E08": "FAIL"})
 
     # Negative: E07/E08's gate passed every case but ran in the unsigned-direct profile (or as a control, or its
@@ -744,32 +740,54 @@ def selftest():
     for name, kv in (("e07-unsigned-profile", {"profile": "unsigned-direct", "profileCheck": "not applicable (unsigned-direct)"}),
                      ("e07-control-run", {"control": "attestation-off"}),
                      ("e07-profile-check-refused", {"profileCheck": "FAIL: HERMOD_REQUIRE_ATTESTATION is 0"})):
-        run_case(name, clean, lambda s, d, kv=kv: all_pass(s, d, **{"e07-e08-hermod-outbound": summary_set(**kv),
-                                                                      "e02-tyr": no_known}),
+        run_case(name, clean, lambda s, d, kv=kv: all_pass(s, d, **{"e07-e08-hermod-outbound": summary_set(**kv)}),
                  "FAIL", {"E07": "FAIL", "E08": "FAIL"})
 
     # Negative: E02's report breaks its case contract while every case it does name passes or is known-blocked: the
-    # cross-link case is missing, a case is reported twice, or the knownBlocked list leaves out the blocked cross-link.
-    # Each makes E02 FAIL, so a gate that silently drops the cross-link can never let the run PASS.
-    def drop_link(b):
-        b["cases"] = [c for c in b["cases"] if c.get("caseId") != XLINK]
-        b["knownBlocked"] = []
+    # cross-link case is missing, one of the other cross-link cases (adoption, submission, a negative control) is
+    # missing, a case is reported twice, or the knownBlocked list differs from the BLOCKED cases flagged known-blocked
+    # (the blocked cross-link left out, or the passing cross-link listed). Each makes E02 FAIL, so a gate that silently
+    # drops a cross-link case can never let the run PASS.
+    def drop(cid):
+        def edit(b):
+            b["cases"] = [c for c in b["cases"] if c.get("caseId") != cid]
+        return edit
 
     def repeat_case(b):
         b["cases"].append(dict(b["cases"][0]))
 
-    def unlist_link(b):
-        b["knownBlocked"] = []
-    for name, scen, edit in (("e02-link-missing", clean, drop_link), ("e02-case-repeated", scenario, repeat_case),
-                             ("e02-known-list-differs", scenario, unlist_link)):
-        run_case(name, scen, lambda s, d, edit=edit: all_pass(s, d, **{"e02-tyr": e02_summary(edit)}),
+    def block_link(listed):
+        def edit(b):
+            for c in b["cases"]:
+                if c.get("caseId") == XLINK:
+                    c.update(result="BLOCKED", skipReason="Tyr P4-F D not implemented", knownBlocked=True)
+            b["knownBlocked"] = listed
+        return edit
+
+    def list_passing_link(b):
+        b["knownBlocked"] = [XLINK]
+    for name, edit in [("e02-link-missing", drop(XLINK))] + \
+            [("e02-missing-" + cid, drop(cid)) for cid in XLINK_OTHERS] + \
+            [("e02-case-repeated", repeat_case), ("e02-known-list-differs", block_link([])),
+             ("e02-known-list-names-passing-link", list_passing_link)]:
+        run_case(name, scenario, lambda s, d, edit=edit: all_pass(s, d, **{"e02-tyr": e02_summary(edit)}),
                  "FAIL", {"E02": "FAIL"})
+
+    # Negative: the known-blocked cross-link returns. Tyr's gate reports it BLOCKED, flagged and listed known-blocked
+    # (a consistent list), and itself says PASS with exit 0, as it does for a listed known-blocked case: E02 and the run
+    # are BLOCKED, never PASS, and the case is listed as known-blocked.
+    summ = run_case("e02-known-blocked-returns", scenario,
+                    lambda s, d: all_pass(s, d, **{"e02-tyr": e02_summary(block_link([XLINK]))}),
+                    "BLOCKED", dict({"E%02d" % n: "PASS" for n in range(1, 12)}, E02="BLOCKED"))
+    if [c["caseId"] for c in summ["knownBlocked"]] != [XLINK]:
+        failures.append("e02-known-blocked-returns: %s not listed as known-blocked" % XLINK)
+        print("[RC-SELFTEST] FAIL e02-known-blocked-returns: knownBlocked is %s" % summ["knownBlocked"])
 
     # Negative: a gate that stopped before writing its report (exit 3) is BLOCKED.
     def no_report(r, d):
         os.remove(os.path.join(d, r["gates"][0]["reports"]["summary.json"]))
         r["gates"][0]["exitCode"] = 3
-    run_case("no-report", clean, lambda s, d: all_pass(s, d, **{"e03-muninn": no_report, "e02-tyr": no_known}),
+    run_case("no-report", clean, lambda s, d: all_pass(s, d, **{"e03-muninn": no_report}),
              "BLOCKED", {"E03": "BLOCKED"})
 
     print("[RC-SELFTEST] %s: %d failure(s)" % ("PASS" if not failures else "FAIL", len(failures)))
