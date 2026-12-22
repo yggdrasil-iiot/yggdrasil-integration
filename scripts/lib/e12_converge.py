@@ -12,11 +12,15 @@ Prints one JSON object. Every count below must be 0 and every input present for 
   engineLedgerMismatch   Temporal's closed E12 workflows against Hermod's run ledger (run_index.final_status, same
                          normalized status) and its governance ledger (exactly one terminal event per execution
                          instance); a run Temporal still runs, or one the ledger closed that Temporal did not.
-  compensationMismatch   per execution instance (one generation of the stream): run_index.comp_outcome against the
-                         terminal event (NONE -> CONFIRMED, COMPENSATED/COMP_FAILED -> RECON_FAILED), the event's
-                         compOutcome, and Hermod's command audit (no RESTORED write in a run that was not compensated).
+  compensationMismatch   per execution instance (one generation of the stream): run_index final_status and
+                         comp_outcome against the terminal event (Hermod's emit rule: COMPLETED with NONE ->
+                         CONFIRMED, anything else -> RECON_FAILED), the event's compOutcome (required, and the
+                         event body must parse), and Hermod's command audit (no RESTORED write in a run that was
+                         not compensated).
   pendingTotal           event_pending rows (terminal event not created) + governance events not handed to the broker
-                         (published_at null) + ledger events the twin has not processed (consistency "unprocessed").
+                         (published_at null) + terminal governance events of the stream that the H3 read did not
+                         return + ledger events the twin has not processed (consistency "unprocessed"). A
+                         consistency result that compared no ledger event at all counts here too.
   duplicateApplies       business requests (execution instance, business_request_id, step, op) Heimdall applied more
                          than once, plus
                          e05 crosscheck problems (a cmdId sent twice or applied twice, Hermod state against ledger,
@@ -146,18 +150,24 @@ def main():
             continue
         generations += 1
         co = r.get("comp_outcome") or "NONE"
+        fs = norm_status(r.get("final_status"))
         evs = ev_by_exec.get(r.get("execution_instance_id"), [])
         types = sorted({e["event_type"] for e in evs})
-        want = "CONFIRMED" if co == "NONE" else "RECON_FAILED"
+        # Hermod's GovernanceEventEmitter: CONFIRMED only for a completed run that was not compensated
+        want = "CONFIRMED" if fs == "COMPLETED" and co == "NONE" else "RECON_FAILED"
         if types != [want]:
-            comp_detail.append("%s comp_outcome %s, terminal events %s (want %s)" % (rid, co, types or "none", want))
+            comp_detail.append("%s %s, comp_outcome %s, terminal events %s (want %s)" % (rid, fs, co, types or "none", want))
         for e in evs:
             try:
-                ej = json.loads(e.get("event_json") or "{}")
+                ej = json.loads(e.get("event_json") or "")
             except ValueError:
-                ej = {}
-            if ej.get("compOutcome") not in (None, co):
-                comp_detail.append("%s event compOutcome %s, run_index %s" % (rid, ej.get("compOutcome"), co))
+                ej = None
+            if not isinstance(ej, dict):
+                comp_detail.append("%s event %s: event_json is not a JSON object" % (rid, e.get("event_id")))
+            elif "compOutcome" not in ej:
+                comp_detail.append("%s event %s carries no compOutcome, run_index %s" % (rid, e.get("event_id"), co))
+            elif ej["compOutcome"] != co:
+                comp_detail.append("%s event compOutcome %s, run_index %s" % (rid, ej["compOutcome"], co))
         n = restored.get(rid, 0)
         if co == "NONE" and n:
             comp_detail.append("%s not compensated but %d RESTORED writes" % (rid, n))
@@ -169,6 +179,15 @@ def main():
     pend_detail += ["governance event %s not published" % x for x in unpublished]
     if unprocessed:
         pend_detail.append("twin unprocessed %d" % unprocessed)
+    # The H3 read must hold every terminal event of the stream the DB read saw before it (the DB is read first, so
+    # H3 may hold more, never fewer). Without this an empty H3 read and an empty twin compare as equal.
+    stream = h3.get("stream") if isinstance(h3, dict) else None
+    h3_ids = {e.get("eventId") for e in (h3.get("events") or [])} if isinstance(h3, dict) else set()
+    missing = sorted(e["event_id"] for e in gevents
+                     if e.get("terminal") and e.get("scope", stream) == stream and e["event_id"] not in h3_ids)
+    pend_detail += ["governance event %s of stream %s not returned by H3" % (x, stream) for x in missing]
+    if not isinstance(cons, dict) or int(cons.get("ledgerEvents", 0) or 0) == 0:
+        pend_detail.append("consistency compared no ledger event")
     if h3.get("problems"):
         pend_detail += ["H3: " + p for p in h3["problems"]]
 
