@@ -47,6 +47,9 @@ jobs:
         with:
           python-version: '3.13'
 
+      - name: Convergence judge self-test (synthetic inputs, no stack)
+        run: python3 scripts/lib/e12_converge_selftest.py
+
       - name: Show the lock
         run: |
           python3 -c 'import json; d=json.load(open("stack-lock.json"))

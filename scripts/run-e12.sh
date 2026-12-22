@@ -1398,7 +1398,7 @@ pjson() {  # sql out-file: the rows of one query as a JSON array
 converge_once() {
   local O="$E/out/converge"; mkdir -p "$O"
   pjson "SELECT run_id, final_status, comp_outcome, execution_instance_id FROM run_index" "$O/run_index.json" || return 1
-  pjson "SELECT event_id, execution_instance_id, run_id, run_generation, event_type, terminal, published_at, event_json FROM governance_event" "$O/governance_event.json" || return 1
+  pjson "SELECT event_id, scope, execution_instance_id, run_id, run_generation, event_type, terminal, published_at, event_json FROM governance_event" "$O/governance_event.json" || return 1
   pjson "SELECT execution_instance_id, run_id, final_status, attempts, last_error FROM event_pending" "$O/event_pending.json" || return 1
   pjson "SELECT run_id, node, outcome FROM command_audit" "$O/command_audit.json" || return 1
   pjson "SELECT a.cmd_id, a.state, r.outcome AS resolution, a.business_request_id, a.step_id, a.op, a.execution_instance_id FROM command_attempt a LEFT JOIN command_resolution r ON r.cmd_id = a.cmd_id" "$O/command_attempt.json" || return 1
