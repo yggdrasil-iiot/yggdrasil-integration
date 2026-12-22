@@ -12,7 +12,7 @@
     },
     "hermod": {
       "url": "https://github.com/yggdrasil-iiot/hermod",
-      "commit": "2252a2d70aeb8a837751cd1a30ca4210bc0c85e3"
+      "commit": "8fb85bb267ca53d471c5b163b4c3187798ef6dec"
     },
     "huginn": {
       "url": "https://github.com/yggdrasil-iiot/huginn",
@@ -28,7 +28,7 @@
     },
     "resequence-twin-lab": {
       "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",
-      "commit": "f495e1dc483c726a3860166f675d6cb998b8a3e1"
+      "commit": "5f920502894dc00effc7a827d04983e17dd93000"
     },
     "sparkplug-governance-lab": {
       "url": "https://github.com/yggdrasil-iiot/sparkplug-governance-lab",
