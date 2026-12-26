@@ -2,12 +2,13 @@
 #
 # A scenario names its cases in scenarios/<name>.json. case_start refuses an id that is not listed there,
 # so the script and the scenario cannot drift apart. Every case ends in exactly one of pass, fail or
-# blocked, each printing one '[E11] PASS|FAIL|BLOCKED <case>: ...' line. fail and blocked stop the run
+# blocked, each printing one '[<GATE_ID>] PASS|FAIL|BLOCKED <case>: ...' line. fail and blocked stop the run
 # (exit 1 and 3); the cases not reached are written as BLOCKED by report.py.
 #
 # The caller sets: SCENARIO (json path), E (work dir of this run), REPORT_DIR, RUN_ID, TAG (process
-# marker), PY (python), and may define on_fail_dump (extra log tails).
+# marker), PY (python), and may define on_fail_dump (extra log tails) and GATE_ID (default E11).
 
+GATE_ID="${GATE_ID:-E11}"
 command -v cygpath >/dev/null 2>&1 || cygpath() { printf '%s\n' "${@: -1}"; }
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ON_WINDOWS=1; CPSEP=";" ;; *) ON_WINDOWS=0; CPSEP=":" ;; esac
 
@@ -31,14 +32,14 @@ load_scenario() {
   done < <("$PY" -c 'import json,sys
 for c in json.load(open(sys.argv[1], encoding="utf-8"))["cases"]: print(c["id"] + "\t" + c["expected"])' \
     "$(jp "$SCENARIO")" | tr -d '\r')
-  [ "${#CASE_EXPECTED_OF[@]}" -gt 0 ] || { echo "[E11] no cases in $SCENARIO"; exit 3; }
+  [ "${#CASE_EXPECTED_OF[@]}" -gt 0 ] || { echo "[$GATE_ID] no cases in $SCENARIO"; exit 3; }
 }
 
 CASE=""; CASE_INPUTS=""; CASE_T0=0; REPORT_WRITTEN=0
 case_start() {  # $1=case id from the scenario
-  [ -n "${CASE_EXPECTED_OF[$1]+x}" ] || { echo "[E11] case $1 is not in $SCENARIO"; exit 3; }
+  [ -n "${CASE_EXPECTED_OF[$1]+x}" ] || { echo "[$GATE_ID] case $1 is not in $SCENARIO"; exit 3; }
   CASE="$1"; CASE_INPUTS=""; CASE_T0="$(now_ms)"
-  echo "[E11] ===== $CASE: ${CASE_EXPECTED_OF[$1]} ====="
+  echo "[$GATE_ID] ===== $CASE: ${CASE_EXPECTED_OF[$1]} ====="
 }
 case_inputs() {  # files or directories this case reads; hashed now
   local p
@@ -48,7 +49,7 @@ record() {  # $1=result $2=actual $3=skip reason
   [ -n "$CASE" ] || return 0
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$CASE" "$1" "$(clean "${CASE_EXPECTED_OF[$CASE]}")" "$(clean "$2")" \
     "$CASE_INPUTS" "$(clean "$3")" "$(( $(now_ms) - CASE_T0 ))" >>"$E/cases.tsv"
-  echo "[E11] $1 $CASE: $2${3:+$3}"
+  echo "[$GATE_ID] $1 $CASE: $2${3:+$3}"
   CASE=""
 }
 pass() { record PASS "$*" ""; }
@@ -78,8 +79,8 @@ policy_record() {  # case state registry-dir publication verifier verdict reason
 write_report() {  # $1=why the remaining cases were not reached ("" when the run finished)
   [ "$REPORT_WRITTEN" = 0 ] || return 0
   REPORT_WRITTEN=1
-  [ -n "$PY" ] || { echo "[E11] no python: $REPORT_DIR not written"; return 0; }
-  declare -F write_versions >/dev/null && { write_versions || echo "[E11] versions.json could not be written"; }
+  [ -n "$PY" ] || { echo "[$GATE_ID] no python: $REPORT_DIR not written"; return 0; }
+  declare -F write_versions >/dev/null && { write_versions || echo "[$GATE_ID] versions.json could not be written"; }
   touch "$E/cases.tsv" "$E/policy.tsv" "$E/events.tsv"
   "$PY" "$(jp "$LIB/report.py")" "$(jp "$E")" "$(jp "$REPORT_DIR")" "$(jp "$SCENARIO")" "$RUN_ID" "$1"
 }
@@ -99,7 +100,7 @@ jvm_stop() {  # role; waits until the JVM is gone
     else kill -9 "$p" >/dev/null 2>&1 || true; fi
   done
   for i in $(seq 1 40); do [ -z "$(jvm_pids "$1")" ] && return 0; sleep 0.25; done
-  echo "[E11] warning: $1 JVM still listed after kill"
+  echo "[$GATE_ID] warning: $1 JVM still listed after kill"
 }
 jvm_stop_all() { local r; for r in "$@"; do jvm_stop "$r"; done; }
 

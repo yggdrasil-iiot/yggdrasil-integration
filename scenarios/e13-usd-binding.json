@@ -1,0 +1,32 @@
+{
+  "id": "E13",
+  "title": "USD scene binding: from a signed Bifrost release to the checker's judgement of a 3D scene",
+  "script": "scripts/run-e13.sh",
+  "repos": ["bifrost", "idavoll"],
+  "images": [],
+  "notApplicable": {
+    "event-diff.json": "the scenario runs two command-line products on files; no message, workflow or proposal can be counted"
+  },
+  "cases": [
+    {"id": "PRE-TOOLS", "expected": "java, mvn, git, sha256sum and Python 3.11+ on PATH"},
+    {"id": "PRE-LOCK", "expected": "stack-lock.json accepted; bifrost and idavoll checked out at their locked commits"},
+    {"id": "PRE-MATERIAL", "expected": "Bifrost make-definition-revision-fixtures.sh prints [DEFREV] PASS at the locked commit with keys made for this run; SHA256SUMS hold; its summary names the locked commit"},
+    {"id": "PRE-CHECKER", "expected": "idavoll's checker installed from the locked checkout into an environment of this run"},
+    {"id": "PRE-SCENE", "expected": "idavoll's example scene, authored against this run's release 1.0.0: only the authored release hash differs from the locked file"},
+
+    {"id": "U1/authoring-basis", "expected": "head version 1, the release the scene was authored against: exit 0, every equipment matches"},
+    {"id": "U1/definition-changed", "expected": "head version 2 with one changed definition: exit 1, and the equipment named is exactly the one Bifrost's own comparison names, with its prim path"},
+    {"id": "U1/republished", "expected": "head version 2 of a new release without a definition change: exit 0, every equipment matches"},
+
+    {"id": "U2/rollback", "expected": "the version 1 head, presented after version 2 was trusted: exit 2, head-rollback, nothing judged"},
+    {"id": "U2/fork", "expected": "another signed version 2 head, presented after version 2 was trusted: exit 2, head-fork, nothing judged"},
+    {"id": "U2/signature", "expected": "one signature of the head attestation altered: exit 2, head-attestation-signature, nothing judged"},
+    {"id": "U2/other-keys", "expected": "the operator trusts other keys under the same names, the registry carries its own: exit 2, head-attestation-signature, nothing judged"},
+    {"id": "U2/signer-roles", "expected": "the operator trusts the two signers in the opposite roles: exit 2, head-signer-untrusted, nothing judged"},
+    {"id": "U2/release-altered", "expected": "one published definition altered on disk: exit 2, current-release-unreadable, nothing judged"},
+
+    {"id": "U3/equipment-missing", "expected": "the scene without the id of nutrunner1: exit 1, equipment-missing for nutrunner1 only"},
+    {"id": "U3/other-basis", "expected": "the locked example scene, authored against a release of another registry: exit 2, authored-release-unreadable, no equipment matches"},
+    {"id": "U3/registry-unchanged", "expected": "the registries hash the same after every check as before the first"}
+  ]
+}

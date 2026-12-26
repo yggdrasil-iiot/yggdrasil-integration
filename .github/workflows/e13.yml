@@ -1,0 +1,56 @@
+# E13: USD scene binding across Bifrost and idavoll. scripts/run-e13.sh reads stack-lock.json, checks both
+# repositories out at their locked commits, has Bifrost make and sign the releases with keys of this run and lets
+# idavoll's checker judge the scene. reports/<run-id>/ and the logs are uploaded.
+name: e13
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e13:
+    name: E13 USD scene binding
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Run E13
+        run: bash scripts/run-e13.sh
+
+      - name: Summary
+        if: always()
+        run: |
+          f="reports/$RUN_ID/summary.json"
+          [ -f "$f" ] || { echo "no $f" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          python3 - "$f" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print("E13 %s: %s" % (d["result"], d["counts"]))
+          for c in d["cases"]:
+              print("- %s %s: %s" % (c["result"], c["caseId"], c["actual"] or c["skipReason"]))
+          PY
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e13-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/
+            work/e13/logs/
+            work/e13/out/
+          if-no-files-found: warn

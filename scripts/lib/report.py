@@ -95,7 +95,9 @@ def main():
         b, a = int(before), int(after)
         events.append({"caseId": cid, "consumer": consumer, "counter": counter, "before": b, "after": a,
                        "delta": a - b, "expectedDelta": exp, "match": (str(a - b) == exp) if exp != ">0" else a > b})
-    json.dump({"scenario": scenario["id"], "runId": run_id, "applicable": True,
+    unused = scenario.get("notApplicable", {}).get("event-diff.json")
+    json.dump({"scenario": scenario["id"], "runId": run_id, "applicable": False, "reason": unused} if unused else
+              {"scenario": scenario["id"], "runId": run_id, "applicable": True,
                "complete": result == "PASS",
                "note": "side effects counted around each case: MQTT messages of the run's Sparkplug group "
                        "(Muninn), runs in Hermod's run index and workflow executions in Temporal (Hermod), "
@@ -110,8 +112,8 @@ def main():
         "reason": "the run stopped before it recorded versions: " + (why or "unknown")}
     json.dump(versions, open(os.path.join(out, "versions.json"), "w", encoding="utf-8", newline="\n"), indent=2)
 
-    print("[E11] report %s: %d PASS, %d FAIL, %d BLOCKED of %d"
-          % (out, counts["PASS"], counts["FAIL"], counts["BLOCKED"], len(cases)))
+    print("[%s] report %s: %d PASS, %d FAIL, %d BLOCKED of %d"
+          % (scenario["id"], out, counts["PASS"], counts["FAIL"], counts["BLOCKED"], len(cases)))
 
 
 if __name__ == "__main__":
