@@ -1,6 +1,6 @@
 {
   "description": "Written by hand from plant.json. 'sure' is proven, 'maybe' is one of several. A batch or coil in neither list must not be named. 'departures' is the order the assembly line asks for: with a free lane for every choice the buffer can deliver it.",
-  "models": {"1": "sedan", "2": "wagon", "3": "sedan", "4": "wagon", "5": "sedan", "6": "wagon", "7": "sedan", "8": "wagon"},
+  "models": {"1": "sedan", "2": "suv", "3": "sedan", "4": "suv", "5": "sedan", "6": "suv", "7": "sedan", "8": "suv"},
   "coils": {
     "1": {"sure": ["C1"], "maybe": []},
     "2": {"sure": ["C1", "C2"], "maybe": []},
@@ -27,6 +27,6 @@
   },
   "mismatches": {"normal": [], "swapped": [["SK03", 3, 4], ["SK04", 4, 3]]},
   "broken": {"60": [1, 2, 5, 7], "120": [2, 3, 6], "180": [4, 6, 8]},
-  "refused": {"wrong-program": "the operations are not those of sedan", "wrong-model": "is sedan, not wagon", "no-model": "its order names the model"},
+  "refused": {"wrong-program": "the operations are not those of sedan", "wrong-model": "is sedan, not suv", "no-model": "its order names the model"},
   "departures": {"normal": [2, 1, 4, 3, 6, 5, 8, 7], "swapped": [2, 1, 4, 3, 6, 5, 8, 7]}
 }

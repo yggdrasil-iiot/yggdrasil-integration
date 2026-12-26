@@ -5,7 +5,7 @@
   "recorded": {
     "products": {
       "sedan": {"nutrunner1": "TP-10", "nutrunner2": "TP-20"},
-      "wagon": {"nutrunner1": "TP-17", "nutrunner2": "TP-20"}
+      "suv": {"nutrunner1": "TP-17", "nutrunner2": "TP-20"}
     },
     "coils": ["C1", "C2", "C3"],
     "paint": {"R1": "red", "R2": "red", "W1": "white", "B1": "blue"},
@@ -16,13 +16,13 @@
     ],
     "weld": [
       {"at": 310, "unit": 1, "model": "sedan", "panels": ["A1"]},
-      {"at": 320, "unit": 2, "model": "wagon", "panels": ["A2", "B1"]},
+      {"at": 320, "unit": 2, "model": "suv", "panels": ["A2", "B1"]},
       {"at": 330, "unit": 3, "model": "sedan", "panels": ["B2"]},
-      {"at": 340, "unit": 4, "model": "wagon", "panels": [], "lot": "M1"},
+      {"at": 340, "unit": 4, "model": "suv", "panels": [], "lot": "M1"},
       {"at": 350, "unit": 5, "model": "sedan", "panels": ["A3"]},
-      {"at": 360, "unit": 6, "model": "wagon", "panels": ["B3"], "lot": "M1"},
+      {"at": 360, "unit": 6, "model": "suv", "panels": ["B3"], "lot": "M1"},
       {"at": 370, "unit": 7, "model": "sedan", "panels": ["A4"]},
-      {"at": 380, "unit": 8, "model": "wagon", "panels": [], "lot": "M1"}
+      {"at": 380, "unit": 8, "model": "suv", "panels": [], "lot": "M1"}
     ],
     "loadAt": 1200,
     "loads": {"SK01": 1, "SK02": 2, "SK03": 3, "SK04": 4, "SK05": 5, "SK06": 6, "SK07": 7, "SK08": 8},
