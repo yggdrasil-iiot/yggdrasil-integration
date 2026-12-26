@@ -4,12 +4,15 @@
 
 Runs with an interpreter that has Sindri installed. Bifrost's jars must be built under <src>/bifrost. Live: the broker
 image stack-lock.json names, Bifrost's simulator, a running Heimdall, Sindri, and Line2Plant.java as the tool's
-controller. One car, UNIT0000000000001, stands at nutrunner 1 with TP-10 selected; its order says TP-17.
+controller. One car, UNIT0000000000001, a wagon, stands at nutrunner 1 with TP-10 selected, the program of the sedans;
+its order says TP-17.
 
   1. The line controller and a person both sign "select TP-17" without a work order. Heimdall refuses it.
   2. Sindri is asked to co-sign that same proposal and does not.
-  3. Sindri issues the permit, the controller proposes again with it, Sindri co-signs, Heimdall calls the Method.
-  4. The controller asks for a second selection on the same permit. Sindri does not co-sign it.
+  3. Sindri issues the permit. The controller proposes the sedans' TP-10 with it. Sindri does not co-sign, the command
+     goes out all the same, and Heimdall refuses it because the permit says TP-17.
+  4. The controller proposes TP-17 with the permit, Sindri co-signs, Heimdall calls the Method.
+  5. The controller asks for a second selection on the same permit. Sindri does not co-sign it.
 
 What each system wrote goes unchanged into <out>/recording, with a SHA-256 of every file in recording.json. The checks
 read that folder alone, and each check is shown to fail on a copy with one thing changed.
@@ -37,7 +40,7 @@ SELECTED, COUNT = (f"{MEMBER}/JoiningProcessManagement.{n}" for n in ("SelectedJ
 METHOD = f"nsu=urn:bifrost:opcua:sim;s={MEMBER}/JoiningProcessManagement.SelectJoiningProcess"
 GROUP, EDGE = "Bifrost:Line2", "joining-edge-cmd"
 BEFORE, ORDERED = "TP-10", "TP-17"
-FILES = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "blocked.json", "ordered.json", "trusted-keys.jsonl", "steps.json")
+FILES = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "blocked.json", "mismatched.json", "ordered.json", "trusted-keys.jsonl", "steps.json")
 
 
 def now():
@@ -172,11 +175,11 @@ class Stack:
             subprocess.run(["docker", "stop", "-t", "2", self.broker], capture_output=True)
         shutil.rmtree(self.work / "keys", ignore_errors=True)  # private keys live for this run only
 
-    # -- the four steps ------------------------------------------------------------------------------
+    # -- the five steps ------------------------------------------------------------------------------
 
-    def propose(self, name, permit, co_signer):
+    def propose(self, name, permit, co_signer, process=ORDERED):
         out = self.work / f"{name}.json"
-        made = self.gates("command", "propose-work-order", self.work / "registry", "--stream", "line2", "--method", METHOD, "--process", ORDERED, "--visit", VISIT,
+        made = self.gates("command", "propose-work-order", self.work / "registry", "--stream", "line2", "--method", METHOD, "--process", process, "--visit", VISIT,
                           "--permit", permit, "--by", "line-controller", "--by-key", self.key("line-controller"), "--approved-by", co_signer,
                           "--valid-for", "30", "--out", out)
         return out, made["cmdId"]
@@ -204,6 +207,14 @@ class Stack:
         self.sindri("export", "--out", self.work / "records")
         permit = self.work / "permit.json"
         permit.write_bytes((self.work / "records/permits.jsonl").read_bytes().splitlines()[-1])
+        proposal, mismatched = self.propose("mismatched", permit, "sindri", BEFORE)
+        steps["sindriOnOtherProgram"] = self.attest(proposal, self.work / "mismatched.signed.json").stderr.strip()
+        shutil.copy(proposal, self.recording / "mismatched.json")
+        steps["mismatchedSent"] = now()
+        self.gates("command", "publish", proposal, "--broker", self.mqtt)
+        self.wait(lambda: self.events(mismatched), "Heimdall did not answer the command for another program")
+        time.sleep(5)
+
         begun = time.monotonic()
         proposal, ordered = self.propose("ordered", permit, "sindri")
         signed = self.recording / "ordered.json"
@@ -223,7 +234,7 @@ class Stack:
         self.sindri("export", "--out", self.work / "records")
         self.plant("stop")
         self.processes.pop("plant").wait(timeout=20)
-        steps.update(ended=now(), blockedCmdId=blocked, orderedCmdId=ordered)
+        steps.update(ended=now(), blockedCmdId=blocked, mismatchedCmdId=mismatched, orderedCmdId=ordered)
         segment, = self.ledger()
         self.run("java", "-cp", self.jar["gates"], "yggdrasil.bifrost.gates.CommandLogGate", "verify", segment)
         shutil.copy(segment, self.recording / "commands.jsonl")
@@ -255,18 +266,19 @@ def signers(envelope, keys):
 def check(folder):
     plant, steps = read_lines(folder / "plant.jsonl"), json.loads((folder / "steps.json").read_text(encoding="utf-8"))
     ledger = [e["event"] for e in read_lines(folder / "commands.jsonl")]
-    blocked, ordered = (json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in ("blocked", "ordered"))
+    blocked, mismatched, ordered = (json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in ("blocked", "mismatched", "ordered"))
     keys = {}
     for k in read_lines(folder / "trusted-keys.jsonl"):
         keys.setdefault(k["principal"], []).append(load_der_public_key(base64.b64decode(k["publicKey"])))
-    of = {name: [e for e in ledger if e["cmdId"] == steps[name + "CmdId"]] for name in ("blocked", "ordered")}
-    ask = {name: statement(e)["predicate"] for name, e in (("blocked", blocked), ("ordered", ordered))}
+    of = {name: [e for e in ledger if e["cmdId"] == steps[name + "CmdId"]] for name in ("blocked", "mismatched", "ordered")}
+    ask = {name: statement(e)["predicate"] for name, e in (("blocked", blocked), ("mismatched", mismatched), ("ordered", ordered))}
     applied = next((instant(e["at"]) for e in of["ordered"] if e["outcome"] == "applied"), None)
     refused = instant(of["blocked"][0]["at"])
     value = lambda s, node: s["values"][node]["value"]
     early = [s for s in plant if applied is None or instant(s["at"]) < instant(of["ordered"][0]["at"])]
     late = [s for s in plant if applied and instant(s["at"]) > applied]
     standing = [s for s in plant if value(s, MEMBER + ".VisitPresent")]
+    changed = {k for k in ask["ordered"] if ask["mismatched"][k] != ask["ordered"][k]}
     after = [s for s in standing if instant(s["at"]) > refused]
     sources = [instant(s["values"][MEMBER + ".Torque"]["sourceTime"]) for s in plant]
     permits = (folder / "permits.jsonl").read_bytes().splitlines()
@@ -275,10 +287,13 @@ def check(folder):
         "blocked-had-two-valid-signatures": signers(blocked, keys) == ["line-controller", "operator"],
         "blocked-for-the-missing-work-order": [(e["outcome"], e["reason"].split(":")[0]) for e in of["blocked"]] == [("denied", "command.workorder.required")],
         "same-command-but-for-the-order": unanswered == {k: v for k, v in ask["ordered"].items() if k in unanswered} and ask["blocked"]["evidence"] is None,
+        "mismatched-for-the-program-of-the-order": [(e["outcome"], e["reason"].split(":")[0]) for e in of["mismatched"]] == [("denied", "command.workorder.mismatch")],
+        "mismatched-differs-only-in-the-program": changed == {"cmdId", "validity", "method"} and ask["mismatched"]["method"] == {**ask["ordered"]["method"], "joiningProcessId": BEFORE},
+        "sindri-signs-no-other-program": signers(mismatched, keys) == ["line-controller"] and f"the permit is for {ORDERED}" in steps["sindriOnOtherProgram"],
         "ordered-was-applied": [e["outcome"] for e in of["ordered"]] == ["reserved", "applied"],
         "ordered-carries-sindris-permit": ask["ordered"]["evidence"] is not None and len(permits) == 1
             and base64.b64decode(ask["ordered"]["evidence"]["base64"]) == permits[0] and signers(ordered, keys) == ["line-controller", "sindri"],
-        "nothing-else-reached-heimdall": {e["cmdId"] for e in ledger} == {steps["blockedCmdId"], steps["orderedCmdId"]},
+        "nothing-else-reached-heimdall": {e["cmdId"] for e in ledger} == {steps[f"{n}CmdId"] for n in of},
         "tool-unchanged-until-the-order": any(instant(s["at"]) > refused for s in early) and all((value(s, SELECTED), value(s, COUNT)) == (BEFORE, 0) for s in early),
         "tool-changed-once": bool(late) and all((value(s, SELECTED), value(s, COUNT)) == (ORDERED, 1) for s in late[1:]) and len(late) > 3,
         "tool-kept-running": len(after) > 5 and all(value(s, MEMBER + ".Running") for s in standing) and len({value(s, MEMBER + ".Torque") for s in after}) > 3,
@@ -301,6 +316,13 @@ def let_through(lines):
     for x in lines:
         if x["event"]["outcome"] == "denied":
             x["event"].update(outcome="applied")
+    return lines
+
+
+def other_reason(lines):
+    for x in lines:
+        if x["event"].get("reason", "").startswith("command.workorder.mismatch"):
+            x["event"].update(reason="command.signature")
     return lines
 
 
@@ -328,6 +350,7 @@ def other_permit(folder):
 
 CONTROLS = {
     "blocked-for-the-missing-work-order": rewrite("commands.jsonl", let_through),
+    "mismatched-for-the-program-of-the-order": rewrite("commands.jsonl", other_reason),
     "tool-unchanged-until-the-order": rewrite("plant.jsonl", touched),
     "tool-kept-running": rewrite("plant.jsonl", stopped),
     "no-gap-in-the-samples": rewrite("plant.jsonl", lambda lines: lines[:6] + lines[11:]),

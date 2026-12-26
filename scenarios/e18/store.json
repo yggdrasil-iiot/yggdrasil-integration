@@ -1,0 +1,23 @@
+{
+  "description": "The painted body store of E18: four lanes and a lift between paint and assembly. 'equipment' says which approved equipment each lane and the lift of the twin is. The cars, their paint and their orders are those of scenarios/e17/plant.json. Times are seconds unless the name says otherwise.",
+  "bufferAt": 3000,
+  "taktMs": 90000,
+  "policy": "dynamic",
+  "lanes": [
+    {"id": "L1", "capacity": 4, "equipment": "synthetic-site:pbs:pbs-lane1"},
+    {"id": "L2", "capacity": 4, "equipment": "synthetic-site:pbs:pbs-lane2"},
+    {"id": "L3", "capacity": 4, "equipment": "synthetic-site:pbs:pbs-lane3"},
+    {"id": "L4", "capacity": 4, "equipment": "synthetic-site:pbs:pbs-lane4"}
+  ],
+  "lift": {"equipment": "synthetic-site:pbs:pbs-lift1", "toLiftMs": 15000, "liftMs": 20000},
+  "assemblyOrder": [2, 1, 4, 3, 6, 5, 8, 7],
+  "afterLift": {"unload": 5, "stations": [[15, 75], [105, 165], [195, 255]]},
+  "scene": {
+    "checkedAt": "2026-12-27T00:00:00+00:00",
+    "afterTheHeadExpired": "2027-04-01T00:00:00+00:00",
+    "layers": [
+      {"sceneId": "line2-cell", "scopeRoot": "line2", "layer": "line2.usda", "example": "store-line2-cell.json"},
+      {"sceneId": "pbs-exit", "scopeRoot": "pbs", "layer": "pbs.usda", "example": "store-pbs-exit.json"}
+    ]
+  }
+}

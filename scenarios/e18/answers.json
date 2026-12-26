@@ -1,0 +1,12 @@
+{
+  "description": "Written by hand from store.json and the paint of scenarios/e17/plant.json. The store puts a body behind one of its own colour: red goes to the first lane, white to the second, blue to the third, and the fourth stays free. With the front of each lane to choose from, the store can give the order the assembly line asks for. 'leavesLane' is seconds after 'start' of the plant; the first car leaves a few milliseconds late, because the store fills first.",
+  "departures": [2, 1, 4, 3, 6, 5, 8, 7],
+  "lanes": {
+    "synthetic-site:pbs:pbs-lane1": [1, 3, 5, 7],
+    "synthetic-site:pbs:pbs-lane2": [2, 6, 8],
+    "synthetic-site:pbs:pbs-lane3": [4],
+    "synthetic-site:pbs:pbs-lane4": []
+  },
+  "leavesLane": [3000, 3090, 3180, 3270, 3360, 3450, 3540, 3630],
+  "models": {"1": "sedan", "2": "wagon", "3": "sedan", "4": "wagon", "5": "sedan", "6": "wagon", "7": "sedan", "8": "wagon"}
+}
