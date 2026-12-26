@@ -114,6 +114,25 @@ bash scripts/run-e14.sh
 
 종료 코드는 0(통과)과 1(실패나 오류)이다. `.github/workflows/e14.yml`이 풀 리퀘스트와 수동 실행에서 이를 돌린다.
 
+## E15 작업지시와 설비 명령
+
+E15는 체결기가 작업지시가 있을 때만 체결 프로그램을 바꾸는지 확인한다. 실행 시스템인 Sindri에서 Bifrost의 엣지인 Heimdall을 거쳐 설비까지 이어지는 경로를 실제 구성으로 검증한다. 실행에는 `stack-lock.json`이 지정한 HiveMQ CE 이미지, Bifrost OPC UA 시뮬레이터, Heimdall, Sindri, `scripts/lib/Line2Plant.java`를 사용한다. `stack-lock.json`은 `bifrost`와 `sindri`를 `command-proposal/v3`, `propose-work-order`, `attest`가 들어 있는 커밋으로 고정한다. `Line2Plant.java`는 체결기 제어기 역할을 하며 Bifrost JAR에 포함된 Eclipse Milo 클래스만 사용해 1번 체결기의 값 7개를 1초마다 읽어 적는다. 1번 체결기에는 TP-10이 선택돼 있다. 그 앞에 차량 한 대가 서 있고, 이 차량의 작업지시는 TP-17이다.
+
+1. 라인 제어기와 사람 승인자가 작업지시 없이 TP-17 선택 명령에 서명한다. Heimdall은 `command.workorder.required`로 거절한다.
+2. 작업 허가 없는 제안에 대해 Sindri에 공동 서명을 요청한다. Sindri는 거절한다.
+3. Sindri가 작업 허가를 발급한다. 라인 제어기가 이 작업 허가로 다시 제안하고 Sindri가 공동 서명한다. Heimdall이 Method를 호출하면 체결기가 TP-17을 한 번 선택한다.
+4. 같은 작업 허가로 두 번째 명령을 만들어 Sindri에 공동 서명을 요청한다. Sindri가 공동 서명을 거절한다.
+
+기록에는 각 시스템이 남긴 원본이 그대로 담긴다. Heimdall의 명령 원장, Sindri의 점유와 작업 허가 파일, 두 명령의 서명 봉투, 체결기에서 읽은 값, 파일마다의 SHA-256을 담은 `recording.json`이 저장된다. `scripts/lib/e15.py`의 검사 12개는 이 기록 폴더만 읽는다. 거절된 명령에 유효한 서명이 두 개 있었는지 확인한다. 거절된 명령과 적용된 명령은 명령 ID, 시간 창, 공동 서명자, 작업 허가만 달라야 한다. 체결기 선택은 작업지시 전까지 TP-10과 횟수 0을 유지하고, 이후에는 TP-17과 횟수 1이어야 한다. 체결기는 계속 동작해야 하며 읽은 값 사이에 3초를 넘는 공백이 없어야 한다. 기록 사본에서 항목 하나만 바꿨을 때 해당 검사가 실패해야 하는 음성 대조 6개도 함께 실행한다.
+
+실행에는 Docker, Java 17 이상, Maven, Python 3.11 이상, git이 필요하다. 포트 1887(`E15_BROKER_PORT`)과 48402(`E15_SIM_PORT`)를 사용한다.
+
+```bash
+bash scripts/run-e15.sh
+```
+
+보고서와 기록은 `reports/<run-id>/`에 저장된다. 통과하면 종료 코드 0을, 실패하거나 오류가 나면 1을 반환한다. `.github/workflows/e15.yml` 워크플로는 풀 리퀘스트와 수동 실행에서 이 게이트를 실행한다.
+
 ## 보고서
 
 실행할 때마다 `reports/<run-id>/`에 아래 파일을 기록한다. `reports/`와 `work/`는 커밋하지 않는다.
