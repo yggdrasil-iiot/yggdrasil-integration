@@ -4,7 +4,7 @@
   "repos": {
     "bifrost": {
       "url": "https://github.com/yggdrasil-iiot/bifrost",
-      "commit": "f17940e8135efd52bdb9e3ac36432ff9b15fd4ad"
+      "commit": "0a843b12d4e2a37cc95933c7786ddcad1b30b44f"
     },
     "forseti": {
       "url": "https://github.com/yggdrasil-iiot/forseti",
@@ -20,7 +20,7 @@
     },
     "mimir": {
       "url": "https://github.com/yggdrasil-iiot/mimir",
-      "commit": "0ac2ceea9690630b4ad12302ea08a47a57adbc44"
+      "commit": "ce1e3aba8ecf548035aee2e82d37b32110a5d960"
     },
     "muninn": {
       "url": "https://github.com/yggdrasil-iiot/muninn",
@@ -40,7 +40,7 @@
     },
     "tyr": {
       "url": "https://github.com/yggdrasil-iiot/tyr",
-      "commit": "33c1c015ba13d6dff3601c665be41072e634053c"
+      "commit": "e299b6ced49e4a8fee49265fd625915867dc50d9"
     },
     "vor": {
       "url": "https://github.com/yggdrasil-iiot/vor",
