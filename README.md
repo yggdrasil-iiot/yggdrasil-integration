@@ -67,7 +67,7 @@ python scripts/rc/rc.py selftest        # 집계기의 점검 실행
 
 ## E12 릴리스 후보 수용 절차: 단계 1~5
 
-`scripts/run-e12.sh`는 하나의 실행 ID로 릴리스 후보 수용 절차 단계 1~5를 실행한다. `stack-lock.json`이 지정한 커밋으로 저장소 10곳을 모두 체크아웃하고 그 자리에서 빌드한다. `scenarios/e12-acceptance.json`은 케이스 48개를 정의한다.
+`scripts/run-e12.sh`는 하나의 실행 ID로 릴리스 후보 수용 절차 단계 1~5를 실행한다. `stack-lock.json`이 지정한 커밋으로 저장소를 모두 체크아웃하고 그 자리에서 빌드한다. `scenarios/e12-acceptance.json`은 케이스 48개를 정의한다.
 
 ```bash
 bash scripts/run-e12.sh
@@ -93,6 +93,20 @@ bash scripts/run-e12.sh
 - Forseti 라이브 루프(`S3/forseti-live`): 자체 Compose 네트워크를 만들므로 Docker가 네트워크를 만들 수 없으면 BLOCKED가 된다.
 
 S4/e07-full은 잠금 커밋의 Hermod 자체 `scripts/run-outbound-emit-gate.sh`를 서명 프로파일(`HERMOD_EMIT_GATE_PROFILE=signed`, 잠금 Bifrost 체크아웃 사용)로 실행한다. 게이트가 고정 포트(1883, 1884, 7233, 8081, 15432, 18088-18090, 48400)를 바인드하므로 E12 스택과 E11 반복이 내려간 뒤 가장 마지막에 실행한다. 게이트가 0으로 종료하고, `summary.json`에 프로파일 `signed`, `PASS`로 시작하는 `profileCheck`, `PASS=31 FAIL=0 BLOCKED=0`을 기록하며, `versions.json`에 잠금 Hermod, Bifrost, 트윈 커밋과 `bifrostDirty` false를 기록할 때만 통과한다. 게이트는 `gate-T4`, `E07-H2-01-resend`, `E07-T3-replay`, `E07-T3-03-reconnect` 케이스에서 emit 브로커를 중지하고 다시 시작해 브로커 단절과 재연결 뒤의 E07을 다룬다. 건너뛰기, 사용 중인 포트, 잠금 다이제스트가 아닌 이미지 태그는 BLOCKED로 처리한다.
+
+## E13 USD 장면 결속
+
+E13은 Bifrost가 서명해 발행한 릴리스에서 idavoll 검사기의 3D 장면 판정까지를 한 번에 실행한다. 두 제품 모두 `stack-lock.json`의 커밋에서 돌린다. Bifrost의 `scripts/make-definition-revision-fixtures.sh`가 실행마다 새 키로 릴리스를 서명하고 발행하면, idavoll의 `python -m checker.check_binding`이 idavoll 예제 장면을 판정한다. 장면에서는 작성 기준 릴리스의 해시 하나만 이번 실행의 값으로 바꾼다. Java 17 이상, Maven, Python 3.11 이상, git이 필요하며 Docker와 포트는 쓰지 않는다.
+
+```bash
+bash scripts/run-e13.sh
+```
+
+- **U1**: 작성 기준 릴리스, 정의 하나가 바뀐 릴리스, 정의는 그대로 다시 발행한 릴리스를 차례로 판정한다. 검사기가 짚은 설비가 Bifrost가 자체 비교로 짚은 설비와 정확히 같아야 한다.
+- **U2**: 믿으면 안 되는 헤드 여섯 가지(이전 버전, 같은 버전의 다른 헤드, 변조한 서명, 다른 키, 역할이 뒤바뀐 서명자, 변조한 릴리스)를 거부하고 설비를 하나도 판정하지 않는지 확인한다.
+- **U3**: 설비 id가 빠진 장면과 다른 레지스트리를 기준으로 작성한 장면을 가려내는지, 검사가 레지스트리를 바꾸지 않는지 확인한다.
+
+종료 코드와 보고서 형식은 E11과 같고, `scenarios/e13-usd-binding.json`에 케이스 17개가 있다. `.github/workflows/e13.yml`이 풀 리퀘스트와 수동 실행에서 돌린다.
 
 ## 보고서
 
