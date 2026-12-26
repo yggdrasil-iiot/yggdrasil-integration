@@ -8,5 +8,5 @@
     "synthetic-site:pbs:pbs-lane4": []
   },
   "leavesLane": [3000, 3090, 3180, 3270, 3360, 3450, 3540, 3630],
-  "models": {"1": "sedan", "2": "wagon", "3": "sedan", "4": "wagon", "5": "sedan", "6": "wagon", "7": "sedan", "8": "wagon"}
+  "models": {"1": "sedan", "2": "suv", "3": "sedan", "4": "suv", "5": "sedan", "6": "suv", "7": "sedan", "8": "suv"}
 }

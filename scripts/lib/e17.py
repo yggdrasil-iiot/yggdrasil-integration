@@ -116,11 +116,11 @@ def orders():
 
 
 def wrong_orders():
-    """Orders the MES must refuse: a sedan with the wagon's joining program, and a car whose model is wrong or left out."""
+    """Orders the MES must refuse: a sedan with the SUV's joining program, and a car whose model is wrong or left out."""
     at, order = moment(PLANT["recorded"]["ordersAt"] - 1), {"unitId": unit_id(1), "orderId": "WO-900"}
-    return {"wrong-program": {**order, "model": "sedan", "operations": operations("wagon")},
-            "wrong-model": {**order, "model": "wagon", "operations": operations("wagon")},
-            "no-model": {**order, "operations": operations("wagon")}}, at
+    return {"wrong-program": {**order, "model": "sedan", "operations": operations("suv")},
+            "wrong-model": {**order, "model": "suv", "operations": operations("suv")},
+            "no-model": {**order, "operations": operations("suv")}}, at
 
 
 def after_buffer(crossings, read):

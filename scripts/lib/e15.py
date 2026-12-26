@@ -4,7 +4,7 @@
 
 Runs with an interpreter that has Sindri installed. Bifrost's jars must be built under <src>/bifrost. Live: the broker
 image stack-lock.json names, Bifrost's simulator, a running Heimdall, Sindri, and Line2Plant.java as the tool's
-controller. One car, UNIT0000000000001, a wagon, stands at nutrunner 1 with TP-10 selected, the program of the sedans;
+controller. One car, UNIT0000000000001, an SUV, stands at nutrunner 1 with TP-10 selected, the sedans' program;
 its order says TP-17.
 
   1. The line controller and a person both sign "select TP-17" without a work order. Heimdall refuses it.
@@ -40,7 +40,7 @@ SELECTED, COUNT = (f"{MEMBER}/JoiningProcessManagement.{n}" for n in ("SelectedJ
 METHOD = f"nsu=urn:bifrost:opcua:sim;s={MEMBER}/JoiningProcessManagement.SelectJoiningProcess"
 GROUP, EDGE = "Bifrost:Line2", "joining-edge-cmd"
 BEFORE, ORDERED = "TP-10", "TP-17"
-FILES = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "blocked.json", "mismatched.json", "ordered.json", "trusted-keys.jsonl", "steps.json")
+FILES = ("plant.jsonl", "commands.jsonl", "occupancy.jsonl", "permits.jsonl", "genealogy.jsonl", "blocked.json", "mismatched.json", "ordered.json", "trusted-keys.jsonl", "steps.json")
 
 
 def now():
@@ -115,9 +115,9 @@ class Stack:
         return self.run(sys.executable, "-m", "sindri", "--data", self.work / "sindri", "--release", release, "--approval", release / "approval.dsse.json",
                         "--trusted-keys", self.recording / "trusted-keys.jsonl", *verb, ok=ok)
 
-    def tell(self, op, **fields):
+    def tell(self, op, name="", **fields):
         path = self.work / "command.jsonl"
-        path.write_text(json.dumps({"commandId": f"e15-{op}", "receivedAt": now(), "op": op, **fields}) + "\n", encoding="utf-8", newline="\n")
+        path.write_text(json.dumps({"commandId": f"e15-{op}{name}", "receivedAt": now(), "op": op, **fields}) + "\n", encoding="utf-8", newline="\n")
         self.sindri("apply", path)
 
     def attest(self, proposal, out):
@@ -186,7 +186,14 @@ class Stack:
 
     def story(self):
         steps = {"begun": now()}
-        self.tell("create-order", orderId=ORDER, unitId=UNIT, operations=[{"equipment": DEVICE, "joiningProcessId": ORDERED}])
+        programs = {"sedan": BEFORE, "suv": ORDERED}
+        for model, process in programs.items():
+            self.tell("define-product", f"-{model}", model=model, operations=[{"equipment": DEVICE, "joiningProcessId": process}])
+        self.tell("receive-coils", happenedAt=now(), epcList=["urn:sindri:coil:C1"])
+        self.tell("transform", "-press", happenedAt=now(), inputEPCList=["urn:sindri:coil:C1"], inputQuantityList=[], outputEPCList=["urn:sindri:panel:A1"], outputQuantityList=[])
+        self.tell("transform", "-weld", happenedAt=now(), inputEPCList=["urn:sindri:panel:A1"], inputQuantityList=[], outputEPCList=["urn:sindri:unit:" + UNIT],
+                  outputQuantityList=[], model="suv")
+        self.tell("create-order", orderId=ORDER, unitId=UNIT, model="suv", operations=[{"equipment": DEVICE, "joiningProcessId": programs["suv"]}])
         self.tell("release-order", orderId=ORDER)
         self.tell("arrive", unitId=UNIT, station=STATION, scannedAt=now())
         self.plant(f"stand {UNIT} {VISIT}")
@@ -238,7 +245,7 @@ class Stack:
         segment, = self.ledger()
         self.run("java", "-cp", self.jar["gates"], "yggdrasil.bifrost.gates.CommandLogGate", "verify", segment)
         shutil.copy(segment, self.recording / "commands.jsonl")
-        for name in ("occupancy.jsonl", "permits.jsonl"):
+        for name in ("occupancy.jsonl", "permits.jsonl", "genealogy.jsonl"):
             shutil.copy(self.work / "records" / name, self.recording)
         (self.recording / "steps.json").write_text(json.dumps(steps, indent=2) + "\n", encoding="utf-8", newline="\n")
 
@@ -282,6 +289,7 @@ def check(folder):
     after = [s for s in standing if instant(s["at"]) > refused]
     sources = [instant(s["values"][MEMBER + ".Torque"]["sourceTime"]) for s in plant]
     permits = (folder / "permits.jsonl").read_bytes().splitlines()
+    models = [(e["data"]["outputEPCList"], e["data"]["ilmd"]["sindri:model"]) for e in read_lines(folder / "genealogy.jsonl") if "ilmd" in e["data"]]
     unanswered = {k: v for k, v in ask["blocked"].items() if k not in ("cmdId", "validity", "approvedBy", "evidence")}
     return {
         "blocked-had-two-valid-signatures": signers(blocked, keys) == ["line-controller", "operator"],
@@ -290,6 +298,7 @@ def check(folder):
         "mismatched-for-the-program-of-the-order": [(e["outcome"], e["reason"].split(":")[0]) for e in of["mismatched"]] == [("denied", "command.workorder.mismatch")],
         "mismatched-differs-only-in-the-program": changed == {"cmdId", "validity", "method"} and ask["mismatched"]["method"] == {**ask["ordered"]["method"], "joiningProcessId": BEFORE},
         "sindri-signs-no-other-program": signers(mismatched, keys) == ["line-controller"] and f"the permit is for {ORDERED}" in steps["sindriOnOtherProgram"],
+        "the-car-is-an-suv": models == [(["urn:sindri:unit:" + UNIT], "suv")],
         "ordered-was-applied": [e["outcome"] for e in of["ordered"]] == ["reserved", "applied"],
         "ordered-carries-sindris-permit": ask["ordered"]["evidence"] is not None and len(permits) == 1
             and base64.b64decode(ask["ordered"]["evidence"]["base64"]) == permits[0] and signers(ordered, keys) == ["line-controller", "sindri"],
