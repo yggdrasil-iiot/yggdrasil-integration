@@ -94,6 +94,26 @@ bash scripts/run-e12.sh
 
 S4/e07-full은 잠금 커밋의 Hermod 자체 `scripts/run-outbound-emit-gate.sh`를 서명 프로파일(`HERMOD_EMIT_GATE_PROFILE=signed`, 잠금 Bifrost 체크아웃 사용)로 실행한다. 게이트가 고정 포트(1883, 1884, 7233, 8081, 15432, 18088-18090, 48400)를 바인드하므로 E12 스택과 E11 반복이 내려간 뒤 가장 마지막에 실행한다. 게이트가 0으로 종료하고, `summary.json`에 프로파일 `signed`, `PASS`로 시작하는 `profileCheck`, `PASS=31 FAIL=0 BLOCKED=0`을 기록하며, `versions.json`에 잠금 Hermod, Bifrost, 트윈 커밋과 `bifrostDirty` false를 기록할 때만 통과한다. 게이트는 `gate-T4`, `E07-H2-01-resend`, `E07-T3-replay`, `E07-T3-03-reconnect` 케이스에서 emit 브로커를 중지하고 다시 시작해 브로커 단절과 재연결 뒤의 E07을 다룬다. 건너뛰기, 사용 중인 포트, 잠금 다이제스트가 아닌 이미지 태그는 BLOCKED로 처리한다.
 
+## E14 실행 시스템 기록과 영향 판정
+
+E14는 Sindri가 쓴 점유·품질 사건 기록으로 Forseti가 내린 판정이 기존 녹화(stage2)의 판정과 같은지 확인한다. 두 저장소 모두 `stack-lock.json`에 지정된 커밋에서 실행한다.
+
+측정값은 Forseti의 실물 시나리오에서 가져온다. 기록은 Sindri가 작업지시·스캔·품질 신고 파일로 만든다. 사건 id는 서로 다르므로 차량, 위치, 업무 단계, 시각으로 먼저 대응시킨 뒤 판정을 비교한다.
+
+실행에는 Java 17 이상, Maven, Python 3.11 이상, git이 필요하다. Docker와 포트는 쓰지 않는다.
+
+```bash
+bash scripts/run-e14.sh
+```
+
+- **same**: 스캔을 바로 접수한다. 영향 판정 39건이 모두 같아야 한다.
+- **late**: 스캔을 200ms 늦게 접수한다. 차량·사건 18쌍의 마지막 판정이 같아야 한다. 중간 판정은 늘 수 있다.
+- **swapped**: 스테이션 1 스캔에서 차량 두 대를 맞바꾼다(음성 대조). 판정이 달라져야 한다.
+
+네 녹화 모두 모든 컷에서 Forseti의 독립 오라클과 일치해야 한다.
+
+종료 코드는 0(통과)과 1(실패나 오류)이다. `.github/workflows/e14.yml`이 풀 리퀘스트와 수동 실행에서 이를 돌린다.
+
 ## 보고서
 
 실행할 때마다 `reports/<run-id>/`에 아래 파일을 기록한다. `reports/`와 `work/`는 커밋하지 않는다.
