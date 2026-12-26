@@ -1,0 +1,40 @@
+# E16: a line of 100 tools from its equipment register to commanded machines. scripts/run-e16.sh checks the repositories out at their locked commits.
+name: e16
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      wrong:
+        description: How many of the 100 register rows are wrong
+        default: '5'
+
+permissions:
+  contents: read
+
+jobs:
+  e16:
+    name: E16 second line from its register
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      E16_WRONG: ${{ inputs.wrong || '5' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run E16
+        run: bash scripts/run-e16.sh
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e16-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: warn
