@@ -28,11 +28,11 @@
     },
     "resequence-twin-lab": {
       "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",
-      "commit": "5f920502894dc00effc7a827d04983e17dd93000"
+      "commit": "2494ab3d03f839d725b0f804af9c381509e97730"
     },
     "sindri": {
       "url": "https://github.com/yggdrasil-iiot/sindri",
-      "commit": "87181e4b38048097c208d292edb9813585a6d1cb"
+      "commit": "17d09936a98cd308fc2255e4ff2cf074df30aa25"
     },
     "sparkplug-governance-lab": {
       "url": "https://github.com/yggdrasil-iiot/sparkplug-governance-lab",
