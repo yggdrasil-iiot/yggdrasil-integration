@@ -1,0 +1,52 @@
+{
+  "description": "Eight cars from coil to assembly. 'recorded' is what people and machines told the MES. 'floor' is what is really on each skid; only the twin gets it. Times are seconds after 'start'.",
+  "start": "2026-11-09T00:00:00.000Z",
+  "station": "synthetic-site:line2:station",
+  "recorded": {
+    "products": {
+      "sedan": {"nutrunner1": "TP-10", "nutrunner2": "TP-20"},
+      "wagon": {"nutrunner1": "TP-17", "nutrunner2": "TP-20"}
+    },
+    "coils": ["C1", "C2", "C3"],
+    "paint": {"R1": "red", "R2": "red", "W1": "white", "B1": "blue"},
+    "press": [
+      {"at": 60, "coils": ["C1"], "panels": ["A1", "A2", "A3", "A4"]},
+      {"at": 120, "coils": ["C2"], "panels": ["B1", "B2", "B3"]},
+      {"at": 180, "coils": ["C2", "C3"], "lot": "M1", "quantity": 3}
+    ],
+    "weld": [
+      {"at": 310, "unit": 1, "model": "sedan", "panels": ["A1"]},
+      {"at": 320, "unit": 2, "model": "wagon", "panels": ["A2", "B1"]},
+      {"at": 330, "unit": 3, "model": "sedan", "panels": ["B2"]},
+      {"at": 340, "unit": 4, "model": "wagon", "panels": [], "lot": "M1"},
+      {"at": 350, "unit": 5, "model": "sedan", "panels": ["A3"]},
+      {"at": 360, "unit": 6, "model": "wagon", "panels": ["B3"], "lot": "M1"},
+      {"at": 370, "unit": 7, "model": "sedan", "panels": ["A4"]},
+      {"at": 380, "unit": 8, "model": "wagon", "panels": [], "lot": "M1"}
+    ],
+    "loadAt": 1200,
+    "loads": {"SK01": 1, "SK02": 2, "SK03": 3, "SK04": 4, "SK05": 5, "SK06": 6, "SK07": 7, "SK08": 8},
+    "coats": [
+      {"at": 1810, "carrier": "SK01", "batches": ["R1"]},
+      {"at": 1820, "carrier": "SK02", "batches": ["W1"]},
+      {"at": 1830, "carrier": "SK03", "batches": ["R1"]},
+      {"at": 1840, "carrier": "SK04", "batches": ["B1"]},
+      {"at": 1850, "carrier": "SK05", "batches": ["R1", "R2"]},
+      {"at": 1860, "carrier": "SK06", "batches": ["W1"]},
+      {"at": 1870, "carrier": "SK07", "batches": ["R1"]},
+      {"at": 1880, "carrier": "SK08", "batches": ["W1"]},
+      {"at": 2470, "carrier": "SK07", "batches": ["R2"], "repaintReason": "runs"}
+    ],
+    "ordersAt": 2700
+  },
+  "floor": {
+    "bufferAt": 3000,
+    "taktMs": 180000,
+    "policy": "dynamic",
+    "lanes": [{"id": "L1", "capacity": 3}, {"id": "L2", "capacity": 3}, {"id": "L3", "capacity": 3}],
+    "assemblyOrder": [2, 1, 4, 3, 6, 5, 8, 7],
+    "normal": {},
+    "swapped": {"SK03": 4, "SK04": 3}
+  },
+  "assembly": {"unloadAfter": 20, "stations": [[30, 90], [120, 180], [210, 270]]}
+}
