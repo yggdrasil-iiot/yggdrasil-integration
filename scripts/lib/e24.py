@@ -1,6 +1,6 @@
 """E24: a line of mixed equipment runs for hours, and what the products say of it afterwards still agrees.
 
-    python scripts/lib/e24.py --src work/src --out work/e24 [--minutes 10] [--tools 40] [--period-ms 1000] [--faketime <libfaketime.so>]
+    python scripts/lib/e24.py --src work/src --out work/e24 [--minutes 10] [--tools 40] [--period-ms 1000]
 
 Runs with an interpreter that has Tyr's requirements. The jars of Bifrost and Mimir must be built under <src>. The line comes
 from one equipment register, as in E16: nutrunners, which take commands, and stations and a mixer, which do not. The weld
@@ -8,7 +8,7 @@ controller is in the register on hold: its signals are in kA, ms and kN, and the
 maintenance panel. While it runs
 
   - Heimdall is killed, not stopped, after 35 % of the time, and started again;
-  - the UTC day changes at about half time, when --faketime names libfaketime (every program started here gets the same shift);
+  - the UTC day may change: run-e24.sh can move the machine's clock so that it does at about half time;
   - the broker is restarted after 65 % of the time.
 
 Three records are held against each other: the simulator's own list of selections, Heimdall's ledger and the tag history.
@@ -233,7 +233,7 @@ def judge(run, a, audit, plan, preflight):
         "only-the-disturbances-cost-commands": len(lost) <= away * 1000 / a.period_ms + 8,
         "the-machines-agree-with-the-ledger": len(applied) + len(panel) <= len(selected) <= len(applied) + len(panel) + len(open_),
         "the-ledger-is-whole": "COMPLETE" in audit and "NOT" not in audit,
-        "the-ledger-crossed-midnight": len(segments) == 2 if a.faketime else True,
+        "one-ledger-file-per-day": segments == sorted({e["at"][:10] for e in ledger}) and {segments[0], segments[-1]} == set(run.days),
         "only-the-kill-left-commands-open": len(open_) <= 8,
         "the-history-explains-every-command": verdicts["explained"] == 2 * len(applied),
         "the-history-names-every-panel-change": unexplained == collections.Counter({str(t): 2 * n for t, n in collections.Counter(p["tool"] for p in panel).items()}),
@@ -264,17 +264,10 @@ def main():
     p.add_argument("--sample-ms", type=int, default=1000)
     p.add_argument("--broker-port", type=int, default=1893)
     p.add_argument("--sim-port", type=int, default=48412)
-    p.add_argument("--faketime", type=pathlib.Path)
     a = p.parse_args()
     a.src, a.out, a.wrong = a.src.resolve(), a.out.resolve(), 0
     if a.tools < 8 or a.tools * a.period_ms < 40_000 // 2 or a.minutes < 3:
         p.error("--tools at least 8, a round of all tools at least 20 seconds, --minutes at least 3")
-    if a.faketime:
-        # Midnight at half time; two minutes go by before the load starts. Python itself was started without the shift.
-        now = datetime.datetime.now(datetime.timezone.utc)
-        midnight = (now + datetime.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-        shift = int((midnight - now).total_seconds() - 120 - a.minutes * 30)
-        os.environ.update(LD_PRELOAD=str(a.faketime), FAKETIME=f"{shift:+d}s", FAKETIME_DONT_FAKE_MONOTONIC="1", DONT_FAKE_MONOTONIC="1")
     run = LongRun(a)
     try:
         run.plant()
@@ -285,8 +278,11 @@ def main():
         run.publish(folder)
         run.install()
         run.grant({f"l3-n{i}" for i in range(1, a.tools + 1)})
+        today = lambda: datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        first_day = today()
         run.load()
         run.through()
+        run.days = (first_day, today())
         run.stop("heimdall")
         audit = run.queries()
     finally:
