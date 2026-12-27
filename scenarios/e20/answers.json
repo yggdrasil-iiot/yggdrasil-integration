@@ -1,5 +1,5 @@
 {
-  "description": "Worked out from scenarios/e19/plant.json and scenarios/e18/store.json, not from a run. 'ways' holds every stay of every car: the place, and the seconds after 'start' at which it began and ended. The first car leaves its lane a few milliseconds late, because the store fills first. 'pressedIn' holds the start of each press work the panels of a car may come from; one lot comes from one press work, so none is in doubt. 'robots' holds the robots that report running while the car is in the weld cell.",
+  "description": "Worked out from scenarios/e19/plant.json and scenarios/e18/store.json, not from a run. 'ways' holds every stay of every car: the place, and the seconds after 'start' at which it began and ended. The first car leaves its lane a few milliseconds late, because the store fills first. 'pressedIn' holds the start of each press work the panels of a car may come from; one lot comes from one press work, so none is in doubt. 'robots' holds the robots that report running while the car is in the weld cell. 'quality' is about the incident of robot 1: the cars that were in the cell in the suspect time, those the robot welded in it, those it would be if cars 4 and 5 had exchanged their robots, and for every car the last place it had reached when the incident was reported and whether it was still there.",
   "ways": {
     "1": [["weld-cell", 600, 660], ["paint-booth", 1860, 1920], ["pbs-lane1", 3000, 3090], ["pbs-lift1", 3105, 3125], ["station1", 3140, 3200], ["station2", 3230, 3290], ["station3", 3320, 3380]],
     "2": [["weld-cell", 720, 780], ["paint-booth", 1980, 2040], ["pbs-lane2", 3000, 3000], ["pbs-lift1", 3015, 3035], ["station1", 3050, 3110], ["station2", 3140, 3200], ["station3", 3230, 3290]],
@@ -12,5 +12,12 @@
   },
   "pressedIn": {"1": [60], "2": [60, 120], "3": [120], "4": [180], "5": [60], "6": [120, 180], "7": [60], "8": [180]},
   "robots": {"1": [1, 2], "2": [1, 3], "3": [2, 4], "4": [1, 4], "5": [2, 3], "6": [1, 3, 4], "7": [1, 2], "8": [3, 4]},
-  "models": {"1": "sedan", "2": "suv", "3": "sedan", "4": "suv", "5": "sedan", "6": "suv", "7": "sedan", "8": "suv"}
+  "models": {"1": "sedan", "2": "suv", "3": "sedan", "4": "suv", "5": "sedan", "6": "suv", "7": "sedan", "8": "suv"},
+  "quality": {
+    "inCell": [2, 3, 4, 5, 6, 7],
+    "workedOn": [2, 4, 6],
+    "ifExchanged": [2, 5, 6],
+    "byThen": {"1": ["station3", false], "2": ["station3", false], "3": ["station2", true], "4": ["station3", true],
+               "5": ["pbs-lane1", true], "6": ["station1", true], "7": ["pbs-lane1", true], "8": ["pbs-lane2", true]}
+  }
 }

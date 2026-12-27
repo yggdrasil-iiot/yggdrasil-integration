@@ -1,5 +1,6 @@
 {
-  "description": "The orders of E20. The cars, the shops and the robots are those of scenarios/e19/plant.json, the store and the assembly line those of scenarios/e18/store.json. 'products' names the joining program of each tool. 'ordersAt' is seconds after 'start': after the last coat and before the store opens.",
+  "description": "The orders of E20. The cars, the shops and the robots are those of scenarios/e19/plant.json, the store and the assembly line those of scenarios/e18/store.json. 'products' names the joining program of each tool. 'ordersAt' is seconds after 'start': after the last coat and before the store opens. 'incident' is the one of that name in scenarios/e19/plant.json; the MES hears of it at 'reportedAt', when the first cars are on the line.",
+  "incident": {"id": "robot1", "reportedAt": 3420},
   "ordersAt": 2900,
   "products": {
     "sedan": {"nutrunner1": "TP-10", "nutrunner2": "TP-20"},

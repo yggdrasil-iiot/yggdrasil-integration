@@ -20,7 +20,7 @@
     },
     "idavoll": {
       "url": "https://github.com/yggdrasil-iiot/idavoll",
-      "commit": "f1a805e81e15a3e1a4ae9c7337450d11ae2a5ecf"
+      "commit": "6bf146bb8942ddc685c67b19a06a8f4e7af30c29"
     },
     "mimir": {
       "url": "https://github.com/yggdrasil-iiot/mimir",
