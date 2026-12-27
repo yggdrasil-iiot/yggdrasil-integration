@@ -125,6 +125,10 @@ class Stack:
 
     # -- the stack -----------------------------------------------------------------------------------
 
+    def governed(self, edge):
+        """The certificates the simulator lets call a Method: the edge's, and nobody else's."""
+        return edge
+
     def up(self):
         registry, gates = self.work / "registry", self.jar["gates"]
         lines = [self.run("java", "-cp", gates, "yggdrasil.bifrost.gates.IdentityGate", "keygen", who, "--out", self.work / "keys").stdout.splitlines()[0]
@@ -148,12 +152,12 @@ class Stack:
         thumbprint = self.run("java", "-cp", self.jar["heimdall"], "yggdrasil.bifrost.heimdall.EdgeIdentity", "--print-thumbprint", self.work / "edge-pki",
                               f"urn:bifrost:heimdall:{GROUP.replace(':', '-')}:{EDGE}").stdout.strip()
         image = json.loads((pathlib.Path(__file__).parents[2] / "stack-lock.json").read_text(encoding="utf-8"))["images"]["hivemq-ce"]
-        name = f"yggdrasil-e15-{os.getpid()}"
+        name = f"yggdrasil-{type(self).__name__.lower()}-{os.getpid()}"
         self.run("docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{self.a.broker_port}:1883", "-e", "HIVEMQ_ALLOW_ALL_CLIENTS=true", image)
         self.broker = name
         certificate = self.work / "sim-server.der"
         self.start("sim", "OPC-UA sim listening", "java", "-jar", self.jar["sim"], SIM_BIND_PORT=str(self.a.sim_port), SIM_REQUIRE_IDENTITY="on",
-                   SIM_GOVERNED_THUMBPRINT=thumbprint, SIM_SERVER_CERT_OUT=str(certificate))
+                   SIM_GOVERNED_THUMBPRINT=self.governed(thumbprint), SIM_SERVER_CERT_OUT=str(certificate))
         shutil.copy(certificate, self.work / "trust/trusted/certs")
         self.start("plant", "[PLANT] ready", "java", "-cp", self.jar["heimdall"], pathlib.Path(__file__).with_name("Line2Plant.java"), self.opcua,
                    self.recording / "plant.jsonl")
