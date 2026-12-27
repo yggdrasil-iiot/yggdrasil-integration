@@ -1,0 +1,46 @@
+# E24: a mixed line runs under one Heimdall, ten minutes on a pull request, hours when dispatched. scripts/run-e24.sh checks the repositories out at their locked commits.
+name: e24
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long the line runs, at most 300
+        default: '300'
+      period_ms:
+        description: Milliseconds between two commands
+        default: '1000'
+
+permissions:
+  contents: read
+
+jobs:
+  e24:
+    name: E24 mixed line for hours
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      E24_MINUTES: ${{ inputs.minutes || '10' }}
+      E24_PERIOD_MS: ${{ inputs.period_ms || '1000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install libfaketime
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq faketime
+      - name: Run E24
+        run: bash scripts/run-e24.sh
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e24-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: warn
