@@ -241,7 +241,7 @@ def judge(run, a, audit, plan, preflight):
         "no-verdict-on-a-tag-no-command-changes": [t.get("notJudged") for t in run.answers["a tag no command changes"]["manifest"]["tags"]] == ["not-a-target"],
         "answers-do-not-slow-down": statistics.median(last) <= 1.5 * statistics.median(first) + 50,
         "heap-does-not-grow": same[-1]["heapAfterGcMb"] <= 1.25 * same[1]["heapAfterGcMb"] + 16,
-        "threads-do-not-grow": same[-1]["threads"] <= same[1]["threads"] + 8,
+        "threads-do-not-grow": same[-1]["threads"] <= same[1]["threads"] + 2,
         "healthy-at-every-measurement": all(p["healthy"] == "1" for p in run.points),
     }
     return cases, {
