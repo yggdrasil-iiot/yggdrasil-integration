@@ -13,6 +13,8 @@ have, and the certificate on file is not the one the server shows.
   4. Bifrost approves and publishes the release and derives the edge's kit from it.
   5. One tool is granted. A command to it is applied, the same command to its neighbour is refused.
   6. The whole line is granted, and the last tool takes a command.
+  7. The tag history of the line names the tags those commands changed and explains both changes; the edge's ledger,
+     sealed when the kit was installed, is whole. Without its last entry the audit fails.
 
 Every number in the report is taken from the files the products wrote or from the clock.
 """
@@ -185,6 +187,8 @@ class Line:
         if candidate.read_bytes() != self.shown.read_bytes():
             raise RuntimeError("the candidate certificate is not the one the server shows")
         shutil.move(candidate, self.kit / "trust/trusted/certs")
+        sealed = self.run("java", "-cp", self.jar["heimdall"], "yggdrasil.bifrost.heimdall.EdgeLedger", "seal", self.kit / "identity", self.kit / "ledger", GROUP, EDGE)
+        (self.registry / "identity/edge-keys.jsonl").write_text(sealed.stdout, encoding="utf-8", newline="\n")
         return built, untouched
 
     def grant(self, tools):
@@ -226,6 +230,25 @@ class Line:
         self.wait(lambda: any(o != "reserved" for o, _ in events()), f"Heimdall did not answer the command for {tool}")
         return events()
 
+    def history(self):
+        """What the release and the ledger say of every tag a command may change. Nothing recorded the tags here, so the
+        edge's own readings before and after its commands are the only ones."""
+        none, out = self.work / "no-samples.jsonl", self.a.out / "tag-history"
+        none.write_text("", encoding="utf-8")
+        code = self.run("java", "-jar", self.jar["gates"], "tag-history", self.registry, "--stream", STREAM, "--ledger", self.kit / "ledger", "--samples", none,
+                        "--out", out, ok=(0, 1), step="tag history").returncode
+        events = [json.loads(x) for x in (out / "history.jsonl").read_text(encoding="utf-8").splitlines()]
+        return code, json.loads((out / "manifest.json").read_text(encoding="utf-8")), [e for e in events if e["type"] == "bifrost.tag-history.change"]
+
+    def audits(self):
+        """The ledger as the edge left it, and a copy of it without its last entry."""
+        edge, = (p.parent for p in (self.kit / "ledger").rglob("ledger.head"))
+        cut = self.work / "cut"
+        shutil.copytree(edge, cut)
+        last = max(cut.glob("*.jsonl"))
+        last.write_bytes(b"".join(last.read_bytes().splitlines(keepends=True)[:-1]))
+        return [self.run("java", "-jar", self.jar["gates"], "command-log", "audit", d, "--keys", self.registry, ok=(0, 1)).stdout.strip() for d in (edge, cut)]
+
     def selections(self):
         return [x.split("[SIM] select ")[1].strip() for x in (self.work / "sim.log").read_text(encoding="utf-8", errors="replace").splitlines() if "[SIM] select " in x]
 
@@ -263,6 +286,9 @@ def main():
         total += time.monotonic() - begun
         last = line.command(n)
         selected = line.selections()
+        line.stop("heimdall")
+        code, manifest, changes = line.history()
+        whole_ledger, cut_ledger = line.audits()
     finally:
         line.down()
 
@@ -276,7 +302,7 @@ def main():
         "preflight-names-exactly-the-wrong-addresses": by_code.get("node") == set(line.wrong),
         "preflight-names-the-old-certificate-on-every-tool": by_code.get("certificate") == everyone,
         "preflight-has-nothing-else-to-say": set(by_code) <= {"node", "certificate", "method"} and by_code.get("method", set()) <= set(line.wrong),
-        "corrected-submission-matches-the-server": after["findings"] == [] and after["checked"] == {"signals": 5 * n, "methods": n, "signalsOfOtherAccessKinds": 0},
+        "corrected-submission-matches-the-server": after["findings"] == [] and after["checked"] == {"signals": 7 * n, "methods": n, "signalsOfOtherAccessKinds": 0},
         "a-person-changed-one-cell-per-wrong-tool": cells == a.wrong,
         "the-kit-names-every-tool-and-permits-none": built["equipment"] == n and untouched["granted"] == 0 and "policy.missing" in untouched["findings"],
         "one-tool-granted-first": one["ready"] and one["granted"] == 1,
@@ -285,6 +311,12 @@ def main():
         "the-whole-line-granted": whole["ready"] and whole["granted"] == n,
         "the-last-tool-is-commanded": [o for o, _ in last] == ["reserved", "applied"],
         "the-machines-saw-those-two-only": selected == [member.format(i, HOLDS[i % 2][1]) for i in (1, n)],
+        "no-method-leaves-its-changes-undeclared": plan["changesUndeclared"] == [],
+        "the-history-covers-two-tags-of-every-tool": len(manifest["tags"]) == 2 * n and not any("notJudged" in t for t in manifest["tags"]),
+        "the-commands-explain-what-they-changed": code == 0 and sorted((c["subject"].rsplit("Nutrunner", 1)[1], c["data"]["verdict"]) for c in changes) == sorted(
+            (f"{i}/JoiningProcessManagement.{tag}", "explained") for i in (1, n) for tag in ("SelectedJoiningProcessId", "SelectionCount")),
+        "the-edge-ledger-is-whole": "COMPLETE" in whole_ledger and "NOT" not in whole_ledger and manifest["ledgerEnds"] == [{"group": GROUP, "edge": EDGE, "end": "sealed"}],
+        "a-lost-entry-is-named": "command.ledger.behind-head" in cut_ledger,
     }
     report = {
         "id": "E16", "outcome": "PASS" if all(cases.values()) else "FAIL", "cases": cases, "tools": n, "wrongInRegister": a.wrong,
