@@ -1,0 +1,8 @@
+{
+  "description": "The orders of E20. The cars, the shops and the robots are those of scenarios/e19/plant.json, the store and the assembly line those of scenarios/e18/store.json. 'products' names the joining program of each tool. 'ordersAt' is seconds after 'start': after the last coat and before the store opens.",
+  "ordersAt": 2900,
+  "products": {
+    "sedan": {"nutrunner1": "TP-10", "nutrunner2": "TP-20"},
+    "suv": {"nutrunner1": "TP-17", "nutrunner2": "TP-20"}
+  }
+}
