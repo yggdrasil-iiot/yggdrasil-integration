@@ -20,7 +20,7 @@
     },
     "idavoll": {
       "url": "https://github.com/yggdrasil-iiot/idavoll",
-      "commit": "6d1a71159d76ed26fd0f189b823c8a2954993001"
+      "commit": "9a194f1fefc9bd43bb21140f7d27a6c20775b4cf"
     },
     "mimir": {
       "url": "https://github.com/yggdrasil-iiot/mimir",
@@ -44,7 +44,7 @@
     },
     "tyr": {
       "url": "https://github.com/yggdrasil-iiot/tyr",
-      "commit": "0247e2a671ba249ae90f0ab139fa572ef5028f94"
+      "commit": "5a6c668e9787aa976a755f3fcc8f94de7dfc4a81"
     },
     "vor": {
       "url": "https://github.com/yggdrasil-iiot/vor",

@@ -1,0 +1,60 @@
+{
+  "checkedAt": "2026-12-27T00:00:00+00:00",
+  "afterTheHeadExpired": "2027-04-01T00:00:00+00:00",
+  "stages": [
+    {
+      "stage": "scene/hall/root.usda",
+      "shown": "public/hall/hall",
+      "layers": [
+        {
+          "sceneId": "line2-cell",
+          "scopeRoot": "line2",
+          "layer": "line2.usda",
+          "example": "plant-line2-cell.json"
+        },
+        {
+          "sceneId": "pbs-exit",
+          "scopeRoot": "pbs",
+          "layer": "pbs.usda",
+          "example": "plant-pbs-exit.json"
+        }
+      ]
+    },
+    {
+      "stage": "scene/buildings/press-shop/root.usda",
+      "shown": "public/shops/press-shop",
+      "layers": [
+        {
+          "sceneId": "press-shop",
+          "scopeRoot": "press-line",
+          "layer": "press.usda",
+          "example": "plant-press-shop.json"
+        }
+      ]
+    },
+    {
+      "stage": "scene/buildings/body-shop/root.usda",
+      "shown": "public/shops/body-shop",
+      "layers": [
+        {
+          "sceneId": "body-shop",
+          "scopeRoot": "body-line",
+          "layer": "body.usda",
+          "example": "plant-body-shop.json"
+        }
+      ]
+    },
+    {
+      "stage": "scene/buildings/paint-shop/root.usda",
+      "shown": "public/shops/paint-shop",
+      "layers": [
+        {
+          "sceneId": "paint-shop",
+          "scopeRoot": "paint-line",
+          "layer": "paint.usda",
+          "example": "plant-paint-shop.json"
+        }
+      ]
+    }
+  ]
+}
