@@ -1,6 +1,6 @@
 """E20: eight cars go through press, body, paint, the painted body store and the assembly line in one run.
 
-    python scripts/lib/e20.py --src work/src --forseti <forseti.jar> --gates <bifrost-gates.jar> --twin <control jar> --out work/e20/runs
+    python scripts/lib/e20.py --src work/src --forseti <forseti.jar> --gates <bifrost-gates.jar> --twin <control jar> --python <python with Forseti's oracle> --out work/e20/runs
 
 E18 and E19 each show a part of the way, on two releases. Here one release is approved from Tyr's bundle, and Sindri, the
 twin and Forseti all work on it. The cars, the shops and the robots are those of scenarios/e19/plant.json, the store is
@@ -10,6 +10,8 @@ that of scenarios/e18/store.json. scenarios/e20 adds the orders, and answers.jso
   way        a car takes every step in order, is in one place at a time, and no place holds more than it can
   origin     each car can be traced back to the press work its panels came from
   signals    the robots that report running while a car is in the weld cell are those that welded it
+  quality    a fault of one robot is reported while cars are on the line; Sindri names the cars that were in its cell,
+             Forseti those the robot worked on, and the way says where each of them is by then
   scene      idavoll's own checkers accept its four buildings, which draw every place used and replay this very recording
 
 The way is put together from three published files: the twin's crossings, Sindri's occupancy and Sindri's genealogy. Every
@@ -57,6 +59,15 @@ def orders():
         order = f"WO-{w['unit']:03d}"
         c.add(later(at, 1), "create-order", orderId=order, unitId=unit_id(w["unit"]), model=w["model"], operations=operations(w["model"]))
         c.add(later(at, 2), "release-order", orderId=order)
+    return c
+
+
+def with_incident(c):
+    """The incident of E19's robot 1, told to the MES while the first cars are on the line."""
+    told, incident = ORDERS["incident"], SHOPS["incidents"][ORDERS["incident"]["id"]]
+    start, end = map(moment, incident["suspect"])
+    c.add(moment(told["reportedAt"]), "report-incident", incidentId=told["id"], source="line-inspection", equipment=incident["equipment"], kind="tool-check-failed",
+          detectedAt=end, suspectFrom=start, suspectTo=end, evidenceRef=f"urn:example:inspection:{told['id']}")
     return c
 
 
@@ -183,6 +194,35 @@ def welded_by(stretches, all_stays):
     return {car: sorted(robots) for car, robots in inside.items()}, outside
 
 
+# ---- quality
+
+def judgements(here):
+    """Every row in which Forseti judged a car, and when the last message it needed for that had arrived."""
+    messages = {f.stem: f.read_text(encoding="utf-8").splitlines() for f in (here / "recording/ot.messages").glob("*.jsonl")}
+    arrived = {b["cutId"]: max(json.loads(messages[p][o])["value"]["bridgeReceivedAt"] for p, o in b["throughOffsets"]["ot.messages"].items() if o >= 0)
+               for b in json.loads((here / "recording/manifest.json").read_text(encoding="utf-8"))["batches"]}
+    found = []
+    for f in sorted((here / "judged/core/journals/forseti.affected").glob("*.jsonl")):
+        waiting = []  # the rows of a cut come before the record that names the cut
+        for line in map(json.loads, f.read_text(encoding="utf-8").splitlines()):
+            if line["value"].get("type") == "progress":
+                found += [{**row, "cutId": line["value"]["cutId"], "knownAt": arrived[line["value"]["cutId"]]} for row in waiting]
+                waiting = []
+            else:
+                body = line["value"]["body"]
+                waiting.append({"incidentId": line["key"]["incidentId"], "incidentRevision": body["incident"]["revision"], "unitId": line["key"]["unitId"],
+                                "status": body["status"], "reason": body["reason"], "basis": [b["visitRef"]["arrivalEventId"] for b in body["basis"]]})
+        if waiting:
+            raise RuntimeError(f"{f.name}: rows after the last cut")
+    return sorted(found, key=lambda x: (x["cutId"], x["unitId"]))
+
+
+def by_now(all_stays, at):
+    """{car: the last place it had reached by then, and whether it was still there}."""
+    last = {car: max((s for s in all_stays if s[0] == car and s[2] <= at), key=lambda s: s[2]) for car in CARS}
+    return {str(car): [s[1].rpartition(":")[2], s[3] > at] for car, s in last.items()}
+
+
 # ---- scene
 
 def differing(one, other):
@@ -226,6 +266,7 @@ def main():
     p = argparse.ArgumentParser()
     for name in ("src", "forseti", "gates", "twin", "out"):
         p.add_argument(f"--{name}", type=lambda x: pathlib.Path(x).resolve(), required=True)
+    p.add_argument("--python", required=True)
     a = p.parse_args()
     shutil.rmtree(a.out, ignore_errors=True)
     a.out.mkdir(parents=True)
@@ -254,21 +295,17 @@ def main():
     exchanged = {**robots, "4": robots["5"], "5": robots["4"]}
 
     def signals(name, who):
-        here = a.out / name
-        here.mkdir()
-        (here / "physical.json").write_text(json.dumps(e19.physical(who), indent=1), encoding="utf-8", newline="\n")
-        run("java", "-jar", a.forseti, "recordings", "assemble", "--physical", here / "physical.json", "--records", e19.of_the_cell(a.out / "painted", here / "cell"),
-            "--registry", registry, "--out", here / "recording")
-        return running(here / "recording")
+        report = e19.judged(a, registry, a.out / name, records, who)
+        return running(a.out / name / "recording"), report
 
     with ThreadPoolExecutor(4) as pool:
         scene_ = pool.submit(judge_scene, scene)
         crossings_ = pool.submit(e18.twin, a.twin, a.out / "twin", genealogy, STORE, schema)
-        told = {name: pool.submit(signals, name, who) for name, who in (("cell", robots), ("cell-exchanged", exchanged))}
         crossings = crossings_.result()
-        mes.apply(e18.on_the_line(crossings).write(a.out / "line.jsonl"))
+        mes.apply(with_incident(e18.on_the_line(crossings)).write(a.out / "line.jsonl"))
         records = mes.export(a.out / "records")
-        stretches = {name: x.result() for name, x in told.items()}
+        told = {name: pool.submit(signals, name, who) for name, who in (("cell", robots), ("cell-exchanged", exchanged))}
+        stretches, compared = ({name: x.result()[i] for name, x in told.items()} for i in (0, 1))
         scene_cases, drawn, scene_told = scene_.result()
 
     history, visits = valid(published(records)), published(records, "occupancy.jsonl")
@@ -279,14 +316,21 @@ def main():
     unnoticed = sum(not way_faults(all_stays, equipment, s) for s in sheets)
     origin = pressed_in(history)
     who = {name: welded_by(x, all_stays) for name, x in stretches.items()}
+    incident = ORDERS["incident"]["id"]
+    in_cell = sorted(int(u[-13:]) for u in mes.hold(incident)["units"])
+    forseti = {name: e19.by_forseti(a.out / name) for name in told}
+    rows, answer = judgements(a.out / "cell"), ANSWERS["quality"]
+    arrivals = {v["eventId"]: (number(v["unitId"]), v["readPoint"]) for v in visits if v["bizStep"].endswith(":arriving")}
     models = {str(number(e["outputEPCList"][0])): e["ilmd"]["sindri:model"] for e in history if "ilmd" in e}
     pressed = [e for e in history if e["type"] == "TransformationEvent" and e["readPoint"]["id"].endswith(e19.AT["press"])]
     everywhere = {s[1] for s in all_stays} | {e["readPoint"]["id"].removeprefix("urn:sindri:loc:") for e in history if "readPoint" in e and ":loc:" in e["readPoint"]["id"]}
 
     recording = a.out / "recording"
     recording.mkdir()
-    for source, name in ((a.out / "twin/buffer/buffer.jsonl", "buffer.jsonl"), (records / "occupancy.jsonl", "occupancy.jsonl"), (records / "genealogy.jsonl", "genealogy.jsonl")):
+    for source, name in ((a.out / "twin/buffer/buffer.jsonl", "buffer.jsonl"), (records / "occupancy.jsonl", "occupancy.jsonl"), (records / "genealogy.jsonl", "genealogy.jsonl"),
+                         (records / "incidents.jsonl", "incidents.jsonl")):
         shutil.copyfile(source, recording / name)
+    (recording / "affected.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows), encoding="utf-8", newline="\n")
     (recording / "running.jsonl").write_text("".join(json.dumps(x) + "\n" for x in stretches["cell"]), encoding="utf-8", newline="\n")
     replayed = scene.root / "replay/sources-plant"
 
@@ -296,24 +340,32 @@ def main():
         "every-car-takes-the-whole-way": not faults,
         "cars-are-traced-to-their-press-work": origin == ANSWERS["pressedIn"] and len(pressed) == len(SHOPS["recorded"]["press"]),
         "robots-run-only-on-their-cars": who["cell"] == (ANSWERS["robots"], []),
+        "sindri-names-the-cars-in-the-cell": in_cell == answer["inCell"],
+        "forseti-names-the-cars-of-the-robot": forseti["cell"][0] == {incident: answer["workedOn"]} and forseti["cell"][1] == {incident: answer["inCell"]}
+            and not forseti["cell"][2] and set(answer["workedOn"]) < set(answer["inCell"]),
+        "oracle-agrees": all(r["outcome"] == "equal" and r["differences"] == 0 and r["cutsCompared"] == r["cuts"] > 0 for r in compared.values()),
+        "each-judgement-stands-on-a-visit": len(rows) >= len(answer["inCell"]) and all(x["basis"] and all(arrivals[b] == (number(x["unitId"]), WELD) for b in x["basis"]) for x in rows)
+            and all(x["knownAt"] >= e19.millis(moment(ORDERS["incident"]["reportedAt"])) for x in rows),
+        "the-way-says-where-they-are-by-then": by_now(all_stays, moment(ORDERS["incident"]["reportedAt"])) == answer["byThen"],
         "readings-agree-with-the-record": e17.mismatches(history) == [] and sum("sindri:identity" in e for e in history) == 2 * len(CARS),
         "cars-keep-their-models": models == ANSWERS["models"],
         "nothing-is-recorded-in-the-oven": OVEN in equipment and OVEN not in everywhere,
         **scene_cases,
         "scene-has-the-approved-files": other_files[current] == [],
         "scene-draws-every-place-used": {x.rpartition(":")[2] for x in everywhere | set(ROBOTS)} <= drawn,
-        "scene-replays-this-recording": all((replayed / f.name).read_bytes() == f.read_bytes() for f in recording.iterdir()),
+        "scene-replays-this-recording": all((replayed / f.name).is_file() and (replayed / f.name).read_bytes() == f.read_bytes() for f in recording.iterdir()),
         "control-earlier-releases-have-other-files": len(other_files) > 1 and all(files for v, files in other_files.items() if v != current),
         "control-other-ways-are-noticed": all(noticed.values()) and len(noticed) == 11,
         "control-changed-answer-fails": len(sheets) == 228 and unnoticed == 0,
         "control-exchanged-robots-are-noticed": who["cell-exchanged"][0] != ANSWERS["robots"],
+        "control-exchanged-robots-change-the-cars": forseti["cell-exchanged"][0] == {incident: answer["ifExchanged"]},
     }
     files = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(recording.iterdir())}
     (recording / "recording.json").write_text(json.dumps(
         {"id": "E20", "release": {k: head[k] for k in ("id", "version", "sha256")}, "hierarchySha256": hashlib.sha256(hierarchy).hexdigest(), "files": files}, indent=2) + "\n",
         encoding="utf-8", newline="\n")
     report = {"id": "E20", "outcome": "PASS" if all(cases.values()) else "FAIL", "cases": cases, "way": faults, "pressedIn": origin, "robots": who["cell"],
-              "noticedWays": noticed, "changedAnswers": len(sheets), "unnoticed": unnoticed,
+              "quality": {"inCell": in_cell, "workedOn": {n: f[0] for n, f in forseti.items()}, "rows": len(rows)}, "noticedWays": noticed, "changedAnswers": len(sheets), "unnoticed": unnoticed,
               "scene": scene_told, "differingFiles": {v: len(files) for v, files in other_files.items()}}
     text = json.dumps(report, indent=2) + "\n"
     (a.out / "report.json").write_text(text, encoding="utf-8", newline="\n")

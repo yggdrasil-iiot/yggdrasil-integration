@@ -12,14 +12,15 @@ RUN_ID="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)}"
 bash scripts/checkout-locked.sh tyr bifrost sindri forseti resequence-twin-lab idavoll
 rm -rf work/e20
 mkdir -p work/e20 "reports/$RUN_ID"
-python3 -m venv work/e20/venv
+for part in venv venv-oracle; do python3 -m venv "work/e20/$part"; done
 work/e20/venv/bin/python -m pip install -q work/src/sindri -e 'work/src/idavoll/checker[dev]' &
+work/e20/venv-oracle/bin/python -m pip install -q -e work/src/forseti/oracle &
 (cd work/src/bifrost && mvn -q -B -ntp -pl core,sim,gates -am package -DskipTests && cd ../forseti && mvn -q -B -ntp install -DskipTests) &
 (cd work/src/resequence-twin-lab && mvn -q -B -ntp -f control/pom.xml package -DskipTests) &
 for job in $(jobs -p); do wait "$job"; done
 twin=(work/src/resequence-twin-lab/control/target/resequence-twin-control-*.jar)
 work/e20/venv/bin/python scripts/lib/e20.py --src work/src --forseti work/src/forseti/cli/target/forseti.jar \
-  --gates work/src/bifrost/gates/target/bifrost-gates.jar --twin "${twin[0]}" --out work/e20/runs || code=$?
+  --gates work/src/bifrost/gates/target/bifrost-gates.jar --twin "${twin[0]}" --python "$PWD/work/e20/venv-oracle/bin/python" --out work/e20/runs || code=$?
 [ ! -f work/e20/runs/report.json ] || cp work/e20/runs/report.json "reports/$RUN_ID/summary.json"
 [ ! -d work/e20/runs/recording ] || cp -r work/e20/runs/recording "reports/$RUN_ID/recording"
 cp stack-lock.json "reports/$RUN_ID/versions.json"
