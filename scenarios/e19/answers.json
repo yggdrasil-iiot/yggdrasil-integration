@@ -1,0 +1,35 @@
+{
+  "description": "Written by hand from plant.json. 'sure' lists the cars that hold something the suspect work made, 'maybe' the cars that may. Work that ends when the suspect time begins is not suspect; work that lies partly outside it makes its cars 'maybe'.",
+  "places": {
+    "normal": {
+      "press": {"sure": [4, 6, 8], "maybe": []},
+      "press-long": {"sure": [4, 6, 8], "maybe": []},
+      "booth": {"sure": [4, 5], "maybe": [6]},
+      "first-coat": {"sure": [7], "maybe": []}
+    },
+    "revised": {"press": {"sure": [4, 6, 8], "maybe": [2, 3]}},
+    "swapped": {
+      "press": {"sure": [4, 6, 8], "maybe": []},
+      "press-long": {"sure": [4, 6, 8], "maybe": []},
+      "booth": {"sure": [5], "maybe": [3, 4, 6]},
+      "first-coat": {"sure": [7], "maybe": []}
+    },
+    "corrected": {
+      "press": {"sure": [4, 6, 8], "maybe": []},
+      "press-long": {"sure": [4, 6, 8], "maybe": []},
+      "booth": {"sure": [3, 5], "maybe": [6]},
+      "first-coat": {"sure": [7], "maybe": []}
+    },
+    "unplaced": {
+      "press": {"sure": [], "maybe": [4, 6, 8]},
+      "press-long": {"sure": [], "maybe": [4, 6, 8]},
+      "booth": {"sure": [4, 5], "maybe": [6]},
+      "first-coat": {"sure": [7], "maybe": []}
+    }
+  },
+  "robots": {
+    "normal": {"robot1": [2, 4, 6], "robot3": [2, 5, 6]},
+    "exchanged": {"robot1": [2, 5, 6], "robot3": [2, 4, 6]}
+  },
+  "inCell": [2, 3, 4, 5, 6, 7]
+}

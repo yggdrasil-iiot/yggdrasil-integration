@@ -1,0 +1,56 @@
+{
+  "description": "Eight cars through press, body and paint, with the place and the time of every piece of work. 'recorded' is what the MES was told. 'floor' is what only the plant knows: which robots welded which car, and which body is on which skid. Times are seconds after 'start'.",
+  "start": "2026-11-09T00:00:00.000Z",
+  "stations": {
+    "press": "synthetic-site:press-line:press-cell",
+    "weld": "synthetic-site:body-line:weld-cell",
+    "booth": "synthetic-site:paint-line:paint-booth",
+    "oven": "synthetic-site:paint-line:paint-oven"
+  },
+  "recorded": {
+    "coils": ["C1", "C2", "C3"],
+    "paint": {"R1": "red", "R2": "red", "W1": "white", "B1": "blue"},
+    "press": [
+      {"from": 60, "to": 100, "coils": ["C1"], "panels": ["A1", "A2", "A3", "A4"]},
+      {"from": 120, "to": 160, "coils": ["C2"], "panels": ["B1", "B2", "B3"]},
+      {"from": 180, "to": 220, "coils": ["C2", "C3"], "lot": "M1", "quantity": 3}
+    ],
+    "weld": [
+      {"from": 600, "to": 660, "unit": 1, "model": "sedan", "panels": ["A1"]},
+      {"from": 720, "to": 780, "unit": 2, "model": "suv", "panels": ["A2", "B1"]},
+      {"from": 840, "to": 900, "unit": 3, "model": "sedan", "panels": ["B2"]},
+      {"from": 960, "to": 1020, "unit": 4, "model": "suv", "panels": [], "lot": "M1"},
+      {"from": 1080, "to": 1140, "unit": 5, "model": "sedan", "panels": ["A3"]},
+      {"from": 1200, "to": 1260, "unit": 6, "model": "suv", "panels": ["B3"], "lot": "M1"},
+      {"from": 1320, "to": 1380, "unit": 7, "model": "sedan", "panels": ["A4"]},
+      {"from": 1440, "to": 1500, "unit": 8, "model": "suv", "panels": [], "lot": "M1"}
+    ],
+    "loadAt": 1800,
+    "loads": {"SK01": 1, "SK02": 2, "SK03": 3, "SK04": 4, "SK05": 5, "SK06": 6, "SK07": 7, "SK08": 8},
+    "coats": [
+      {"from": 1860, "to": 1920, "carrier": "SK01", "batches": ["R1"]},
+      {"from": 1980, "to": 2040, "carrier": "SK02", "batches": ["W1"]},
+      {"from": 2100, "to": 2160, "carrier": "SK03", "batches": ["R1"]},
+      {"from": 2220, "to": 2280, "carrier": "SK04", "batches": ["B1"]},
+      {"from": 2340, "to": 2400, "carrier": "SK05", "batches": ["R1", "R2"]},
+      {"from": 2460, "to": 2520, "carrier": "SK06", "batches": ["W1"]},
+      {"from": 2580, "to": 2640, "carrier": "SK07", "batches": ["R1"]},
+      {"from": 2700, "to": 2760, "carrier": "SK08", "batches": ["W1"]},
+      {"from": 2820, "to": 2880, "carrier": "SK07", "batches": ["R2"], "repaintReason": "runs"}
+    ],
+    "readAt": 3000
+  },
+  "floor": {
+    "robots": {"1": [1, 2], "2": [1, 3], "3": [2, 4], "4": [1, 4], "5": [2, 3], "6": [1, 3, 4], "7": [1, 2], "8": [3, 4]},
+    "swapped": {"SK03": 4, "SK04": 3}
+  },
+  "incidents": {
+    "press": {"equipment": "synthetic-site:press-line:press-cell:press1", "suspect": [160, 240], "revised": [140, 240]},
+    "press-long": {"equipment": "synthetic-site:press-line:press-cell:press1", "suspect": [180, 700]},
+    "robot1": {"equipment": "synthetic-site:body-line:weld-cell:weld-robot1", "suspect": [750, 1322]},
+    "robot3": {"equipment": "synthetic-site:body-line:weld-cell:weld-robot3", "suspect": [750, 1322]},
+    "booth": {"equipment": "synthetic-site:paint-line:paint-booth", "suspect": [2160, 2490]},
+    "first-coat": {"equipment": "synthetic-site:paint-line:paint-booth", "suspect": [2580, 2640]},
+    "oven": {"equipment": "synthetic-site:paint-line:paint-oven", "suspect": [2160, 2490]}
+  }
+}
