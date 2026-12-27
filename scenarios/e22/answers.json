@@ -1,0 +1,33 @@
+{
+  "description": "What Huginn has to report for traffic.json under each policy, written by hand before the first run. A finding is [severity, peer, access, object]. Registers are written the way Huginn writes them: address 0 on the wire is holding:40001.",
+  "packets": 33,
+  "conversations": 3,
+  "observations": 12,
+  "undecidable": 0,
+  "findings": {
+    "declared": [
+      ["MEDIUM", "laptop", "READ", "holding:40021"],
+      ["HIGH", "laptop", "WRITE", "holding:40021"],
+      ["HIGH", "laptop", "WRITE", "holding:40101"]
+    ],
+    "sender-swapped": [
+      ["MEDIUM", "edge", "READ", "holding:40021"],
+      ["HIGH", "edge", "WRITE", "holding:40021"],
+      ["MEDIUM", "edge", "READ", "holding:40021"]
+    ],
+    "nothing-allowed": [
+      ["MEDIUM", "historian", "READ", "holding:40001"],
+      ["MEDIUM", "historian", "READ", "holding:40001"],
+      ["MEDIUM", "historian", "READ", "holding:40001"],
+      ["MEDIUM", "historian", "READ", "holding:40001"],
+      ["MEDIUM", "historian", "READ", "holding:40001"],
+      ["MEDIUM", "historian", "READ", "holding:40001"],
+      ["MEDIUM", "edge", "READ", "holding:40021"],
+      ["HIGH", "edge", "WRITE", "holding:40021"],
+      ["MEDIUM", "edge", "READ", "holding:40021"],
+      ["MEDIUM", "laptop", "READ", "holding:40021"],
+      ["HIGH", "laptop", "WRITE", "holding:40021"],
+      ["HIGH", "laptop", "WRITE", "holding:40101"]
+    ]
+  }
+}

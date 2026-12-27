@@ -1,0 +1,25 @@
+{
+  "description": "The traffic of E22: what three peers ask the controller of nutrunner 1 over Modbus/TCP in 27 seconds. All of it is made up, and so are the addresses: no traffic was recorded, and no document of the project says at which address the controller answers. 'requests' are [milliseconds from the start, peer, function, register, value]. The register is the address on the wire.",
+  "startedAt": "2026-12-27T01:00:00.000Z",
+  "equipment": {"ref": "nutrunner1", "address": "10.20.2.11", "port": 502},
+  "peers": {
+    "edge": {"address": "10.20.2.5", "port": 49201},
+    "historian": {"address": "10.20.2.30", "port": 49202},
+    "laptop": {"address": "10.20.9.77", "port": 49203}
+  },
+  "site": {"line2-historian": {"peer": "historian", "access": ["READ"]}},
+  "requests": [
+    [1000, "historian", "read-holding", 0, 2],
+    [4000, "edge", "read-holding", 20, 1],
+    [6000, "historian", "read-holding", 0, 2],
+    [8000, "edge", "write-single", 20, 17],
+    [11000, "historian", "read-holding", 0, 2],
+    [14000, "laptop", "read-holding", 20, 1],
+    [16000, "historian", "read-holding", 0, 2],
+    [18000, "laptop", "write-single", 20, 10],
+    [20000, "laptop", "write-multiple", 100, 80],
+    [21000, "historian", "read-holding", 0, 2],
+    [24000, "edge", "read-holding", 20, 1],
+    [26000, "historian", "read-holding", 0, 2]
+  ]
+}
