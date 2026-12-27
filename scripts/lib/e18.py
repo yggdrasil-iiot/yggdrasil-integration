@@ -200,9 +200,9 @@ AT = ("import sys, datetime; from checker.check_binding import main; "
 class Scene:
     """idavoll's checkers, run as programs in its own checkout. The registry is the one its fixtures carry."""
 
-    def __init__(self, src, out):
+    def __init__(self, src, out, fixture="pbs-exit"):
         self.root, self.out = src / "idavoll", out / "scene"
-        self.registry = self.root / "checker/tests/fixtures/pbs-exit/registry"
+        self.registry = self.root / f"checker/tests/fixtures/{fixture}/registry"
         self.out.mkdir(parents=True)
         policy = json.loads((self.registry / "identity/activation-policy.json").read_text(encoding="utf-8"))["rules"]
         who = {action: [r["principal"] for r in policy if r["action"] == action] for action in ("publish", "approve")}
@@ -218,7 +218,7 @@ class Scene:
         code, told = self.python("-m", "scene.export")
         if code:
             raise RuntimeError(f"idavoll did not export its scene\n{told[-2000:]}")
-        return not run("git", "status", "--porcelain", "--", "public/hall", "scene/hall", cwd=self.root).stdout
+        return not run("git", "status", "--porcelain", "--", "public", "scene", cwd=self.root).stdout
 
     def binding(self, name, entry, layer, at):
         report = self.out / f"{name}.json"
@@ -227,13 +227,13 @@ class Scene:
                                  "--trusted-heads", self.out / f"{name}.trusted-heads.json", "--out", report)
         return code, report, told
 
-    def composition(self, name, reports):
+    def composition(self, name, reports, stage="scene/hall/root.usda", shown="public/hall/hall"):
         bindings = [x for entry, report in reports for x in ("--binding", entry["sceneId"], f"public/examples/{entry['layer']}", report)]
-        return self.python("-m", "checker.check_composition", "--stage", "scene/hall/root.usda", "--index", "public/hall/hall.json",
-                           "--glb", "public/hall/hall.glb", *bindings, "--out", self.out / f"{name}.json")
+        return self.python("-m", "checker.check_composition", "--stage", stage, "--index", f"{shown}.json", "--glb", f"{shown}.glb",
+                           *bindings, "--out", self.out / f"{name}.json")
 
-    def drawn(self):
-        index = json.loads((self.root / "public/hall/hall.json").read_text(encoding="utf-8"))
+    def drawn(self, shown="public/hall/hall"):
+        index = json.loads((self.root / f"{shown}.json").read_text(encoding="utf-8"))
         return {row["equipmentInstanceId"] for b in index["bindings"] for row in b["equipment"]}
 
 
