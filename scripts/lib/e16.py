@@ -127,7 +127,11 @@ class Line:
         self.broker = name
         self.shown = self.work / "server-shown.der"
         self.start("sim", "OPC-UA sim listening", "java", f"-Dbifrost.sim.line2Tools={self.a.tools}", "-jar", self.jar["sim"], SIM_BIND_PORT=str(self.a.sim_port),
-                   SIM_REQUIRE_IDENTITY="on", SIM_GOVERNED_THUMBPRINT=thumbprint, SIM_SERVER_CERT_OUT=str(self.shown))
+                   SIM_REQUIRE_IDENTITY="on", SIM_GOVERNED_THUMBPRINT=self.governed(thumbprint), SIM_SERVER_CERT_OUT=str(self.shown))
+
+    def governed(self, edge):
+        """The certificates the server lets command the tools: here the edge's alone."""
+        return edge
 
     def register(self):
         fixture = self.tyr / "fixtures/line-onboarding"
