@@ -32,7 +32,7 @@
     },
     "resequence-twin-lab": {
       "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",
-      "commit": "21f41f033cf20cc1a726fe7e31ec3e52ca30e9e3"
+      "commit": "2cc6b9951d944020e830493f0cee3c3a2683aa5e"
     },
     "sindri": {
       "url": "https://github.com/yggdrasil-iiot/sindri",
