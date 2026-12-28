@@ -71,6 +71,7 @@ def write(path, value):
 
 class E25(e21.E21):
     visit, streams = "V1", ("line2", STREAM)
+    results = ((RESULT_EDGE, RESULT_DEVICE),)
 
     def __init__(self, a):
         super().__init__(a)
@@ -81,7 +82,7 @@ class E25(e21.E21):
         self.sindri_keys = self.recording / "sindri/trusted-keys.jsonl"
         self.sindri_keys.parent.mkdir()
         self.registry, self.definitions = self.recording / "registry", self.recording / "definitions"
-        self.scenario, self.routing = ROOT / "scenarios/e25.json", self.recording / "routing.json"
+        self.scenario, self.routing = ROOT / f"scenarios/{type(self).__name__.lower()}.json", self.recording / "routing.json"
         self.scan, self.period = (str(load(self.scenario)[k]) for k in ("scanMs", "muninnPeriodMs"))
         self.sim_options = (f"-Dbifrost.sim.scanMs={self.scan}", f"-Dbifrost.sim.joiningResultMs={RESULT_MS}")
         self.intake = self.recording / "joining-intake.json"
@@ -182,16 +183,20 @@ class E25(e21.E21):
         self.java("loop", "topics", "--kafka", self.servers, name="topics")
         self.start("bridge", "[BRIDGE] subscribed", "java", "-jar", self.jar["bridge"], "--mqtt", self.telemetry, "--kafka", self.servers, "--client-id", "forseti-bridge",
                    "--pins", self.work / "pins-bridge.json", "--joining-devices", self.work / "joining-devices.json", "--routing", self.routing, "--stop-file", self.work / "bridge.stop", "--run-record", self.work / "bridge-run.json")
-        for edge, _, ref, version, ns, node, instance in edges:
-            self.start(f"muninn-{edge}", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, ref, version,
-                       self.opcua, ns, node, self.telemetry, "line2", edge, "--hierarchy", self.registry / "mappings", STREAM, instance, "--session", self.period,
-                       "--primary-host", f"host-{edge}")
+        for edge in edges:
+            self.feed(*edge)
         self.results_up()
-        for edge in (*(e for e, *_ in edges), RESULT_EDGE):
+        devices = [*((e, d) for e, d, *_ in edges), *self.results]
+        for edge, _ in devices:
             self.java("muninn", "host", self.telemetry, "state", f"host-{edge}", "true", str(int(time.time() * 1000)))
-        self.wait(lambda: all(f"[BRIDGE] session session-up {e} {d}" in (self.work / "bridge.log").read_text(encoding="utf-8") for e, d in (*((e, d) for e, d, *_ in edges), (RESULT_EDGE, RESULT_DEVICE))),
+        self.wait(lambda: all(f"[BRIDGE] session session-up {e} {d}" in (self.work / "bridge.log").read_text(encoding="utf-8") for e, d in devices),
                   "the feeds are not up", 60)
         # Forseti's preflight knows its own two placements only; the recorder refuses a capture that does not fit the scenario.
+
+    def feed(self, edge, device, ref, version, ns, node, instance, *more, broker=None):
+        self.start(f"muninn-{edge}", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, ref, version,
+                   self.opcua, ns, node, broker or self.telemetry, "line2", edge, "--hierarchy", self.registry / "mappings", STREAM, instance, "--session", self.period,
+                   "--primary-host", f"host-{edge}", *more)
 
     def results_up(self):
         """The Muninn that subscribes to the tool's results, and what tells it that a result is in Kafka: until then it keeps it on disk."""
@@ -222,21 +227,25 @@ class E25(e21.E21):
         if self.processes.pop(name).wait(timeout=60) != 0 or load(self.work / f"{name}-run.json")["outcome"] != "stopped":
             raise RuntimeError(f"{name} failed")
 
-    def follow(self, event, drive):
-        """Waits until the driver has sent this arrival or departure, tells Sindri of it, and returns."""
+    def sent(self, event, drive):
+        """Waits until the driver has sent this arrival or departure, and returns it."""
         found = []
 
-        def sent():
+        def written():
             log = self.recording / "drive.jsonl"
             lines = log.read_text(encoding="utf-8").rpartition("\n")[0].splitlines() if log.exists() else []
             found[:] = [e for x in lines for e in json.loads(x)["sent"] if e.get("eventId") == event]
             return found or drive.done()
 
-        self.wait(sent, f"the driver did not send {event}", 120)
+        self.wait(written, f"the driver did not send {event}", 120)
         if not found:
             drive.result()
             raise RuntimeError(f"the driver ended without {event}")
-        e, op = found[0], event.partition("-")[2]
+        return found[0]
+
+    def follow(self, event, drive):
+        """Tells Sindri of this arrival or departure once the driver has sent it."""
+        e, op = self.sent(event, drive), event.partition("-")[2]
         at = datetime.datetime.fromtimestamp(e["eventTime"] / 1000, datetime.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
         self.tell(op, f"-{event}", unitId=e["unitId"], station=e["readPoint"], scannedAt=at)
 
@@ -267,11 +276,7 @@ class E25(e21.E21):
         self.live.start(ROOT / "stack-lock.json")
         self.orders(*UNITS)
         self.sindri("export", "--out", self.work / "records")
-        with concurrent.futures.ThreadPoolExecutor(1) as pool:
-            drive = pool.submit(self.java, "loop", "drive", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--opcua", self.opcua,
-                                "--driver-client-id", "forseti-driver", "--log", log, name="drive")
-            self.line(drive)
-            drive.result()
+        self.drive(log)
         steps["driven"] = now()
         time.sleep(self.tail / 1000 + 5)  # the rule keeps waiting for late data after the last event
         for bridge in ("bridge", "bridge-joining"):
@@ -283,6 +288,13 @@ class E25(e21.E21):
         histories(self.jar["gates"], self.recording, self.recording)
         steps["ended"] = now()
         write(self.recording / "steps.json", steps)
+
+    def drive(self, log):
+        with concurrent.futures.ThreadPoolExecutor(1) as pool:
+            drive = pool.submit(self.java, "loop", "drive", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--opcua", self.opcua,
+                                "--driver-client-id", "forseti-driver", "--log", log, name="drive")
+            self.line(drive)
+            drive.result()
 
     def keep_line(self):
         """What Sindri, Heimdall and the Muninn at the tool wrote, unchanged."""
@@ -297,10 +309,10 @@ class E25(e21.E21):
         for name in COMMANDS:
             shutil.copyfile(self.work / f"{name}.signed.json", self.recording / f"commands/{name}.json")
 
-    def judge(self, log, capture):
-        self.java("loop", "record", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--drive-log", log, "--out", capture, "--name", "e25",
-                  "--report", self.recording / "capture-report.json", "--dead-letter", self.recording / "dead-letter.jsonl",
-                  "--joining-definition", f"{RESULT_DEVICE}={self.result_definition}", name="record")
+    def judge(self, log, capture, *injected):
+        self.java("loop", "record", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--drive-log", log, "--out", capture,
+                  "--name", type(self).__name__.lower(), "--report", self.recording / "capture-report.json", "--dead-letter", self.recording / "dead-letter.jsonl",
+                  *(x for _, d in self.results for x in ("--joining-definition", f"{d}={self.result_definition}")), *injected, name="record")
         lock = self.recording / "capture-lock.json"
         for more in (("--write-lock",), ()):
             self.java("forseti", "recordings", "verify-capture", capture, "--lock", lock, "--registry", self.registry, *more, name="verify-capture")
