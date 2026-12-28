@@ -16,7 +16,7 @@
       "incidentId": "inc-tool-check", "equipment": "line2:station1:nutrunner1", "kind": "tool-check-failed",
       "evidenceRef": "urn:line2:qms:inc-tool-check", "source": "qms-line2",
       "revisions": [
-        {"revision": 1, "at": 110000, "status": "closed", "suspectFrom": {"visit": "V1", "at": "enter"}, "suspectTo": "detected"},
+        {"revision": 1, "at": 105000, "status": "closed", "suspectFrom": {"visit": "V1", "at": "enter"}, "suspectTo": "detected"},
         {"revision": 2, "at": 130000, "status": "closed", "suspectFrom": {"visit": "V3", "at": "enter"}, "suspectTo": "detected"}
       ]
     }
