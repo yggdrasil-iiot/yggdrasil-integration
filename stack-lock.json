@@ -8,7 +8,7 @@
     },
     "forseti": {
       "url": "https://github.com/yggdrasil-iiot/forseti",
-      "commit": "e80c9f43703e9b7567513a3b46bb9e6fabbf1028"
+      "commit": "40ccb13d9bc99773e634a8604315e41a43843a29"
     },
     "hermod": {
       "url": "https://github.com/yggdrasil-iiot/hermod",
