@@ -24,6 +24,7 @@ work/e25-venv/bin/python scripts/lib/e25.py --src work/src --python "$PWD/work/e
   --broker-port "${E25_BROKER_PORT:-1894}" --telemetry-port "${E25_TELEMETRY_PORT:-1895}" --sim-port "${E25_SIM_PORT:-48414}" --kafka-port "${E25_KAFKA_PORT:-9095}" || code=$?
 [ ! -f work/e25/report.json ] || cp work/e25/report.json "reports/$RUN_ID/summary.json"
 [ ! -d work/e25/recording ] || cp -r work/e25/recording "reports/$RUN_ID/"
+[ ! -d work/e25/live ] || cp -r work/e25/live "reports/$RUN_ID/"
 for log in work/e25/run/*.log; do [ ! -f "$log" ] || cp "$log" "reports/$RUN_ID/"; done
 cp stack-lock.json "reports/$RUN_ID/versions.json"
 exit "${code:-0}"

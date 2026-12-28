@@ -18,6 +18,7 @@ line 2 with Forseti's own bridge on a second MQTT broker, and Forseti's driver a
 
 Forseti judges the captured topics with the rule published for this run, and writes the lineage of that run. Forseti's
 independent oracle judges the same capture. `gates tag-history` says of each change at the tool which command explains it.
+While it runs, live.py keeps a folder next to the recording that only grows, for a viewer that looks on.
 The checks read the recording alone, follow every verdict back to the definition files, the signed rule release and the
 captured bytes, and are shown to fail on a copy with one thing changed.
 """
@@ -34,6 +35,7 @@ import time
 
 import e15
 import e21
+import live
 from e15 import instant, now, read_lines
 from e21 import TARGETS, digest
 
@@ -74,6 +76,7 @@ class E25(e21.E21):
         self.scenario, self.routing = ROOT / "scenarios/e25.json", self.recording / "routing.json"
         self.scan, self.period = (str(load(self.scenario)[k]) for k in ("scanMs", "muninnPeriodMs"))
         self.sim_options = (f"-Dbifrost.sim.scanMs={self.scan}",)
+        self.live = live.Live(self, ("mfg.occupancy", "quality.incidents"), JOINING_TOPICS["messages"], TOOL)
 
     def java(self, jar, *argv, name=None):
         done = self.run("java", "-Xmx2g", "-jar", self.jar[jar], *argv)
@@ -205,7 +208,9 @@ class E25(e21.E21):
         self.steps["mismatchedCmdId"] = self.publish("mismatched", command, shutil.copyfile(proposal, self.work / "mismatched.signed.json"))
         time.sleep(3)
         self.steps["orderedCmdId"] = self.send("ordered", permit, "sindri")
-        for event in ("V1-depart", "V2-arrive", "V2-depart"):
+        self.follow("V1-depart", drive)
+        self.steps["liveAtFirstDeparture"] = self.live.count()
+        for event in ("V2-arrive", "V2-depart"):
             self.follow(event, drive)
         self.steps["panel"] = self.panel(e15.BEFORE)
         for event in ("V3-arrive", "V3-depart"):
@@ -214,7 +219,9 @@ class E25(e21.E21):
     def story(self):
         steps = self.steps = {"begun": now()}
         log, capture = self.recording / "drive.jsonl", self.recording / "capture"
+        self.live.start(ROOT / "stack-lock.json")
         self.orders(*UNITS)
+        self.sindri("export", "--out", self.work / "records")
         with concurrent.futures.ThreadPoolExecutor(1) as pool:
             drive = pool.submit(self.java, "loop", "drive", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--opcua", self.opcua,
                                 "--driver-client-id", "forseti-driver", "--log", log, name="drive")
@@ -224,6 +231,7 @@ class E25(e21.E21):
         time.sleep(self.tail / 1000 + 5)  # the rule keeps waiting for late data after the last event
         for bridge in ("bridge", "bridge-joining"):
             self.stop_bridge(bridge)
+        self.live.finish()
         steps["captured"] = now()
         self.keep_line()
         self.judge(log, capture)
@@ -357,6 +365,17 @@ def check_line(gates, folder, out):
     }
 
 
+def live_control(folder, recording, steps, out):
+    """A live folder that has lost one line is not the recording any more."""
+    copy = out / "control-the-live-folder-lost-a-line"
+    shutil.copytree(folder, copy)
+    path = copy / "history/history.jsonl"
+    path.write_text("".join(path.read_text(encoding="utf-8").splitlines(keepends=True)[:-1]), encoding="utf-8", newline="\n")
+    said = live.check(copy, recording, steps)["the-live-folder-says-what-the-recording-says"]
+    shutil.rmtree(copy)
+    return {copy.name: said == {"history": False}}
+
+
 def line_controls(gates, recording, out):
     """A check of the line has to fail on a copy with one thing changed."""
     def edit(path, change):
@@ -441,7 +460,10 @@ def main():
     files = {p.relative_to(recording).as_posix(): digest(p) for p in sorted(recording.rglob("*")) if p.is_file()}
     write(recording / "recording.json", {"id": "E25", "files": files})
     cases = {**check_line(gates, recording, a.out / "history-again"), **check(a, recording), **line_controls(gates, recording, a.out / "controls"),
-             **controls(a, recording, a.out / "controls")}
+             **controls(a, recording, a.out / "controls"), **live.check(stack.live.folder, recording, stack.steps),
+             **live_control(stack.live.folder, recording, stack.steps, a.out / "controls")}
+    if stack.live.errors:
+        print("live:", *stack.live.errors, sep="\n  ", file=sys.stderr)
     outcome = all(v is True for v in cases.values())
     report = {"id": "E25", "outcome": "PASS" if outcome else "FAIL", "cases": cases, "messages": load(recording / "capture-report.json")["counts"]["ot.messages"],
               "jarSha256": {n: digest(j) for n, j in stack.jar.items()}}
