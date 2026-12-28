@@ -27,7 +27,7 @@ import sys
 import time
 
 import e15
-from e15 import COUNT, DEVICE, MEMBER, SELECTED, instant, now, read_lines
+from e15 import COUNT, MEMBER, SELECTED, instant, now, read_lines
 
 NS = "urn:bifrost:opcua:sim"
 TAGS = {name: f"nsu={NS};s={node}" for name, node in (("process", SELECTED), ("count", COUNT), ("torque", MEMBER + ".Torque"))}
@@ -58,45 +58,54 @@ class E21(e15.Stack):
     def in_kafka(self, script, *argv):
         return self.run("docker", "exec", self.kafka, f"/opt/kafka/bin/{script}.sh", "--bootstrap-server", f"localhost:{self.a.kafka_port}", *argv)
 
-    def up(self):
+    def kafka_up(self, **more):
         image = json.loads((pathlib.Path(__file__).parents[2] / "stack-lock.json").read_text(encoding="utf-8"))["images"]["kafka"]
-        name, port = f"yggdrasil-e21-kafka-{os.getpid()}", self.a.kafka_port
+        name, port = f"yggdrasil-{type(self).__name__.lower()}-kafka-{os.getpid()}", self.a.kafka_port
         settings = {"KAFKA_NODE_ID": 1, "KAFKA_PROCESS_ROLES": "broker,controller", "KAFKA_CONTROLLER_QUORUM_VOTERS": "1@localhost:19093",
                     "KAFKA_LISTENERS": f"PLAINTEXT://:{port},CONTROLLER://:19093", "KAFKA_ADVERTISED_LISTENERS": f"PLAINTEXT://localhost:{port}",
                     "KAFKA_LISTENER_SECURITY_PROTOCOL_MAP": "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT", "KAFKA_CONTROLLER_LISTENER_NAMES": "CONTROLLER",
                     "KAFKA_AUTO_CREATE_TOPICS_ENABLE": "false", "KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR": 1,
-                    "KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR": 1, "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR": 1}
+                    "KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR": 1, "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR": 1, **more}
         self.run("docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{port}:{port}", *(x for k, v in settings.items() for x in ("-e", f"{k}={v}")), image)
         self.kafka = name
+
+    def kafka_ready(self):
+        self.wait(lambda: "Kafka Server started" in self.run("docker", "logs", self.kafka).stdout, "Kafka is not ready", 90)
+
+    def up(self):
+        self.kafka_up()
         super().up()
-        self.wait(lambda: "Kafka Server started" in self.run("docker", "logs", name).stdout, "Kafka is not ready", 90)
+        self.kafka_ready()
         for topic in ("ot.messages", "ot.sessions", "ot.dead-letter"):
             self.in_kafka("kafka-topics", "--create", "--topic", topic, "--partitions", "1", "--replication-factor", "1")
-        self.start("bridge", "[BRIDGE] subscribed", "java", "-jar", self.jar["bridge"], "--mqtt", self.mqtt, "--kafka", f"localhost:{port}",
+        self.start("bridge", "[BRIDGE] subscribed", "java", "-jar", self.jar["bridge"], "--mqtt", self.mqtt, "--kafka", f"localhost:{self.a.kafka_port}",
                    "--stop-file", self.work / "bridge.stop", "--run-record", self.work / "bridge-run.json")
-        self.publish_definitions()
+        self.publish_definitions(list(FEEDS))
         for ref, (node, _) in FEEDS.items():
             self.start(f"muninn-{ref}", "session up", "java", "-jar", self.jar["muninn"], "feed", self.definitions, ref, "1.0.0", self.opcua, NS, node, self.mqtt,
                        e15.GROUP, f"feed-{ref}", "--hierarchy", self.work / "registry/mappings", "line2", "nutrunner1", "--session", "1000")
         self.wait(lambda: (self.work / "bridge.log").read_text(encoding="utf-8").count("[BRIDGE] session session-up") >= len(FEEDS), "the feeds are not up", 30)
 
-    def publish_definitions(self):
-        """The two definitions Muninn feeds, each signed by a publisher the definitions' own policy names."""
+    def members(self, ref):
+        """A definition as its author wrote it."""
+        return json.dumps({"templateRef": ref, "version": "1.0.0", "members": [
+            {"name": n, "type": t, "semanticId": f"urn:bifrost:sem:Tool/{n}", "range": None} for n, t in FEEDS[ref][1].items()], "params": [], "conformsTo": None})
+
+    def publish_definitions(self, refs):
+        """The definitions Muninn feeds, each signed by a publisher the definitions' own policy names."""
         source = self.work / "definition-source"
         (self.definitions / "identity").mkdir(parents=True)
         source.mkdir()
         key = self.run("java", "-cp", self.jar["gates"], "yggdrasil.bifrost.gates.IdentityGate", "keygen", PUBLISHER, "--out", self.work / "keys").stdout.splitlines()[0]
         (self.definitions / "identity/authorized-keys.jsonl").write_text(key + "\n", encoding="utf-8", newline="\n")
         (self.definitions / "identity/activation-policy.json").write_text(json.dumps({"version": "1.0.0", "default": "deny", "rules": [
-            {"id": ref, "principal": PUBLISHER, "action": "publish", "target": "recipe-publication", "kind": "recipe-setpoints", "ref": ref} for ref in FEEDS]}), encoding="utf-8")
-        for ref, (_, members) in FEEDS.items():
-            (source / f"{ref}.json").write_text(json.dumps({"templateRef": ref, "version": "1.0.0", "members": [
-                {"name": n, "type": t, "semanticId": f"urn:bifrost:sem:Tool/{n}", "range": None} for n, t in members.items()], "params": [], "conformsTo": None}),
-                encoding="utf-8", newline="\n")
+            {"id": ref, "principal": PUBLISHER, "action": "publish", "target": "recipe-publication", "kind": "recipe-setpoints", "ref": ref} for ref in refs]}), encoding="utf-8")
+        for ref in refs:
+            (source / f"{ref}.json").write_text(self.members(ref), encoding="utf-8", newline="\n")
         git = ("git", "-C", source, "-c", "core.autocrlf=false", "-c", "user.name=e21", "-c", "user.email=e21@yggdrasil.invalid", "-c", "commit.gpgsign=false")
         for step in (("init", "-q"), ("add", "-A"), ("commit", "-q", "-m", "definitions")):
             self.run(*git, *step)
-        for ref in FEEDS:
+        for ref in refs:
             self.run("java", "-jar", self.jar["gates"], "provenance", "publish", self.definitions, source, f"{ref}.json", ref, "1.0.0", "--kind", "recipe-setpoints",
                      "--by", PUBLISHER, "--by-key", self.key(PUBLISHER))
 
@@ -106,6 +115,15 @@ class E21(e15.Stack):
             subprocess.run(["docker", "stop", "-t", "2", self.kafka], capture_output=True)
 
     # -- the three steps -----------------------------------------------------------------------------
+
+    def panel(self, process):
+        """Somebody selects a process at the maintenance panel; the times before and after the call."""
+        return json.loads(self.run("java", "-cp", self.jar["heimdall"], pathlib.Path(__file__).with_name("Line2Panel.java"), self.opcua, self.work / "panel-pki",
+                                   PANEL_URI, process).stdout.splitlines()[-1])
+
+    def consumed(self, topic):
+        told = self.in_kafka("kafka-console-consumer", "--topic", topic, "--from-beginning", "--timeout-ms", "8000").stdout
+        return "".join(x + "\n" for x in told.splitlines() if x)
 
     def send(self, name, permit, co_signer):
         """Proposes TP-17, has it co-signed and publishes it; returns once Heimdall has answered."""
@@ -117,6 +135,9 @@ class E21(e15.Stack):
         else:
             self.run("java", "-cp", self.jar["gates"], "yggdrasil.bifrost.gates.ProposalFixture", "cosign", proposal, signed, "--by", co_signer,
                      "--by-key", self.key(co_signer))
+        return self.publish(name, command, signed)
+
+    def publish(self, name, command, signed):
         self.steps[f"{name}Sent"] = now()
         self.gates("command", "publish", signed, "--broker", self.mqtt)
         self.wait(lambda: any(e["phase"] == "outcome" or e["outcome"] == "denied" for e in self.events(command)), f"Heimdall did not answer the {name} command")
@@ -124,27 +145,15 @@ class E21(e15.Stack):
 
     def story(self):
         steps = self.steps = {"begun": now()}
-        for model, process in (("sedan", e15.BEFORE), ("suv", e15.ORDERED)):
-            self.tell("define-product", f"-{model}", model=model, operations=[{"equipment": DEVICE, "joiningProcessId": process}])
-        self.tell("receive-coils", happenedAt=now(), epcList=["urn:sindri:coil:C1"])
-        self.tell("transform", "-press", happenedAt=now(), inputEPCList=["urn:sindri:coil:C1"], inputQuantityList=[], outputEPCList=["urn:sindri:panel:A1"], outputQuantityList=[])
-        self.tell("transform", "-weld", happenedAt=now(), inputEPCList=["urn:sindri:panel:A1"], inputQuantityList=[], outputEPCList=["urn:sindri:unit:" + e15.UNIT],
-                  outputQuantityList=[], model="suv")
-        self.tell("create-order", orderId=e15.ORDER, unitId=e15.UNIT, model="suv", operations=[{"equipment": DEVICE, "joiningProcessId": e15.ORDERED}])
-        self.tell("release-order", orderId=e15.ORDER)
+        self.orders(e15.UNIT)
         self.tell("arrive", unitId=e15.UNIT, station=e15.STATION, scannedAt=now())
         self.plant(f"stand {e15.UNIT} {e15.VISIT}")
         time.sleep(4)
         steps["refusedCmdId"] = self.send("refused", "none", "operator")
         time.sleep(3)
-        self.tell("issue-permit", unitId=e15.UNIT, equipment=DEVICE)
-        self.sindri("export", "--out", self.work / "records")
-        permit = self.work / "permit.json"
-        permit.write_bytes((self.work / "records/permits.jsonl").read_bytes().splitlines()[-1])
-        steps["orderedCmdId"] = self.send("ordered", permit, "sindri")
+        steps["orderedCmdId"] = self.send("ordered", self.permit(e15.UNIT), "sindri")
         time.sleep(5)
-        steps["panel"] = json.loads(self.run("java", "-cp", self.jar["heimdall"], pathlib.Path(__file__).with_name("Line2Panel.java"), self.opcua, self.work / "panel-pki",
-                                             PANEL_URI, e15.BEFORE).stdout.splitlines()[-1])
+        steps["panel"] = self.panel(e15.BEFORE)
         time.sleep(5)
         self.plant("leave")
         time.sleep(2)
@@ -154,9 +163,8 @@ class E21(e15.Stack):
         if self.processes.pop("bridge").wait(timeout=60) != 0:
             raise RuntimeError("the bridge failed")
         steps["ended"] = now()
-        told = self.in_kafka("kafka-console-consumer", "--topic", "ot.messages", "--from-beginning", "--timeout-ms", "8000").stdout
         (self.recording / "samples").mkdir()
-        (self.recording / "samples/ot.messages.jsonl").write_text("".join(x + "\n" for x in told.splitlines() if x), encoding="utf-8", newline="\n")
+        (self.recording / "samples/ot.messages.jsonl").write_text(self.consumed("ot.messages"), encoding="utf-8", newline="\n")
         shutil.copytree(self.work / "ledger", self.recording / "ledger")
         shutil.copytree(self.work / "registry", self.recording / "registry")
         self.sindri("export", "--out", self.work / "records-all")
@@ -185,18 +193,17 @@ class E21(e15.Stack):
         submission = json.loads((bundle / "submission.json").read_text(encoding="utf-8"))
         submission.update(proposalSha256=digest(bundle / "proposal.json"), workspaceSha256=digest(bundle / "proposal.json"))
         (bundle / "submission.json").write_text(json.dumps(submission), encoding="utf-8", newline="\n")
-        signers = ("--by", "proposer", "--by-key", self.key("proposer"), "--approved-by", "approver", "--approved-by-key", self.key("approver"))
-        self.gates("mapping", "approve", registry, bundle, "approval-silent", *signers)
-        self.gates("mapping", "publish", registry, bundle, "line2-joining", "1.0.0", "--approval", "approval-silent", *signers)
+        self.gates("mapping", "approve", registry, bundle, "approval-silent", *self.signers())
+        self.gates("mapping", "publish", registry, bundle, "line2-joining", "1.0.0", "--approval", "approval-silent", *self.signers())
 
 
 # -- the history and its checks, over the recording alone ---------------------------------------------------
 
 
 class History:
-    def __init__(self, gates, folder, out, *tags):
+    def __init__(self, gates, folder, out, *tags, samples=None):
         self.done = subprocess.run([str(x) for x in ("java", "-jar", gates, "tag-history", folder / "registry", "--stream", "line2", "--ledger", folder / "ledger",
-                                                     "--samples", folder / "samples", *(y for t in tags for y in ("--tag", TAGS[t])), "--out", out)],
+                                                     "--samples", samples or folder / "samples", *(y for t in tags for y in ("--tag", TAGS[t])), "--out", out)],
                                    capture_output=True, text=True, encoding="utf-8")
         self.code, self.refusal = self.done.returncode, self.done.stderr.strip()
         self.events = read_lines(out / "history.jsonl") if self.code < 2 else []

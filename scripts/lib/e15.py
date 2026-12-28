@@ -33,7 +33,7 @@ import time
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.serialization import load_der_public_key
 
-UNIT, VISIT, ORDER = "UNIT0000000000001", "visit-7", "WO-001"
+UNIT, VISIT = "UNIT0000000000001", "visit-7"
 STATION = "synthetic-site:line2:station1"
 DEVICE, MEMBER = STATION + ":nutrunner1", "Line2/Station1/Nutrunner1"
 SELECTED, COUNT = (f"{MEMBER}/JoiningProcessManagement.{n}" for n in ("SelectedJoiningProcessId", "SelectionCount"))
@@ -59,10 +59,13 @@ def read_lines(path):
 class Stack:
     """Everything that runs, and nothing else: what is started here is stopped here."""
 
+    visit, streams, sim_options = VISIT, ("line2",), ()  # the visit the tool names, the streams two people publish, and options of the simulator
+
     def __init__(self, a):
         self.a, self.processes, self.broker = a, {}, None
         self.work, self.recording = a.out / "run", a.out / "recording"
-        for d in (self.work / "keys", self.work / "registry/identity", self.work / "trust/trusted/certs", self.recording):
+        self.registry, self.sindri_keys = self.work / "registry", self.recording / "trusted-keys.jsonl"
+        for d in (self.work / "keys", self.work / "trust/trusted/certs", self.recording):
             d.mkdir(parents=True)
         self.bifrost, self.sindri_src = a.src / "bifrost", a.src / "sindri"
         self.jar = {n: self.bifrost / n / "target" / f"bifrost-{n}.jar" for n in ("gates", "heimdall", "sim")}
@@ -113,7 +116,7 @@ class Stack:
     def sindri(self, *verb, ok=(0,)):
         release = self.sindri_src / "fixtures/line2"
         return self.run(sys.executable, "-m", "sindri", "--data", self.work / "sindri", "--release", release, "--approval", release / "approval.dsse.json",
-                        "--trusted-keys", self.recording / "trusted-keys.jsonl", *verb, ok=ok)
+                        "--trusted-keys", self.sindri_keys, *verb, ok=ok)
 
     def tell(self, op, name="", **fields):
         path = self.work / "command.jsonl"
@@ -129,20 +132,29 @@ class Stack:
         """The certificates the simulator lets call a Method: the edge's, and nobody else's."""
         return edge
 
+    def signers(self):
+        return "--by", "proposer", "--by-key", self.key("proposer"), "--approved-by", "approver", "--approved-by-key", self.key("approver")
+
+    def controller(self):
+        """The tool's own controller."""
+        self.start("plant", "[PLANT] ready", "java", "-cp", self.jar["heimdall"], pathlib.Path(__file__).with_name("Line2Plant.java"), self.opcua,
+                   self.recording / "plant.jsonl")
+
     def up(self):
-        registry, gates = self.work / "registry", self.jar["gates"]
+        registry, gates = self.registry, self.jar["gates"]
+        (registry / "identity").mkdir(parents=True)
         lines = [self.run("java", "-cp", gates, "yggdrasil.bifrost.gates.IdentityGate", "keygen", who, "--out", self.work / "keys").stdout.splitlines()[0]
                  for who in ("proposer", "approver", "line-controller", "operator", "sindri")]
         (registry / "identity/authorized-keys.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         # Sindri trusts the two who approved the release it reads, and the controller whose proposals it co-signs.
         fixture = (self.sindri_src / "fixtures/line2/trusted-keys.jsonl").read_text(encoding="utf-8").strip().splitlines()
-        (self.recording / "trusted-keys.jsonl").write_text("\n".join(fixture + lines[2:]) + "\n", encoding="utf-8", newline="\n")
+        self.sindri_keys.write_text("\n".join(fixture + lines[2:]) + "\n", encoding="utf-8", newline="\n")
 
-        def grant(who, action, target, kind):
-            return {"id": f"{who}-{action}", "principal": who, "action": action, "target": target, "kind": kind, "ref": "line2"}
+        def grant(who, action, target, kind, ref="line2"):
+            return {"id": f"{who}-{action}-{ref}", "principal": who, "action": action, "target": target, "kind": kind, "ref": ref}
 
         (registry / "identity/activation-policy.json").write_text(json.dumps({"version": "1.0.0", "default": "deny", "rules": [
-            grant("proposer", "publish", "mapping-publication", "mapping-release"), grant("approver", "approve", "mapping-publication", "mapping-release"),
+            *(grant(who, action, "mapping-publication", "mapping-release", s) for s in self.streams for who, action in (("proposer", "publish"), ("approver", "approve"))),
             grant("line-controller", "propose_command", "command", "method"), grant("operator", "approve_command", "command", "method"),
             grant("sindri", "attest_work_order", "work-order", "urn:sindri:line2")]}), encoding="utf-8")
         (registry / "policy.json").write_text(json.dumps({"version": "1.0.0", "default": "deny", "rules": [
@@ -156,15 +168,13 @@ class Stack:
         self.run("docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{self.a.broker_port}:1883", "-e", "HIVEMQ_ALLOW_ALL_CLIENTS=true", image)
         self.broker = name
         certificate = self.work / "sim-server.der"
-        self.start("sim", "OPC-UA sim listening", "java", "-jar", self.jar["sim"], SIM_BIND_PORT=str(self.a.sim_port), SIM_REQUIRE_IDENTITY="on",
+        self.start("sim", "OPC-UA sim listening", "java", *self.sim_options, "-jar", self.jar["sim"], SIM_BIND_PORT=str(self.a.sim_port), SIM_REQUIRE_IDENTITY="on",
                    SIM_GOVERNED_THUMBPRINT=self.governed(thumbprint), SIM_SERVER_CERT_OUT=str(certificate))
         shutil.copy(certificate, self.work / "trust/trusted/certs")
-        self.start("plant", "[PLANT] ready", "java", "-cp", self.jar["heimdall"], pathlib.Path(__file__).with_name("Line2Plant.java"), self.opcua,
-                   self.recording / "plant.jsonl")
+        self.controller()
         self.run(sys.executable, self.bifrost / "scripts/line2-joining-bundle.py", self.work / "bundle", certificate)
-        signers = ("--by", "proposer", "--by-key", self.key("proposer"), "--approved-by", "approver", "--approved-by-key", self.key("approver"))
-        self.gates("mapping", "approve", registry, self.work / "bundle", "approval-e15", *signers)
-        self.gates("mapping", "publish", registry, self.work / "bundle", "line2-joining", "1.0.0", "--approval", "approval-e15", *signers)
+        self.gates("mapping", "approve", registry, self.work / "bundle", "approval-e15", *self.signers())
+        self.gates("mapping", "publish", registry, self.work / "bundle", "line2-joining", "1.0.0", "--approval", "approval-e15", *self.signers())
         self.wait(lambda: "Started HiveMQ in" in self.run("docker", "logs", name).stdout, "the broker is not ready", 90)
         self.start("heimdall", "[BRIDGE] ready", "java", "-jar", self.jar["heimdall"], MQTT_URL=self.mqtt, OPCUA_URL=self.opcua, SPB_GROUP=GROUP, SPB_EDGE=EDGE,
                    HEALTH_PORT="0", REGISTRY_PATH=str(registry), POLICY_PATH=str(registry / "policy.json"), COMMAND_LEDGER_PATH=str(self.work / "ledger"),
@@ -183,22 +193,36 @@ class Stack:
 
     def propose(self, name, permit, co_signer, process=ORDERED):
         out = self.work / f"{name}.json"
-        made = self.gates("command", "propose-work-order", self.work / "registry", "--stream", "line2", "--method", METHOD, "--process", process, "--visit", VISIT,
+        made = self.gates("command", "propose-work-order", self.registry, "--stream", "line2", "--method", METHOD, "--process", process, "--visit", self.visit,
                           "--permit", permit, "--by", "line-controller", "--by-key", self.key("line-controller"), "--approved-by", co_signer,
                           "--valid-for", "30", "--out", out)
         return out, made["cmdId"]
 
+    def orders(self, *units):
+        """Two models with a joining process each, and a released order for every unit, all of them SUVs."""
+        for model, process in (("sedan", BEFORE), ("suv", ORDERED)):
+            self.tell("define-product", f"-{model}", model=model, operations=[{"equipment": DEVICE, "joiningProcessId": process}])
+        panels = [f"urn:sindri:panel:A{n}" for n in range(1, len(units) + 1)]
+        self.tell("receive-coils", happenedAt=now(), epcList=["urn:sindri:coil:C1"])
+        self.tell("transform", "-press", happenedAt=now(), inputEPCList=["urn:sindri:coil:C1"], inputQuantityList=[], outputEPCList=panels, outputQuantityList=[])
+        for n, (unit, panel) in enumerate(zip(units, panels), 1):
+            order = f"WO-{n:03d}"
+            self.tell("transform", f"-weld-{unit}", happenedAt=now(), inputEPCList=[panel], inputQuantityList=[], outputEPCList=["urn:sindri:unit:" + unit],
+                      outputQuantityList=[], model="suv")
+            self.tell("create-order", f"-{unit}", orderId=order, unitId=unit, model="suv", operations=[{"equipment": DEVICE, "joiningProcessId": ORDERED}])
+            self.tell("release-order", f"-{unit}", orderId=order)
+
+    def permit(self, unit):
+        """Sindri's work permit for this unit at the tool."""
+        self.tell("issue-permit", unitId=unit, equipment=DEVICE)
+        self.sindri("export", "--out", self.work / "records")
+        permit = self.work / "permit.json"
+        permit.write_bytes((self.work / "records/permits.jsonl").read_bytes().splitlines()[-1])
+        return permit
+
     def story(self):
         steps = {"begun": now()}
-        programs = {"sedan": BEFORE, "suv": ORDERED}
-        for model, process in programs.items():
-            self.tell("define-product", f"-{model}", model=model, operations=[{"equipment": DEVICE, "joiningProcessId": process}])
-        self.tell("receive-coils", happenedAt=now(), epcList=["urn:sindri:coil:C1"])
-        self.tell("transform", "-press", happenedAt=now(), inputEPCList=["urn:sindri:coil:C1"], inputQuantityList=[], outputEPCList=["urn:sindri:panel:A1"], outputQuantityList=[])
-        self.tell("transform", "-weld", happenedAt=now(), inputEPCList=["urn:sindri:panel:A1"], inputQuantityList=[], outputEPCList=["urn:sindri:unit:" + UNIT],
-                  outputQuantityList=[], model="suv")
-        self.tell("create-order", orderId=ORDER, unitId=UNIT, model="suv", operations=[{"equipment": DEVICE, "joiningProcessId": programs["suv"]}])
-        self.tell("release-order", orderId=ORDER)
+        self.orders(UNIT)
         self.tell("arrive", unitId=UNIT, station=STATION, scannedAt=now())
         self.plant(f"stand {UNIT} {VISIT}")
         time.sleep(5)
@@ -214,10 +238,7 @@ class Stack:
         steps["sindriOnNoPermit"] = self.attest(unordered, self.work / "unordered.signed.json").stderr.strip()
         time.sleep(5)
 
-        self.tell("issue-permit", unitId=UNIT, equipment=DEVICE)
-        self.sindri("export", "--out", self.work / "records")
-        permit = self.work / "permit.json"
-        permit.write_bytes((self.work / "records/permits.jsonl").read_bytes().splitlines()[-1])
+        permit = self.permit(UNIT)
         proposal, mismatched = self.propose("mismatched", permit, "sindri", BEFORE)
         steps["sindriOnOtherProgram"] = self.attest(proposal, self.work / "mismatched.signed.json").stderr.strip()
         shutil.copy(proposal, self.recording / "mismatched.json")
