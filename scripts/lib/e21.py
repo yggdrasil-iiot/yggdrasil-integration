@@ -201,8 +201,8 @@ class E21(e15.Stack):
 
 
 class History:
-    def __init__(self, gates, folder, out, *tags, samples=None):
-        self.done = subprocess.run([str(x) for x in ("java", "-jar", gates, "tag-history", folder / "registry", "--stream", "line2", "--ledger", folder / "ledger",
+    def __init__(self, gates, folder, out, *tags, samples=None, registry=None):
+        self.done = subprocess.run([str(x) for x in ("java", "-jar", gates, "tag-history", registry or folder / "registry", "--stream", "line2", "--ledger", folder / "ledger",
                                                      "--samples", samples or folder / "samples", *(y for t in tags for y in ("--tag", TAGS[t])), "--out", out)],
                                    capture_output=True, text=True, encoding="utf-8")
         self.code, self.refusal = self.done.returncode, self.done.stderr.strip()
