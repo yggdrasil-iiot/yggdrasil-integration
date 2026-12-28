@@ -4,7 +4,7 @@
   "repos": {
     "bifrost": {
       "url": "https://github.com/yggdrasil-iiot/bifrost",
-      "commit": "c1c0b11095ac5a1d8c41faf4efde85b788f72e44"
+      "commit": "7a05ec410a7a472461c8d70e22822a61a3397833"
     },
     "forseti": {
       "url": "https://github.com/yggdrasil-iiot/forseti",

@@ -1,28 +1,31 @@
-"""E25: three cars at one tool, a failed tool check, and which of the cars it concerns, from the machine to the verdict.
+"""E25: three cars at one tool, from a refused command to the cars a failed tool check concerns, in one recording.
 
     python scripts/lib/e25.py --src work/src --python <interpreter with the oracle> --out work/e25
-        [--broker-port 1894] [--sim-port 48414] [--kafka-port 9095]
+        [--broker-port 1894] [--telemetry-port 1895] [--sim-port 48414] [--kafka-port 9095]
 
-Runs with an interpreter that has cryptography installed. Bifrost, Muninn and Forseti must be built under <src>. Live: the
-broker and Kafka images stack-lock.json names, Bifrost's simulator, one Muninn per device of line 2, Forseti's bridge, and
-Forseti's driver as the machines and the cars (scenarios/e25.json).
+Runs with an interpreter that has Sindri installed. Bifrost, Muninn and Forseti must be built under <src>. Live: the stack of
+E21 (Sindri, Heimdall, the simulator, the Muninn that reads the tool's joining process, its bridge), one Muninn per device of
+line 2 with Forseti's own bridge on a second MQTT broker, and Forseti's driver as the machines and the cars (scenarios/e25.json).
 
-  1. UNIT0000000000001 stands at station 1 while nutrunner 1 runs.
+  1. UNIT0000000000001, an SUV, stands at station 1 while nutrunner 1 runs with the sedans' TP-10 selected. The controller asks
+     for TP-17 without a work order, and Heimdall refuses it. Sindri issues the permit. The controller asks for TP-10 with it;
+     Sindri does not co-sign, and Heimdall refuses that too. For TP-17 Sindri co-signs, and Heimdall selects it.
   2. UNIT0000000000002 stands there and the tool does not run.
-  3. UNIT0000000000003 stands there while the tool runs again.
-  4. The tool fails its check. It is suspect from the arrival of the first car.
-  5. The interval is narrowed: it is suspect from the arrival of the third car only.
+  3. Once it has left, somebody selects TP-10 at the maintenance panel. Heimdall is not asked.
+  4. UNIT0000000000003 stands there while the tool runs again.
+  5. The tool fails its check. It is suspect from the arrival of the first car.
+  6. The interval is narrowed: it is suspect from the arrival of the third car only.
 
 Forseti judges the captured topics with the rule published for this run, and writes the lineage of that run. Forseti's
-independent oracle judges the same capture. The checks read the recording alone, follow every verdict back to the definition
-files, the signed rule release and the captured bytes, and are shown to fail on a copy with one thing changed.
+independent oracle judges the same capture. `gates tag-history` says of each change at the tool which command explains it.
+The checks read the recording alone, follow every verdict back to the definition files, the signed rule release and the
+captured bytes, and are shown to fail on a copy with one thing changed.
 """
 
 import argparse
 import concurrent.futures
-import hashlib
+import datetime
 import json
-import os
 import pathlib
 import shutil
 import subprocess
@@ -30,22 +33,23 @@ import sys
 import time
 
 import e15
-from e15 import now, read_lines
+import e21
+from e15 import instant, now, read_lines
+from e21 import TARGETS, digest
 
 ROOT = pathlib.Path(__file__).parents[2]
-STREAM, TOOL = "line2", "synthetic-site:line2:station1:nutrunner1"
+# Two releases of one registry: "line2" says which command reaches the tool, this one how the cars are judged.
+STREAM, TOOL = "line2-quality", e15.DEVICE
 UNITS = [f"UNIT000000000000{n}" for n in (1, 2, 3)]
-PUBLISHER = "definition-publisher"
 MODELS = {"synthetic-site:line2:station1": "station-model", "synthetic-site:line2:station2": "station-model", "synthetic-site:line2:station3": "station-model",
           TOOL: "tool-model", "synthetic-site:line2:station1:nutrunner2": "tool-model"}
 # The rule Forseti ships waits twelve minutes for late data. This line's messages arrive within a second, so its rule waits 40 s.
 WAIT = {"outOfOrdernessMs": 5000, "allowedLatenessMs": 40000, "enterToleranceMs": 2000, "leaveToleranceMs": 2000}
 RULES = {"line2-attribution": "1.1.0", "line2-impact": "1.1.0"}
 RELEASE = ("line2-rules", "1.1.0")
-
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+COMMANDS = ("refused", "mismatched", "ordered")
+JOINING = "joining-management"
+JOINING_TOPICS = {"messages": "joining.messages", "sessions": "joining.sessions", "dead-letter": "joining.dead-letter"}
 
 
 def load(path):
@@ -56,16 +60,20 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
-class E25(e15.Stack):
+class E25(e21.E21):
+    visit, streams = "V1", ("line2", STREAM)
+
     def __init__(self, a):
         super().__init__(a)
         self.forseti = a.src / "forseti"
-        del self.jar["heimdall"]  # no command is sent here
-        self.jar.update(muninn=a.src / "muninn/target/muninn.jar", bridge=self.forseti / "bridge/target/forseti-bridge.jar",
-                        loop=self.forseti / "loop/target/forseti-loop.jar", forseti=self.forseti / "cli/target/forseti.jar")
-        self.kafka, self.containers = f"localhost:{a.kafka_port}", []
+        self.jar.update(loop=self.forseti / "loop/target/forseti-loop.jar", forseti=self.forseti / "cli/target/forseti.jar")
+        self.servers, self.telemetry, self.telemetry_broker = f"localhost:{a.kafka_port}", f"tcp://localhost:{a.telemetry_port}", None
+        self.sindri_keys = self.recording / "sindri/trusted-keys.jsonl"
+        self.sindri_keys.parent.mkdir()
         self.registry, self.definitions = self.recording / "registry", self.recording / "definitions"
         self.scenario, self.routing = ROOT / "scenarios/e25.json", self.recording / "routing.json"
+        self.scan, self.period = (str(load(self.scenario)[k]) for k in ("scanMs", "muninnPeriodMs"))
+        self.sim_options = (f"-Dbifrost.sim.scanMs={self.scan}",)
 
     def java(self, jar, *argv, name=None):
         done = self.run("java", "-Xmx2g", "-jar", self.jar[jar], *argv)
@@ -75,13 +83,9 @@ class E25(e15.Stack):
 
     # -- what is published before anything runs --------------------------------------------------------
 
-    def keygen(self, *who):
-        return "".join(self.run("java", "-cp", self.jar["gates"], "yggdrasil.bifrost.gates.IdentityGate", "keygen", w, "--out", self.work / "keys").stdout.splitlines()[0]
-                       + "\n" for w in who)
-
     def publish_rules(self):
         """Forseti's rule set for line 2 with this line's waiting times, approved and published by two people."""
-        bundle = self.work / "bundle"
+        bundle = self.work / "bundle-rules"
         shutil.copytree(self.forseti / "fixtures/registry/mappings/releases/line2-rules/1.0.0/payload", bundle)
         proposal = load(bundle / "proposal.json")
         for f in proposal["files"]:
@@ -97,104 +101,151 @@ class E25(e15.Stack):
             f["sha256"] = digest(bundle / f["path"])
         write(bundle / "proposal.json", proposal)
         submission = load(bundle / "submission.json")
-        submission.update(version=RELEASE[1], proposalSha256=digest(bundle / "proposal.json"), workspaceSha256=digest(bundle / "proposal.json"))
+        submission.update(streamId=STREAM, version=RELEASE[1], proposalSha256=digest(bundle / "proposal.json"), workspaceSha256=digest(bundle / "proposal.json"))
         write(bundle / "submission.json", submission)
 
-        (self.registry / "identity").mkdir(parents=True)
-        keys = self.keygen("proposer", "approver")
-        for path in (self.registry / "identity/authorized-keys.jsonl", self.recording / "trusted-keys.jsonl"):
-            path.write_text(keys, encoding="utf-8", newline="\n")
-        write(self.registry / "identity/activation-policy.json", {"version": "1.0.0", "default": "deny", "rules": [
-            {"id": f"{who}-{action}", "principal": who, "action": action, "target": "mapping-publication", "kind": "mapping-release", "ref": STREAM}
-            for who, action in (("proposer", "publish"), ("approver", "approve"))]})
-        signers = ("--by", "proposer", "--by-key", self.key("proposer"), "--approved-by", "approver", "--approved-by-key", self.key("approver"))
-        self.gates("mapping", "approve", self.registry, bundle, "approval-e25", *signers)
-        self.gates("mapping", "publish", self.registry, bundle, *RELEASE, "--approval", "approval-e25", *signers)
+        self.gates("mapping", "approve", self.registry, bundle, "approval-e25", *self.signers())
+        self.gates("mapping", "publish", self.registry, bundle, *RELEASE, "--approval", "approval-e25", *self.signers())
+        # Whoever judges trusts the two people who signed, and nobody else.
+        signed = (self.registry / "identity/authorized-keys.jsonl").read_text(encoding="utf-8").splitlines()[:2]
+        (self.recording / "trusted-keys.jsonl").write_text("\n".join(signed) + "\n", encoding="utf-8", newline="\n")
 
-    def publish_definitions(self):
-        """The two definitions the Muninns feed, signed by a publisher the definitions' own policy names."""
-        source, refs = self.work / "definition-source", sorted(set(MODELS.values()))
-        (self.definitions / "identity").mkdir(parents=True)
-        source.mkdir()
-        (self.definitions / "identity/authorized-keys.jsonl").write_text(self.keygen(PUBLISHER), encoding="utf-8", newline="\n")
-        write(self.definitions / "identity/activation-policy.json", {"version": "1.0.0", "default": "deny", "rules": [
-            {"id": r, "principal": PUBLISHER, "action": "publish", "target": "recipe-publication", "kind": "recipe-setpoints", "ref": r} for r in refs]})
-        for r in refs:
-            shutil.copyfile(self.forseti / f"fixtures/live/definitions/recipe/{r}/1.0.0/recipe-setpoints.yaml", source / f"{r}.json")
-        git = ("git", "-C", source, "-c", "core.autocrlf=false", "-c", "user.name=e25", "-c", "user.email=e25@yggdrasil.invalid", "-c", "commit.gpgsign=false")
-        for step in (("init", "-q"), ("add", "-A"), ("commit", "-q", "-m", "definitions")):
-            self.run(*git, *step)
-        for r in refs:
-            self.run("java", "-jar", self.jar["gates"], "provenance", "publish", self.definitions, source, f"{r}.json", r, "1.0.0", "--kind", "recipe-setpoints",
-                     "--by", PUBLISHER, "--by-key", self.key(PUBLISHER))
-        write(self.recording / "deployment.json", {d: {"templateRef": m, "version": "1.0.0"} for d, m in MODELS.items()})
+    def members(self, ref):
+        if ref in e21.FEEDS and ref not in MODELS.values():
+            return super().members(ref)
+        return (self.forseti / f"fixtures/live/definitions/recipe/{ref}/1.0.0/recipe-setpoints.yaml").read_text(encoding="utf-8")
 
     # -- the stack -------------------------------------------------------------------------------------
 
-    def container(self, name, image, *argv):
-        name = f"yggdrasil-e25-{name}-{os.getpid()}"
-        self.run("docker", "run", "-d", "--rm", "--name", name, *argv, load(ROOT / "stack-lock.json")["images"][image])
-        self.containers.append(name)
-        return name
+    def controller(self):
+        """Forseti's driver turns the tool on and says which car stands there."""
 
     def up(self):
+        self.kafka_up(KAFKA_NUM_PARTITIONS=6)
+        image = load(ROOT / "stack-lock.json")["images"]["hivemq-ce"]
+        self.telemetry_broker = f"yggdrasil-e25-telemetry-{self.a.telemetry_port}"
+        self.run("docker", "run", "-d", "--rm", "--name", self.telemetry_broker, "-p", f"127.0.0.1:{self.a.telemetry_port}:1883", "-e", "HIVEMQ_ALLOW_ALL_CLIENTS=true", image)
+        e15.Stack.up(self)
         self.publish_rules()
-        self.publish_definitions()
+        self.publish_definitions([*sorted(set(MODELS.values())), JOINING])
+        write(self.recording / "deployment.json", {d: {"templateRef": m, "version": "1.0.0"} for d, m in MODELS.items()})
         shutil.copyfile(self.scenario, self.recording / "scenario.json")
         shutil.copyfile(self.forseti / "fixtures/recordings/smoke/routing.json", self.routing)  # the same five devices, over six partitions
         self.where = ("--registry", self.registry, "--definitions", self.definitions, "--deployment", self.recording / "deployment.json",
                       "--stream", STREAM, "--routing", self.routing)
         told = [x.split("\t") for x in self.java("loop", "deployment", *self.where, "--pins-out", self.work / "pins.json").splitlines()]
         self.tail, edges = next(int(x[1]) for x in told if x[0] == "tail-ms"), [x[1:] for x in told if x[0] == "edge"]
-        s = load(self.scenario)
-        self.scan, self.period = str(s["scanMs"]), str(s["muninnPeriodMs"])
+        self.kafka_ready()
+        self.wait(lambda: "Started HiveMQ in" in self.run("docker", "logs", self.telemetry_broker).stdout, "the second broker is not ready", 90)
 
-        port = self.a.kafka_port
-        broker = self.container("hivemq", "hivemq-ce", "-p", f"127.0.0.1:{self.a.broker_port}:1883", "-e", "HIVEMQ_ALLOW_ALL_CLIENTS=true")
-        settings = {"KAFKA_NODE_ID": 1, "KAFKA_PROCESS_ROLES": "broker,controller", "KAFKA_CONTROLLER_QUORUM_VOTERS": "1@localhost:19093",
-                    "KAFKA_LISTENERS": f"PLAINTEXT://:{port},CONTROLLER://:19093", "KAFKA_ADVERTISED_LISTENERS": f"PLAINTEXT://localhost:{port}",
-                    "KAFKA_LISTENER_SECURITY_PROTOCOL_MAP": "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT", "KAFKA_CONTROLLER_LISTENER_NAMES": "CONTROLLER",
-                    "KAFKA_AUTO_CREATE_TOPICS_ENABLE": "false", "KAFKA_NUM_PARTITIONS": 6, "KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR": 1,
-                    "KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR": 1, "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR": 1}
-        kafka = self.container("kafka", "kafka", "-p", f"127.0.0.1:{port}:{port}", *(x for k, v in settings.items() for x in ("-e", f"{k}={v}")))
-        self.start("sim", "OPC-UA sim listening", "java", f"-Dbifrost.sim.scanMs={self.scan}", "-jar", self.jar["sim"], SIM_BIND_PORT=str(self.a.sim_port))
-        self.wait(lambda: "Kafka Server started" in self.run("docker", "logs", kafka).stdout, "Kafka is not ready", 90)
-        self.wait(lambda: "Started HiveMQ in" in self.run("docker", "logs", broker).stdout, "the broker is not ready", 90)
-        self.java("loop", "topics", "--kafka", self.kafka, name="topics")
-        self.start("bridge", "[BRIDGE] subscribed", "java", "-jar", self.jar["bridge"], "--mqtt", self.mqtt, "--kafka", self.kafka, "--client-id", "forseti-bridge",
+        # The joining process of the tool. Forseti's bridge takes one definition per device, so this goes over the other broker.
+        self.joining_up()
+        self.java("loop", "topics", "--kafka", self.servers, name="topics")
+        self.start("bridge", "[BRIDGE] subscribed", "java", "-jar", self.jar["bridge"], "--mqtt", self.telemetry, "--kafka", self.servers, "--client-id", "forseti-bridge",
                    "--pins", self.work / "pins.json", "--routing", self.routing, "--stop-file", self.work / "bridge.stop", "--run-record", self.work / "bridge-run.json")
         for edge, _, ref, version, ns, node, instance in edges:
             self.start(f"muninn-{edge}", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, ref, version,
-                       self.opcua, ns, node, self.mqtt, STREAM, edge, "--hierarchy", self.registry / "mappings", STREAM, instance, "--session", self.period,
+                       self.opcua, ns, node, self.telemetry, "line2", edge, "--hierarchy", self.registry / "mappings", STREAM, instance, "--session", self.period,
                        "--primary-host", f"host-{edge}")
         for edge, *_ in edges:
-            self.java("muninn", "host", self.mqtt, "state", f"host-{edge}", "true", str(int(time.time() * 1000)))
+            self.java("muninn", "host", self.telemetry, "state", f"host-{edge}", "true", str(int(time.time() * 1000)))
         self.wait(lambda: all(f"[BRIDGE] session session-up {e} {d}" in (self.work / "bridge.log").read_text(encoding="utf-8") for e, d, *_ in edges),
                   "the feeds are not up", 60)
         # Forseti's preflight knows its own two placements only; the recorder refuses a capture that does not fit the scenario.
 
+    def joining_up(self):
+        for topic in JOINING_TOPICS.values():
+            self.in_kafka("kafka-topics", "--create", "--topic", topic, "--partitions", "1", "--replication-factor", "1")
+        self.start("bridge-joining", "[BRIDGE] subscribed", "java", "-jar", self.jar["bridge"], "--mqtt", self.mqtt, "--kafka", self.servers, "--client-id", "joining-bridge",
+                   *(x for name, topic in JOINING_TOPICS.items() for x in (f"--{name}-topic", topic)),
+                   "--stop-file", self.work / "bridge-joining.stop", "--run-record", self.work / "bridge-joining-run.json")
+        self.start(f"muninn-{JOINING}", "session up", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, JOINING, "1.0.0", self.opcua, e21.NS,
+                   e21.FEEDS[JOINING][0], self.mqtt, e15.GROUP, f"feed-{JOINING}", "--hierarchy", self.registry / "mappings", "line2", "nutrunner1", "--session", "1000")
+
     def down(self):
-        for p in reversed(self.processes.values()):
-            p.kill()
-            p.wait()
-        for name in self.containers:
-            subprocess.run(["docker", "stop", "-t", "2", name], capture_output=True)
-        shutil.rmtree(self.work / "keys", ignore_errors=True)  # private keys live for this run only
+        super().down()
+        if self.telemetry_broker:
+            subprocess.run(["docker", "stop", "-t", "2", self.telemetry_broker], capture_output=True)
 
     # -- the run and its verdicts ----------------------------------------------------------------------
 
+    def stop_bridge(self, name):
+        (self.work / f"{name}.stop").touch()
+        if self.processes.pop(name).wait(timeout=60) != 0 or load(self.work / f"{name}-run.json")["outcome"] != "stopped":
+            raise RuntimeError(f"{name} failed")
+
+    def follow(self, event, drive):
+        """Waits until the driver has sent this arrival or departure, tells Sindri of it, and returns."""
+        found = []
+
+        def sent():
+            log = self.recording / "drive.jsonl"
+            lines = log.read_text(encoding="utf-8").rpartition("\n")[0].splitlines() if log.exists() else []
+            found[:] = [e for x in lines for e in json.loads(x)["sent"] if e.get("eventId") == event]
+            return found or drive.done()
+
+        self.wait(sent, f"the driver did not send {event}", 120)
+        if not found:
+            drive.result()
+            raise RuntimeError(f"the driver ended without {event}")
+        e, op = found[0], event.partition("-")[2]
+        at = datetime.datetime.fromtimestamp(e["eventTime"] / 1000, datetime.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        self.tell(op, f"-{event}", unitId=e["unitId"], station=e["readPoint"], scannedAt=at)
+
+    def line(self, drive):
+        """What happens at the tool while the cars go through."""
+        self.follow("V1-arrive", drive)
+        time.sleep(2)
+        self.steps["refusedCmdId"] = self.send("refused", "none", "operator")
+        time.sleep(3)
+        permit = self.permit(UNITS[0])
+        proposal, command = self.propose("mismatched", permit, "sindri", e15.BEFORE)
+        if self.attest(proposal, self.work / "unused.json").returncode == 0:
+            raise RuntimeError("Sindri co-signed another program than the permit's")
+        self.steps["mismatchedCmdId"] = self.publish("mismatched", command, shutil.copyfile(proposal, self.work / "mismatched.signed.json"))
+        time.sleep(3)
+        self.steps["orderedCmdId"] = self.send("ordered", permit, "sindri")
+        for event in ("V1-depart", "V2-arrive", "V2-depart"):
+            self.follow(event, drive)
+        self.steps["panel"] = self.panel(e15.BEFORE)
+        for event in ("V3-arrive", "V3-depart"):
+            self.follow(event, drive)
+
     def story(self):
-        steps = {"begun": now()}
-        drive, capture = self.recording / "drive.jsonl", self.recording / "capture"
-        self.java("loop", "drive", "--kafka", self.kafka, *self.where, "--scenario", self.scenario, "--opcua", self.opcua, "--driver-client-id", "forseti-driver",
-                  "--log", drive, name="drive")
+        steps = self.steps = {"begun": now()}
+        log, capture = self.recording / "drive.jsonl", self.recording / "capture"
+        self.orders(*UNITS)
+        with concurrent.futures.ThreadPoolExecutor(1) as pool:
+            drive = pool.submit(self.java, "loop", "drive", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--opcua", self.opcua,
+                                "--driver-client-id", "forseti-driver", "--log", log, name="drive")
+            self.line(drive)
+            drive.result()
         steps["driven"] = now()
         time.sleep(self.tail / 1000 + 5)  # the rule keeps waiting for late data after the last event
-        (self.work / "bridge.stop").touch()
-        if self.processes.pop("bridge").wait(timeout=60) != 0 or load(self.work / "bridge-run.json")["outcome"] != "stopped":
-            raise RuntimeError("the bridge failed")
+        for bridge in ("bridge", "bridge-joining"):
+            self.stop_bridge(bridge)
         steps["captured"] = now()
-        self.java("loop", "record", "--kafka", self.kafka, *self.where, "--scenario", self.scenario, "--drive-log", drive, "--out", capture, "--name", "e25",
+        self.keep_line()
+        self.judge(log, capture)
+        histories(self.jar["gates"], self.recording, self.recording)
+        steps["ended"] = now()
+        write(self.recording / "steps.json", steps)
+
+    def keep_line(self):
+        """What Sindri, Heimdall and the Muninn at the tool wrote, unchanged."""
+        samples = self.recording / "samples"
+        samples.mkdir()
+        (samples / f"{JOINING_TOPICS['messages']}.jsonl").write_text(self.consumed(JOINING_TOPICS["messages"]), encoding="utf-8", newline="\n")
+        shutil.copytree(self.work / "ledger", self.recording / "ledger")
+        self.sindri("export", "--out", self.work / "records-all")
+        for name in ("occupancy", "permits", "genealogy"):
+            shutil.copyfile(self.work / f"records-all/{name}.jsonl", self.recording / f"sindri/{name}.jsonl")
+        (self.recording / "commands").mkdir()
+        for name in COMMANDS:
+            shutil.copyfile(self.work / f"{name}.signed.json", self.recording / f"commands/{name}.json")
+
+    def judge(self, log, capture):
+        self.java("loop", "record", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--drive-log", log, "--out", capture, "--name", "e25",
                   "--report", self.recording / "capture-report.json", "--dead-letter", self.recording / "dead-letter.jsonl", name="record")
         lock = self.recording / "capture-lock.json"
         for more in (("--write-lock",), ()):
@@ -203,11 +254,10 @@ class E25(e15.Stack):
         made = json.loads(self.java("forseti", "generation", "new", "--state", state, "--mappings", self.registry / "mappings", *trusted, "--stream", STREAM,
                                     "--rule", f"line2-attribution@{RULES['line2-attribution']}", "--recording", capture))
         self.java("forseti", "run", "--engine", "core", "--recording", capture, "--registry", self.registry, "--state", state, "--generation", made["generation"],
-                  "--out", self.recording / "judged", "--lineage", self.recording / "lineage.jsonl", "--lineage-kafka", f"kafka://{self.kafka}", name="judge")
+                  "--out", self.recording / "judged", "--lineage", self.recording / "lineage.jsonl", "--lineage-kafka", f"kafka://{self.servers}", name="judge")
         compared = json.loads(self.java("forseti", "recordings", "compare", capture, "--registry", self.registry, *trusted, "--python", self.a.python,
                                         "--out", self.work / "compare"))
         write(self.recording / "compare.json", compared)
-        write(self.recording / "steps.json", steps)
 
 
 # -- the checks, which read a recording and nothing that ran -------------------------------------------
@@ -259,8 +309,85 @@ def check(a, folder):
             and compared["cuts"] == compared["cutsCompared"] > 0 and compared["groundTruth"]["ok"] is True and compared["keysAtLastCut"]["forseti.affected"] == 3,
         "no-message-was-refused": captured["rates"]["rejected"] == 0 and captured["counts"]["ot.dead-letter"] == 0 and captured["counts"]["ot.messages"] > 1000,
         "the-lineage-holds": lineage.code == 0,
-        "the-lineage-leads-to-the-definition-and-the-rules": all(x in lineage.said for x in (f"{TOOL}: tool-model 1.0.0", f"{RELEASE[0]} {RELEASE[1]}", "signed head line2")),
+        "the-lineage-leads-to-the-definition-and-the-rules": all(x in lineage.said for x in (f"{TOOL}: tool-model 1.0.0", f"{RELEASE[0]} {RELEASE[1]}", f"signed head {STREAM}")),
     }
+
+
+def histories(gates, folder, out):
+    """Bifrost's history of the tags the Method changes, and of the torque, which Forseti's capture has."""
+    torque = out / "torque-samples.jsonl"
+    rows = [x["value"] for p in sorted((folder / "capture/ot.messages").glob("*.jsonl")) for x in read_lines(p) if x["key"] == TOOL]
+    out.mkdir(exist_ok=True)
+    torque.write_text("".join(json.dumps(x) + "\n" for x in rows), encoding="utf-8", newline="\n")
+    made = e21.History(gates, folder, out / "history"), e21.History(gates, folder, out / "history-torque", "torque", samples=torque)
+    torque.unlink()
+    return made
+
+
+def check_line(gates, folder, out):
+    """The commands, the tool and the cars: who changed the joining process, and which car stood there."""
+    steps, (h, torque) = load(folder / "steps.json"), histories(gates, folder, out)
+    ledger = [x["event"] for p in sorted((folder / "ledger").rglob("*.jsonl")) for x in read_lines(p)]
+    said = {name: [(e["outcome"], (e.get("reason") or "").split(":")[0]) for e in ledger if e["cmdId"] == steps[f"{name}CmdId"]] for name in COMMANDS}
+    sent = [e for x in read_lines(folder / "drive.jsonl") for e in x["sent"] if "bizStep" in e]
+    at = {e["eventId"]: datetime.datetime.fromtimestamp(e["eventTime"] / 1000, datetime.UTC) for e in sent}
+    applied = [instant(e["at"]) for e in ledger if e["cmdId"] == steps["orderedCmdId"] and e["outcome"] == "applied"]
+    permits = read_lines(folder / "sindri/permits.jsonl")
+    seen = lambda rows: sorted((e["bizStep"], e["readPoint"], e["unitId"], e["eventTime"]) for e in rows)
+    changes = {t: h.of("change", t) for t in TARGETS}
+    process = [(c["verdict"], c["from"], c["to"]) for c in changes["process"]]
+    alone = [c for t in TARGETS for c in changes[t] if c["verdict"] == "not-in-ledger"]
+    panel = [instant(steps["panel"][k]) for k in ("before", "after")]
+    return {
+        "the-command-without-an-order-was-refused": said["refused"] == [("denied", "command.workorder.required")],
+        "the-command-for-another-program-was-refused": said["mismatched"] == [("denied", "command.workorder.mismatch")],
+        "nothing-else-reached-heimdall": {e["cmdId"] for e in ledger} == {steps[f"{name}CmdId"] for name in COMMANDS},
+        "the-order-was-applied-while-the-first-car-stood-there": [o for o, _ in said["ordered"]] == ["reserved", "applied"] and at["V1-arrive"] < applied[0] < at["V1-depart"]
+            and len(permits) == 1,
+        "each-change-at-the-tool-is-explained-or-named": process == [("explained", e15.BEFORE, e15.ORDERED), ("not-in-ledger", e15.ORDERED, e15.BEFORE)]
+            and all(h.verdicts(t) == ["explained", "not-in-ledger"] for t in TARGETS),
+        "the-panel-changed-it-between-the-second-car-and-the-third": len(alone) == 2 and at["V2-depart"] < panel[0] and panel[1] < at["V3-arrive"]
+            and all(instant(c["after"]) <= panel[1] and panel[0] <= instant(c["until"]) for c in alone),
+        "sindri-saw-the-same-visits": len(sent) == 6 and seen(sent) == seen(x["data"] for x in read_lines(folder / "sindri/occupancy.jsonl")),
+        "the-readings-name-the-published-definition": {r.get("definitionSha256") for t in TARGETS for r in h.of("reading", t)}
+            == {digest(folder / f"definitions/recipe/{JOINING}/1.0.0/recipe-setpoints.yaml")},
+        "the-history-comes-out-the-same-again": h.code == 1 and all((folder / d / n).read_bytes() == (out / d / n).read_bytes()
+            for d in ("history", "history-torque") for n in ("history.jsonl", "manifest.json")),
+        "the-torque-is-read-and-not-judged": torque.code == 0 and len(torque.of("change", "torque")) > 20 and not any(torque.verdicts("torque")),
+    }
+
+
+def line_controls(gates, recording, out):
+    """A check of the line has to fail on a copy with one thing changed."""
+    def edit(path, change):
+        def damage(folder):
+            file, = folder.glob(path)
+            file.write_text("".join(json.dumps(x) + "\n" for x in change(read_lines(file))), encoding="utf-8", newline="\n")
+        return damage
+
+    def other_reason(lines):
+        next(x for x in lines if x["event"]["outcome"] == "denied")["event"]["reason"] = "command.signature"
+        return lines
+
+    def other_car(lines):
+        lines[0]["data"]["unitId"] = UNITS[1]
+        return lines
+
+    panel = int(instant(load(recording / "steps.json")["panel"]["before"]).timestamp() * 1000)
+    cases = {
+        "the-command-without-an-order-was-refused": edit("ledger/**/*.jsonl", other_reason),
+        "sindri-saw-the-same-visits": edit("sindri/occupancy.jsonl", other_car),
+        "each-change-at-the-tool-is-explained-or-named": edit("samples/*.jsonl", lambda lines: [m for m in lines if m["publishTs"] < panel]),
+    }
+
+    def run(name):
+        copy = out / name
+        shutil.copytree(recording, copy)
+        cases[name](copy)
+        return "control-" + name, check_line(gates, copy, out / f"{name}-history")[name] is False
+
+    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+        return dict(pool.map(run, cases))
 
 
 def controls(a, recording, out):
@@ -274,8 +401,8 @@ def controls(a, recording, out):
     cases = {
         "control-the-definition-was-changed": (edit("definitions/recipe/tool-model/1.0.0/recipe-setpoints.yaml", b"{", b"{ "), "the definition bytes are not"),
         "control-the-captured-visits-were-changed": (edit("capture/mfg.occupancy/*.jsonl", UNITS[2].encode(), UNITS[1].encode()), "the captured bytes are not those of the manifest"),
-        "control-the-release-is-another-one": (edit("registry/mappings/heads/line2.json", b"1.1.0", b"1.2.0"), "the head file is not the one named"),
-        "control-the-signed-head-was-changed": (edit("registry/mappings/head-attestations/line2.dsse.json", b"{", b"{ "), "the head attestation is not the one named"),
+        "control-the-release-is-another-one": (edit("registry/mappings/heads/line2-quality.json", b"1.1.0", b"1.2.0"), "the head file is not the one named"),
+        "control-the-signed-head-was-changed": (edit("registry/mappings/head-attestations/line2-quality.dsse.json", b"{", b"{ "), "the head attestation is not the one named"),
         "control-a-verdict-was-changed": (edit("judged/journals/forseti.affected/*.jsonl", SEEN.encode(), OUT.encode()), "the outputs are not the journals the run wrote"),
         "control-the-judgement-names-other-pins": (edit("judged/run.json", b'"tool-model"', b'"station-model"'), "the event's pins are not those of run.json"),
     }
@@ -299,6 +426,7 @@ def main():
     p.add_argument("--python", required=True)
     p.add_argument("--out", type=pathlib.Path, required=True)
     p.add_argument("--broker-port", type=int, default=1894)
+    p.add_argument("--telemetry-port", type=int, default=1895)
     p.add_argument("--sim-port", type=int, default=48414)
     p.add_argument("--kafka-port", type=int, default=9095)
     a = p.parse_args()
@@ -309,10 +437,11 @@ def main():
         stack.story()
     finally:
         stack.down()
-    recording = stack.recording
+    recording, gates = stack.recording, stack.jar["gates"]
     files = {p.relative_to(recording).as_posix(): digest(p) for p in sorted(recording.rglob("*")) if p.is_file()}
     write(recording / "recording.json", {"id": "E25", "files": files})
-    cases = {**check(a, recording), **controls(a, recording, a.out / "controls")}
+    cases = {**check_line(gates, recording, a.out / "history-again"), **check(a, recording), **line_controls(gates, recording, a.out / "controls"),
+             **controls(a, recording, a.out / "controls")}
     outcome = all(v is True for v in cases.values())
     report = {"id": "E25", "outcome": "PASS" if outcome else "FAIL", "cases": cases, "messages": load(recording / "capture-report.json")["counts"]["ot.messages"],
               "jarSha256": {n: digest(j) for n, j in stack.jar.items()}}

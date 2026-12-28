@@ -1,4 +1,4 @@
-# E25: a failed tool check, and which of three cars it concerns. scripts/run-e25.sh checks the repositories out at their locked commits.
+# E25: one run of the line, from a refused command to the cars that a failed tool check concerns. scripts/run-e25.sh checks the repositories out at their locked commits.
 name: e25
 
 on:
