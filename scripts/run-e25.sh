@@ -17,7 +17,7 @@ for venv in work/e25-venv work/e25-venv-oracle; do python3 -m venv "$venv"; done
 work/e25-venv/bin/python -m pip install -q work/src/sindri &
 work/e25-venv-oracle/bin/python -m pip install -q -e work/src/forseti/oracle &
 (cd work/src/bifrost && mvn -q -B -ntp -T 4 -pl core,sim,gates,heimdall package -DskipTests) &
-(cd work/src/muninn && mvn -q -B -ntp package -DskipTests) &
+(cd work/src/muninn && mvn -q -B -ntp package -DskipTests && mvn -q -B -ntp -f confirm/pom.xml package -DskipTests) &
 (cd work/src/forseti && mvn -q -B -ntp -pl cli,bridge,loop -am package -DskipTests) &
 for job in $(jobs -p); do wait "$job"; done
 work/e25-venv/bin/python scripts/lib/e25.py --src work/src --python "$PWD/work/e25-venv-oracle/bin/python" --out work/e25 \

@@ -9,6 +9,7 @@ it is Bifrost's word on the whole run, and the run is not over. For the same rea
     live/ledger/, commands/, sindri/            as in the recording
     live/capture/<topic>/<partition>.jsonl      the visits and the incidents, as in the recording
     live/samples/, samples-torque/              the messages of the tool, as in the recording
+    live/joining/results.jsonl                  the tightening results, as the recording's capture has them
     live/history/, history-torque/              history.jsonl, without the verdicts on the changes
 """
 
@@ -39,14 +40,14 @@ def entry(line):
 
 
 class Live:
-    def __init__(self, stack, topics, samples, tool):
-        """topics: kept whole. samples: the topic of the joining process. tool: the device whose machine values are kept."""
-        self.stack, self.folder, self.tool = stack, stack.a.out / "live", tool
+    def __init__(self, stack, topics, samples, devices):
+        """topics: kept whole. samples: the topic of the joining process. devices: whose machine values are kept, and in which file."""
+        self.stack, self.folder, self.devices = stack, stack.a.out / "live", devices
         self.topics, self.samples = topics, samples
         self.over, self.told, self.errors, self.threads = threading.Event(), set(), [], []
 
     def start(self, lock):
-        for name in ("ledger", "commands", "sindri", "samples", "samples-torque", "history", "history-torque", *(f"capture/{t}" for t in self.topics)):
+        for name in ("ledger", "commands", "sindri", "samples", "samples-torque", "joining", "history", "history-torque", *(f"capture/{t}" for t in self.topics)):
             (self.folder / name).mkdir(parents=True)
         shutil.copyfile(lock, self.folder / "stack-lock.json")
         for topic in (*self.topics, self.samples, "ot.messages"):
@@ -85,9 +86,9 @@ class Live:
         for line in reader.stdout:
             stamp, partition, offset, key, value = line.decode("utf-8").rstrip("\r\n").split(MARK, 4)
             if topic == "ot.messages":
-                if key != self.tool:
+                if key not in self.devices:
                     continue
-                path, text = self.folder / "samples-torque/tool.jsonl", value
+                path, text = self.folder / self.devices[key], value
             elif topic == self.samples:
                 path, text = self.folder / f"samples/{topic}.jsonl", value
             else:
@@ -181,18 +182,20 @@ def check(live, recording, steps):
     rows = lambda path, *keys: [{k: x[k] for k in keys} for x in map(json.loads, read(path))]
     files = lambda folder, pattern: sorted(p.relative_to(folder).as_posix() for p in folder.glob(pattern))
     topics = [p.name for p in (live / "capture").iterdir()]
+    results = [json.loads(x) for x in read(live / "joining/results.jsonl")]
     same = {
         "topics": len(topics) == 2 and all(files(live, f"capture/{t}/*.jsonl") == [f for f in files(recording, f"capture/{t}/*.jsonl") if read(recording / f)] != [] for t in topics)
             and all(rows(live / f, "offset", "timestamp", "key", "value") == rows(recording / f, "offset", "timestamp", "key", "value")
                     for t in topics for f in files(live, f"capture/{t}/*.jsonl")),
         **{name: held(live, pattern) == held(recording, pattern) != {} for name, pattern in (("samples", "samples/*.jsonl"), ("ledger", "ledger/**/*.jsonl"), ("commands", "commands/*"))},
+        "joining": bool(results) and results == [x["value"] for f in files(recording, "capture/ot.messages/*.jsonl") for x in map(json.loads, read(recording / f)) if x["key"] == results[0]["device"]],
         "sindri": all(read(live / f"sindri/{n}") and read(recording / f"sindri/{n}")[: len(read(live / f"sindri/{n}"))] == read(live / f"sindri/{n}") for n in RECORDS),
         "history": all(sorted(read(live / f"{n}/history.jsonl")) == sorted(filter(None, map(entry, read(recording / f"{n}/history.jsonl")))) != []
                        for n in ("history", "history-torque")),
     }
-    # When the first car left, both refusals, the applied command and the change it made were there.
+    # When the first car left, both refusals, the applied command, the change it made and most of the results were there.
     early = steps["liveAtFirstDeparture"]
-    kept_up = sum(n for f, n in early.items() if f.startswith("ledger/")) == 4 and any(f.startswith("capture/mfg.occupancy/") for f in early) and early.get("history/history.jsonl", 0) >= 12
+    kept_up = sum(n for f, n in early.items() if f.startswith("ledger/")) == 4 and any(f.startswith("capture/mfg.occupancy/") for f in early) and early.get("history/history.jsonl", 0) >= 12 and early.get("joining/results.jsonl", 0) >= 5
     judged = [f for f in files(live, "**/*") if "forseti" in f or "judged" in f] + [x for n in ("history", "history-torque") for x in read(live / f"{n}/history.jsonl")
                                                                                  if "verdict" in json.loads(x)["data"]]
     return {

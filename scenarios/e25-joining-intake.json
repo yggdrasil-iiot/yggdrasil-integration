@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "members": {
+    "ResultId": {"metadata": "ResultId"},
+    "SequenceNumber": {"metadata": "SequenceNumber"},
+    "IsPartial": {"metadata": "IsPartial"},
+    "IsSimulated": {"metadata": "IsSimulated"},
+    "ResultEvaluation": {"metadata": "ResultEvaluation"},
+    "VehicleId": {"entity": 20},
+    "JointId": {"entity": 23},
+    "ProgramId": {"entity": 27},
+    "ToolId": {"entity": 4},
+    "Torque": {"quantity": 2, "tag": 1, "field": "MeasuredValue", "unit": {"namespaceUri": "http://www.opcfoundation.org/UA/units/un/cefact", "unitId": 20053}},
+    "TorqueLow": {"quantity": 2, "tag": 1, "field": "LowLimit", "unit": {"namespaceUri": "http://www.opcfoundation.org/UA/units/un/cefact", "unitId": 20053}},
+    "TorqueHigh": {"quantity": 2, "tag": 1, "field": "HighLimit", "unit": {"namespaceUri": "http://www.opcfoundation.org/UA/units/un/cefact", "unitId": 20053}}
+  }
+}
