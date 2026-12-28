@@ -8,11 +8,11 @@
     },
     "forseti": {
       "url": "https://github.com/yggdrasil-iiot/forseti",
-      "commit": "a020c4005c95875d9792d54cb82d87847cd18d9d"
+      "commit": "6ce3ed3cd0145638ed563293694ad0c44f8202e8"
     },
     "hermod": {
       "url": "https://github.com/yggdrasil-iiot/hermod",
-      "commit": "abe8cb38c72eaeae9853782effad8df57bcc52b1"
+      "commit": "41b7cb11d3b10e632d2be5d6f508ca3b7074c5d3"
     },
     "huginn": {
       "url": "https://github.com/yggdrasil-iiot/huginn",
@@ -28,11 +28,11 @@
     },
     "muninn": {
       "url": "https://github.com/yggdrasil-iiot/muninn",
-      "commit": "ecabd7ac5cf1bbc4e7481936c7c6dbbda982f65b"
+      "commit": "ae051e89a89a3376aea235e552af498fb0cfa01a"
     },
     "resequence-twin-lab": {
       "url": "https://github.com/yggdrasil-iiot/resequence-twin-lab",
-      "commit": "b017d813a8a2e41a93946b0649e77fa200895fb3"
+      "commit": "5dddc885030c9f18a8ec2105a8e4a9bcf5ca0f62"
     },
     "sindri": {
       "url": "https://github.com/yggdrasil-iiot/sindri",
