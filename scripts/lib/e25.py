@@ -5,7 +5,8 @@
 
 Runs with an interpreter that has Sindri installed. Bifrost, Muninn and Forseti must be built under <src>. Live: the stack of
 E21 (Sindri, Heimdall, the simulator, the Muninn that reads the tool's joining process, its bridge), one Muninn per device of
-line 2 with Forseti's own bridge on a second MQTT broker, and Forseti's driver as the machines and the cars (scenarios/e25.json).
+line 2 with Forseti's own bridge on a second MQTT broker, one more Muninn that takes the tool's tightening results, which the simulator
+sends as events, and Forseti's driver as the machines and the cars (scenarios/e25.json).
 
   1. UNIT0000000000001, an SUV, stands at station 1 while nutrunner 1 runs with the sedans' TP-10 selected. The controller asks
      for TP-17 without a work order, and Heimdall refuses it. Sindri issues the permit. The controller asks for TP-10 with it;
@@ -49,8 +50,14 @@ MODELS = {"synthetic-site:line2:station1": "station-model", "synthetic-site:line
 WAIT = {"outOfOrdernessMs": 5000, "allowedLatenessMs": 40000, "enterToleranceMs": 2000, "leaveToleranceMs": 2000}
 RULES = {"line2-attribution": "1.1.0", "line2-impact": "1.1.0"}
 RELEASE = ("line2-rules", "1.1.0")
+PLANT = "1.1.0"
 COMMANDS = ("refused", "mismatched", "ordered")
 JOINING = "joining-management"
+# Tightening results come as events, not as values of the tool, so they have a device, a definition and a Muninn of their own.
+RESULTS, RESULT_DEVICE, RESULT_EDGE = "joining-result", "synthetic-site:line2:station1:nutrunner1-joining", "feed-results"
+RESULT_MS = 5000  # how long one tightening takes
+RESULT_MEMBERS = {"ResultId": "String", "SequenceNumber": "String", "IsPartial": "Boolean", "IsSimulated": "Boolean", "ResultEvaluation": "Int32", "VehicleId": "String",
+                  "JointId": "String", "ProgramId": "String", "ToolId": "String", "Torque": "Double", "TorqueLow": "Double", "TorqueHigh": "Double"}
 JOINING_TOPICS = {"messages": "joining.messages", "sessions": "joining.sessions", "dead-letter": "joining.dead-letter"}
 
 
@@ -68,15 +75,17 @@ class E25(e21.E21):
     def __init__(self, a):
         super().__init__(a)
         self.forseti = a.src / "forseti"
-        self.jar.update(loop=self.forseti / "loop/target/forseti-loop.jar", forseti=self.forseti / "cli/target/forseti.jar")
+        self.jar.update(loop=self.forseti / "loop/target/forseti-loop.jar", forseti=self.forseti / "cli/target/forseti.jar",
+                        confirm=a.src / "muninn/confirm/target/muninn-confirm.jar")
         self.servers, self.telemetry, self.telemetry_broker = f"localhost:{a.kafka_port}", f"tcp://localhost:{a.telemetry_port}", None
         self.sindri_keys = self.recording / "sindri/trusted-keys.jsonl"
         self.sindri_keys.parent.mkdir()
         self.registry, self.definitions = self.recording / "registry", self.recording / "definitions"
         self.scenario, self.routing = ROOT / "scenarios/e25.json", self.recording / "routing.json"
         self.scan, self.period = (str(load(self.scenario)[k]) for k in ("scanMs", "muninnPeriodMs"))
-        self.sim_options = (f"-Dbifrost.sim.scanMs={self.scan}",)
-        self.live = live.Live(self, ("mfg.occupancy", "quality.incidents"), JOINING_TOPICS["messages"], TOOL)
+        self.sim_options = (f"-Dbifrost.sim.scanMs={self.scan}", f"-Dbifrost.sim.joiningResultMs={RESULT_MS}")
+        self.intake = self.recording / "joining-intake.json"
+        self.live = live.Live(self, ("mfg.occupancy", "quality.incidents"), JOINING_TOPICS["messages"], {TOOL: "samples-torque/tool.jsonl", RESULT_DEVICE: "joining/results.jsonl"})
 
     def java(self, jar, *argv, name=None):
         done = self.run("java", "-Xmx2g", "-jar", self.jar[jar], *argv)
@@ -91,6 +100,7 @@ class E25(e21.E21):
         bundle = self.work / "bundle-rules"
         shutil.copytree(self.forseti / "fixtures/registry/mappings/releases/line2-rules/1.0.0/payload", bundle)
         proposal = load(bundle / "proposal.json")
+        self.add_device(bundle, proposal)
         for f in proposal["files"]:
             if f["id"] not in RULES:
                 continue
@@ -98,12 +108,14 @@ class E25(e21.E21):
             rule["version"] = f["version"] = RULES[f["id"]]
             if f["kind"] == "attribution-rule":
                 rule["temporal"].update(WAIT)
+                rule["equipmentRef"]["version"] = PLANT
             else:
                 rule["attributionRuleRef"]["version"] = RULES["line2-attribution"]
             write(bundle / f["path"], rule)
             f["sha256"] = digest(bundle / f["path"])
         write(bundle / "proposal.json", proposal)
         submission = load(bundle / "submission.json")
+        submission["context"]["equipment"].append({"id": RESULT_DEVICE.rpartition(":")[2], "label": "Joining results of nutrunner 1"})
         submission.update(streamId=STREAM, version=RELEASE[1], proposalSha256=digest(bundle / "proposal.json"), workspaceSha256=digest(bundle / "proposal.json"))
         write(bundle / "submission.json", submission)
 
@@ -113,7 +125,27 @@ class E25(e21.E21):
         signed = (self.registry / "identity/authorized-keys.jsonl").read_text(encoding="utf-8").splitlines()[:2]
         (self.recording / "trusted-keys.jsonl").write_text("\n".join(signed) + "\n", encoding="utf-8", newline="\n")
 
+    def add_device(self, bundle, proposal):
+        """The device the tightening results come from, in the plant's hierarchy and in the register that is the evidence for it."""
+        entry = {f["kind"]: f for f in proposal["files"] if f["id"] in ("line2-plant", "hierarchy-plant-register")}
+        plant, register = (load(bundle / entry[k]["path"]) for k in ("equipment-hierarchy", "evidence-artifact"))
+        device = RESULT_DEVICE.rpartition(":")[2]
+        table = bundle / register["file"]["path"]
+        text = table.read_text(encoding="utf-8") + f"{device},Joining results of nutrunner 1,WORKUNIT_11,station1\n"
+        table.write_text(text, encoding="utf-8", newline="\n")
+        register["file"]["sha256"] = digest(table)
+        register["scope"].append(device)
+        plant["nodes"].append({"equipmentInstanceId": device, "label": "Joining results of nutrunner 1", "equipmentLevel": "WORKUNIT_11", "parentEquipmentInstanceId": "station1",
+                               "evidenceRefs": [{"artifactId": register["id"], "locator": {"kind": "text-line", "line": len(text.splitlines())}}]})
+        for f, value in ((entry["equipment-hierarchy"], plant), (entry["evidence-artifact"], register)):
+            value["version"] = f["version"] = PLANT
+            write(bundle / f["path"], value)
+            f["sha256"] = digest(bundle / f["path"])
+
     def members(self, ref):
+        if ref == RESULTS:
+            return json.dumps({"templateRef": ref, "version": "1.0.0", "members": [{"name": n, "type": t, "semanticId": f"urn:bifrost:sem:JoiningResult/{n}", "range": None}
+                                                                                    for n, t in RESULT_MEMBERS.items()], "params": [], "conformsTo": None})
         if ref in e21.FEEDS and ref not in MODELS.values():
             return super().members(ref)
         return (self.forseti / f"fixtures/live/definitions/recipe/{ref}/1.0.0/recipe-setpoints.yaml").read_text(encoding="utf-8")
@@ -130,14 +162,18 @@ class E25(e21.E21):
         self.run("docker", "run", "-d", "--rm", "--name", self.telemetry_broker, "-p", f"127.0.0.1:{self.a.telemetry_port}:1883", "-e", "HIVEMQ_ALLOW_ALL_CLIENTS=true", image)
         e15.Stack.up(self)
         self.publish_rules()
-        self.publish_definitions([*sorted(set(MODELS.values())), JOINING])
+        self.publish_definitions([*sorted(set(MODELS.values())), JOINING, RESULTS])
         write(self.recording / "deployment.json", {d: {"templateRef": m, "version": "1.0.0"} for d, m in MODELS.items()})
         shutil.copyfile(self.scenario, self.recording / "scenario.json")
+        shutil.copyfile(ROOT / "scenarios/e25-joining-intake.json", self.intake)
         shutil.copyfile(self.forseti / "fixtures/recordings/smoke/routing.json", self.routing)  # the same five devices, over six partitions
         self.where = ("--registry", self.registry, "--definitions", self.definitions, "--deployment", self.recording / "deployment.json",
                       "--stream", STREAM, "--routing", self.routing)
         told = [x.split("\t") for x in self.java("loop", "deployment", *self.where, "--pins-out", self.work / "pins.json").splitlines()]
         self.tail, edges = next(int(x[1]) for x in told if x[0] == "tail-ms"), [x[1:] for x in told if x[0] == "edge"]
+        self.result_definition = self.definitions / f"recipe/{RESULTS}/1.0.0/recipe-setpoints.yaml"
+        write(self.work / "pins-bridge.json", {**load(self.work / "pins.json"), RESULT_DEVICE: digest(self.result_definition)})
+        write(self.work / "joining-devices.json", [RESULT_DEVICE])
         self.kafka_ready()
         self.wait(lambda: "Started HiveMQ in" in self.run("docker", "logs", self.telemetry_broker).stdout, "the second broker is not ready", 90)
 
@@ -145,16 +181,25 @@ class E25(e21.E21):
         self.joining_up()
         self.java("loop", "topics", "--kafka", self.servers, name="topics")
         self.start("bridge", "[BRIDGE] subscribed", "java", "-jar", self.jar["bridge"], "--mqtt", self.telemetry, "--kafka", self.servers, "--client-id", "forseti-bridge",
-                   "--pins", self.work / "pins.json", "--routing", self.routing, "--stop-file", self.work / "bridge.stop", "--run-record", self.work / "bridge-run.json")
+                   "--pins", self.work / "pins-bridge.json", "--joining-devices", self.work / "joining-devices.json", "--routing", self.routing, "--stop-file", self.work / "bridge.stop", "--run-record", self.work / "bridge-run.json")
         for edge, _, ref, version, ns, node, instance in edges:
             self.start(f"muninn-{edge}", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, ref, version,
                        self.opcua, ns, node, self.telemetry, "line2", edge, "--hierarchy", self.registry / "mappings", STREAM, instance, "--session", self.period,
                        "--primary-host", f"host-{edge}")
-        for edge, *_ in edges:
+        self.results_up()
+        for edge in (*(e for e, *_ in edges), RESULT_EDGE):
             self.java("muninn", "host", self.telemetry, "state", f"host-{edge}", "true", str(int(time.time() * 1000)))
-        self.wait(lambda: all(f"[BRIDGE] session session-up {e} {d}" in (self.work / "bridge.log").read_text(encoding="utf-8") for e, d, *_ in edges),
+        self.wait(lambda: all(f"[BRIDGE] session session-up {e} {d}" in (self.work / "bridge.log").read_text(encoding="utf-8") for e, d in (*((e, d) for e, d, *_ in edges), (RESULT_EDGE, RESULT_DEVICE))),
                   "the feeds are not up", 60)
         # Forseti's preflight knows its own two placements only; the recorder refuses a capture that does not fit the scenario.
+
+    def results_up(self):
+        """The Muninn that subscribes to the tool's results, and what tells it that a result is in Kafka: until then it keeps it on disk."""
+        self.start("confirm", "[CONFIRM]", "java", "-Xmx256m", "-jar", self.jar["confirm"], "--kafka", self.servers, "--mqtt", self.telemetry, "--lookback-ms", "3600000")
+        self.start("muninn-results", f"waiting for host host-{RESULT_EDGE}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, RESULTS, "1.0.0",
+                   self.opcua, "-", "-", self.telemetry, "line2", RESULT_EDGE, "--hierarchy", self.registry / "mappings", STREAM, RESULT_DEVICE.rpartition(":")[2],
+                   "--session", self.period, "--reconnect", "--primary-host", f"host-{RESULT_EDGE}", "--store", self.work / "results-store", "--store-max-bytes", "50000000",
+                   "--store-max-age", "1h", "--confirm", "--joining-results", self.intake)
 
     def joining_up(self):
         for topic in JOINING_TOPICS.values():
@@ -254,7 +299,8 @@ class E25(e21.E21):
 
     def judge(self, log, capture):
         self.java("loop", "record", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--drive-log", log, "--out", capture, "--name", "e25",
-                  "--report", self.recording / "capture-report.json", "--dead-letter", self.recording / "dead-letter.jsonl", name="record")
+                  "--report", self.recording / "capture-report.json", "--dead-letter", self.recording / "dead-letter.jsonl",
+                  "--joining-definition", f"{RESULT_DEVICE}={self.result_definition}", name="record")
         lock = self.recording / "capture-lock.json"
         for more in (("--write-lock",), ()):
             self.java("forseti", "recordings", "verify-capture", capture, "--lock", lock, "--registry", self.registry, *more, name="verify-capture")
@@ -314,10 +360,61 @@ def check(a, folder):
         "every-step-of-the-verdicts": told == STORY and sets[-1]["coverage"]["settled"] is True,
         "the-verdict-names-the-visit": [b["visitRef"]["arrivalEventId"] for b in last[UNITS[2]]["basis"]] == ["V3-arrive"],
         "the-oracle-agrees": (compared["outcome"], compared["accepted"], compared["differences"], compared["oracleDigestMismatches"]) == ("equal", True, 0, 0)
-            and compared["cuts"] == compared["cutsCompared"] > 0 and compared["groundTruth"]["ok"] is True and compared["keysAtLastCut"]["forseti.affected"] == 3,
+            and compared["cuts"] == compared["cutsCompared"] > 0 and compared["groundTruth"]["ok"] is True and compared["keysAtLastCut"]["forseti.affected"] == 3
+            and compared["keysAtLastCut"]["forseti.joining-results"] == len(joining_rows(folder)),
         "no-message-was-refused": captured["rates"]["rejected"] == 0 and captured["counts"]["ot.dead-letter"] == 0 and captured["counts"]["ot.messages"] > 1000,
         "the-lineage-holds": lineage.code == 0,
         "the-lineage-leads-to-the-definition-and-the-rules": all(x in lineage.said for x in (f"{TOOL}: tool-model 1.0.0", f"{RELEASE[0]} {RELEASE[1]}", f"signed head {STREAM}")),
+    }
+
+
+def joining_rows(folder):
+    """What Forseti wrote of the tightening results: the last row of every key."""
+    return {json.dumps(key, sort_keys=True): (key, body) for key, body in journal(folder, "forseti.joining-results")}
+
+
+def tightenings(folder):
+    """Forseti's row and the members of every tightening result, in the order of their numbers."""
+    found = []
+    for key, body in joining_rows(folder).values():
+        if key["kind"] == "result":
+            used, = [c for c in body["contents"] if c["used"]]
+            found.append({"row": body, "at": datetime.datetime.fromtimestamp(used["eventTimes"][0] / 1000, datetime.UTC), "resultId": key["resultId"],
+                          **{m["name"]: m["value"] for m in used["members"]}})
+    return sorted(found, key=lambda r: int(r["SequenceNumber"]))
+
+
+def check_results(folder, history):
+    """Each tightening result against the cars, the tag history and the tool's own values, which came another way."""
+    results, others = tightenings(folder), [(k["kind"], b) for k, b in joining_rows(folder).values() if k["kind"] != "result"]
+    of = {u: [r for r in results if r["VehicleId"] == u] for u in UNITS}
+    changes = history.of("change", "process")
+
+    def programs(at):
+        """What the tag history allows as the program at that instant: one, or two between two readings."""
+        value = changes[0]["from"] if changes else None
+        for c in changes:
+            if at >= instant(c["until"]):
+                value = c["to"]
+            elif at > instant(c["after"]):
+                return {c["from"], c["to"]}
+        return {value}
+
+    torque = {m["sourceTs"]: m["value"] for p in sorted((folder / "capture/ot.messages").glob("*.jsonl")) for x in read_lines(p) if x["key"] == TOOL
+              for m in x["value"]["members"] if m["metric"] == "Torque"}
+    read = [(r, torque.get(r["row"]["contents"][0]["eventTimes"][0])) for r in results]
+    coverage = [b for k, b in others if k == "coverage"]
+    intake = [b for k, b in others if k == "intake"]
+    return {
+        "every-tightening-is-given-to-the-visit-of-its-car": len(of[UNITS[0]]) >= 5 and not of[UNITS[1]] and len(of[UNITS[2]]) >= 2 and len(results) == sum(map(len, of.values()))
+            and all(r["row"]["state"] == "attributed" and r["row"]["attributedTo"]["arrivalEventId"] == f"V{UNITS.index(r['VehicleId']) + 1}-arrive" for r in results),
+        "no-tightening-is-missing": [int(r["SequenceNumber"]) for r in results] == list(range(1, len(results) + 1)) and len(coverage) == 1 and coverage[0]["sequenceGaps"] == []
+            and all(not s[k] for s in coverage[0]["streams"] for k in ("missing", "conflicts", "notUnderstood", "late"))
+            and {b["entry"] for b in intake} == {"opened"} and {b["configSha256"] for b in intake} == {digest(folder / "joining-intake.json")},
+        "each-tightening-used-the-program-the-history-has": all(r["ProgramId"] in programs(r["at"]) for r in results)
+            and of[UNITS[0]][-1]["ProgramId"] == e15.ORDERED and {r["ProgramId"] for r in of[UNITS[2]]} == {e15.BEFORE},
+        "each-tightening-has-the-torque-the-tool-showed": all(seen in (None, r["Torque"]) for r, seen in read) and sum(seen is not None for _, seen in read) * 2 > len(read)
+            and all((r["ResultEvaluation"] == "1") == (r["TorqueLow"] <= r["Torque"] <= r["TorqueHigh"]) for r in results),
     }
 
 
@@ -347,6 +444,7 @@ def check_line(gates, folder, out):
     alone = [c for t in TARGETS for c in changes[t] if c["verdict"] == "not-in-ledger"]
     panel = [instant(steps["panel"][k]) for k in ("before", "after")]
     return {
+        **check_results(folder, h),
         "the-command-without-an-order-was-refused": said["refused"] == [("denied", "command.workorder.required")],
         "the-command-for-another-program-was-refused": said["mismatched"] == [("denied", "command.workorder.mismatch")],
         "nothing-else-reached-heimdall": {e["cmdId"] for e in ledger} == {steps[f"{name}CmdId"] for name in COMMANDS},
@@ -392,8 +490,22 @@ def line_controls(gates, recording, out):
         lines[0]["data"]["unitId"] = UNITS[1]
         return lines
 
+    def other_program(lines):
+        for x in lines:
+            for c in (x["value"].get("body") or {}).get("contents", ()) if x["key"] else ():
+                next(m for m in c["members"] if m["name"] == "ProgramId")["value"] = "TP-99"
+        return lines
+
+    def one_missing(lines):
+        """Without the results of number 2."""
+        two = lambda x: x["key"] and any({"name": "SequenceNumber", "type": "String", "value": "2"} in c["members"] for c in (x["value"].get("body") or {}).get("contents", ()))
+        return [x for x in lines if not two(x)]
+
     panel = int(instant(load(recording / "steps.json")["panel"]["before"]).timestamp() * 1000)
+    judged = "judged/journals/forseti.joining-results/0.jsonl"  # the partition of station 1; the others have no result
     cases = {
+        "each-tightening-used-the-program-the-history-has": edit(judged, other_program),
+        "no-tightening-is-missing": edit(judged, one_missing),
         "the-command-without-an-order-was-refused": edit("ledger/**/*.jsonl", other_reason),
         "sindri-saw-the-same-visits": edit("sindri/occupancy.jsonl", other_car),
         "each-change-at-the-tool-is-explained-or-named": edit("samples/*.jsonl", lambda lines: [m for m in lines if m["publishTs"] < panel]),
