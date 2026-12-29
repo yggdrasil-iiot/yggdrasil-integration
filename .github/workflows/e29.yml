@@ -4,7 +4,6 @@ name: e29
 on:
   pull_request:
   workflow_dispatch:
-  push: {branches: [feat/e29-line2]}
 
 permissions:
   contents: read
