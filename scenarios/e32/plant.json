@@ -1,0 +1,73 @@
+{
+  "description": "Six bodies from the coil to the body check, one every two minutes. The panels are pressed before the first body. Times are seconds after the start of e17; the times of 'body' and 'closures' are for car 1, and each later car comes 'takt' seconds after the one before.",
+  "stations": {
+    "blanking": "synthetic-site:press-line:blanking-cell",
+    "press": "synthetic-site:press-line:press-cell",
+    "underbody": "synthetic-site:body-line:underbody-cell",
+    "side-lh": "synthetic-site:body-line:side-lh-cell",
+    "side-rh": "synthetic-site:body-line:side-rh-cell",
+    "framing": "synthetic-site:body-line:weld-cell",
+    "closure": "synthetic-site:body-line:closure-cell",
+    "inspect": "synthetic-site:body-line:body-inspect"
+  },
+  "cars": {"1": "sedan", "2": "suv", "3": "sedan", "4": "sedan", "5": "suv", "6": "suv"},
+  "programs": [
+    {"from": 0, "sedan": {"weld-robot1": "BW-10", "weld-robot2": "BW-11"}, "suv": {"weld-robot1": "BW-20", "weld-robot3": "BW-21", "weld-robot4": "BW-22"}},
+    {"from": 1400, "sedan": {"weld-robot1": "BW-10", "weld-robot2": "BW-12"}}
+  ],
+  "parts": {"side-lh": "framing", "side-rh": "framing", "roof": "framing", "door-lh": "closure", "door-rh": "closure", "hood": "closure"},
+  "inspections": [{"characteristic": "gap", "station": "inspect", "uom": "MMT", "min": 3.0, "max": 4.5}, {"characteristic": "welds", "station": "inspect"}],
+  "coils": ["C1", "C2", "C3"],
+  "blanks": [
+    {"at": [60, 90], "coil": "C1", "lot": "BL1", "quantity": 20},
+    {"at": [100, 130], "coil": "C2", "lot": "BL2", "quantity": 12},
+    {"at": [140, 150], "coil": "C2", "lot": "BL3", "quantity": 3},
+    {"at": [160, 170], "coil": "C2", "lot": "BL4", "quantity": 3}
+  ],
+  "press": [
+    {"at": [200, 230], "lot": "BL1", "panels": ["F1", "F2", "F3", "F4", "F5", "F6"]},
+    {"at": [240, 265], "lot": "BL1", "panels": ["OL1", "OL2", "OL3"]},
+    {"at": [270, 295], "lot": "BL1", "panels": ["OL4", "OL5", "OL6", "OL7"]},
+    {"at": [300, 330], "lot": "BL1", "panels": ["IL1", "IL2", "IL3", "IL4", "IL5", "IL6", "IL7"]},
+    {"at": [340, 370], "lot": "BL2", "panels": ["OR1", "OR2", "OR3", "OR4", "OR5", "OR6"]},
+    {"at": [380, 410], "lot": "BL2", "panels": ["IR1", "IR2", "IR3", "IR4", "IR5", "IR6"]},
+    {"at": [420, 445], "lot": "BL3", "parts": ["T1", "T3", "T4"], "number": "roof-sedan"},
+    {"at": [450, 475], "lot": "BL4", "parts": ["T2", "T5", "T6"], "number": "roof-suv"},
+    {"at": [500, 530], "coil": "C3", "panels": ["DL1", "DL2", "DL3", "DL4", "DL5", "DL6"]},
+    {"at": [540, 570], "coil": "C3", "panels": ["DR1", "DR2", "DR3", "DR4", "DR5", "DR6"]},
+    {"at": [580, 600], "coil": "C3", "panels": ["HD1", "HD2", "HD3"]},
+    {"at": [600, 620], "coil": "C3", "panels": ["HD4", "HD5", "HD6"]}
+  ],
+  "takt": 120,
+  "body": {"underbody": [1000, 1090], "order": 1095, "framing": [1120, 1220], "closure": [1240, 1340], "inspect": [1350, 1400]},
+  "closures": {"hood": [1130, 1170], "door-rh": [1172, 1198], "door-lh": [1200, 1216]},
+  "sides": [
+    {"at": [1000, 1080], "side": "side-lh", "model": "sedan", "panels": ["OL1", "IL1"], "parts": ["L1"]},
+    {"at": [1120, 1200], "side": "side-lh", "model": "suv", "panels": ["OL2", "IL2"], "parts": ["L2"]},
+    {"at": [1240, 1330], "side": "side-lh", "model": "sedan", "panels": ["OL3", "IL4"], "parts": ["L3"]},
+    {"at": [1360, 1440], "side": "side-lh", "model": "sedan", "panels": ["OL4", "IL3"], "parts": ["L4"]},
+    {"at": [1480, 1530], "side": "side-lh", "model": "suv", "panels": ["OL5", "IL5"], "parts": ["L5"]},
+    {"at": [1535, 1590], "side": "side-lh", "model": "suv", "panels": ["OL6", "IL6"], "parts": ["L6"]},
+    {"at": [1600, 1680], "side": "side-lh", "model": "suv", "panels": ["OL7", "IL7"], "parts": ["L7"]},
+    {"at": [1000, 1080], "side": "side-rh", "model": "sedan", "panels": ["OR1", "IR1"], "parts": ["R1"]},
+    {"at": [1120, 1200], "side": "side-rh", "model": "suv", "panels": ["OR2", "IR2"], "parts": ["R2"]},
+    {"at": [1240, 1320], "side": "side-rh", "model": "sedan", "panels": ["OR3", "IR3"], "parts": ["R3"]},
+    {"at": [1360, 1440], "side": "side-rh", "model": "sedan", "panels": ["OR4", "IR4"], "parts": ["R4"]},
+    {"at": [1480, 1590], "side": "side-rh", "model": "suv", "panels": ["OR5", "IR5", "OR6", "IR6"], "parts": ["R5", "R6"]}
+  ],
+  "fitted": {"5": "L6", "6": "L5"},
+  "found": {"2": {"gap": 5.2, "welds": true}, "4": {"gap": 3.8, "welds": false}},
+  "good": {"gap": 3.6, "welds": true},
+  "incidents": {
+    "blank-blade": {"equipment": "blanking", "suspect": [155, 175], "reported": 1340},
+    "outer-die": {"equipment": "press", "suspect": [255, 300], "reported": 1340},
+    "hood-die": {"equipment": "press", "suspect": [575, 600], "reported": 1340},
+    "left-gun": {"equipment": "side-lh", "suspect": [1240, 1330], "reported": 1345},
+    "door-hem": {"equipment": "closure", "suspect": [1320, 1337], "reported": 1345},
+    "hood-hem": {"equipment": "closure", "suspect": [1368, 1412], "reported": 1700},
+    "right-fixture": {"equipment": "side-rh", "suspect": [1480, 1590], "reported": 1700},
+    "robot-tip": {"equipment": "framing", "suspect": [1360, 1470], "reported": 1700}
+  },
+  "asked": {"early": 1350, "middle": 2010, "final": 2140},
+  "followed": ["IL3", "IL4", "OL6", "OR5", "DL2", "HD3", "BL4", "C1"]
+}
