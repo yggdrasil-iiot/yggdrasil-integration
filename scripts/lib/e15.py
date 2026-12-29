@@ -61,6 +61,7 @@ class Stack:
 
     visit, streams, sim_options = VISIT, ("line2",), ()  # the visit the tool names, the streams two people publish, and options of the simulator
     plant_host = "localhost"  # where the simulator listens
+    valid_for = "30"  # seconds that a proposed command is good for
 
     def __init__(self, a):
         self.a, self.processes, self.broker = a, {}, None
@@ -166,6 +167,10 @@ class Stack:
         self.start("plant", "[PLANT] ready", "java", "-cp", self.jar["heimdall"], pathlib.Path(__file__).with_name("Line2Plant.java"), self.opcua,
                    self.recording / "plant.jsonl")
 
+    def joining_bundle(self, certificate):
+        """The release that the two people approve: the tool, its Method, and the server that this certificate is of."""
+        self.run(sys.executable, self.bifrost / "scripts/line2-joining-bundle.py", self.work / "bundle", certificate)
+
     def up(self):
         registry, gates = self.registry, self.jar["gates"]
         (registry / "identity").mkdir(parents=True)
@@ -195,7 +200,7 @@ class Stack:
                    SIM_GOVERNED_THUMBPRINT=self.governed(thumbprint), SIM_SERVER_CERT_OUT=str(certificate))
         shutil.copy(certificate, self.work / "trust/trusted/certs")
         self.controller()
-        self.run(sys.executable, self.bifrost / "scripts/line2-joining-bundle.py", self.work / "bundle", certificate)
+        self.joining_bundle(certificate)
         self.gates("mapping", "approve", registry, self.work / "bundle", "approval-e15", *self.signers())
         self.gates("mapping", "publish", registry, self.work / "bundle", "line2-joining", "1.0.0", "--approval", "approval-e15", *self.signers())
         self.wait(lambda: "Started HiveMQ in" in self.container_log(self.broker), "the broker is not ready", 90)
@@ -217,7 +222,7 @@ class Stack:
         out = self.work / f"{name}.json"
         made = self.gates("command", "propose-work-order", self.registry, "--stream", "line2", "--method", METHOD, "--process", process, "--visit", self.visit,
                           "--permit", permit, "--by", "line-controller", "--by-key", self.key("line-controller"), "--approved-by", co_signer,
-                          "--valid-for", "30", "--out", out)
+                          "--valid-for", self.valid_for, "--out", out)
         return out, made["cmdId"]
 
     def orders(self, *units):

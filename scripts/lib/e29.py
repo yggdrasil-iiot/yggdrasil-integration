@@ -1,6 +1,7 @@
 """E29: another gate's story and checks, with its services in a cluster.
 
     python scripts/lib/e29.py e23|e25|e27 <arguments of scripts/lib/e23.py, e25.py or e27.py>
+    python scripts/lib/e29.py restart <arguments of scripts/lib/e25.py>
 
 scripts/cluster.sh makes the cluster. The other gate runs as it is; only the class that starts its services is replaced,
 by the one in e29_<gate>.py.
@@ -15,8 +16,9 @@ import sys
 
 def main():
     item, sys.argv = sys.argv[1], sys.argv[1:]
-    name = {"e23": "Pair", "e25": "E25", "e27": "E27"}[item]
-    gate, services = importlib.import_module(item), getattr(importlib.import_module(f"e29_{item}"), name)
+    name = {"e23": "Pair", "e25": "E25", "e27": "E27", "restart": "E25"}[item]
+    here = importlib.import_module(f"e29_{item}")
+    gate, services = here if item == "restart" else importlib.import_module(item), getattr(here, name)
     setattr(gate, name, services)
     code = gate.main()
     path = pathlib.Path(sys.argv[sys.argv.index("--out") + 1]) / "report.json"

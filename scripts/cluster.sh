@@ -25,6 +25,7 @@ jars() {  # the jar of a service
 
 image() {
   local context="$W/image-$1"
+  mkdir -p "$context"
   if [ "$1" = hermod ]; then  # an application is a folder of jars
     for app in app authoring-api; do cp -r "work/src/hermod/$app/build/install/$app/lib" "$context/$app"; done
     docker build -q -t "yggdrasil/$1:locked" -f deploy/images/hermod.Dockerfile "$context" >/dev/null
@@ -36,7 +37,6 @@ image() {
     docker build -q -t "yggdrasil/$1:locked" -f work/src/bifrost/heimdall/Dockerfile "$context" >/dev/null
     return
   fi
-  mkdir -p "$context"
   mkdir -p "$context/app"
   # shellcheck disable=SC2046
   cp $(jars "$1") "$context/app/app.jar"

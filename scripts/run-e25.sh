@@ -21,7 +21,7 @@ work/e25-venv-oracle/bin/python -m pip install -q -e work/src/forseti/oracle &
 (cd work/src/forseti && mvn -q -B -ntp -pl cli,bridge,loop -am package -DskipTests) &
 for job in $(jobs -p); do wait "$job"; done
 entry=(scripts/lib/e25.py)
-if [ -n "${E29:-}" ]; then bash scripts/cluster.sh up heimdall muninn bridge confirm; entry=(scripts/lib/e29.py e25); fi  # the same story in a cluster: run-e29.sh
+if [ -n "${E29:-}" ]; then bash scripts/cluster.sh up heimdall muninn bridge confirm; entry=(scripts/lib/e29.py "$E29"); fi  # the same story in a cluster: run-e29.sh
 work/e25-venv/bin/python "${entry[@]}" --src work/src --python "$PWD/work/e25-venv-oracle/bin/python" --out work/e25 \
   --broker-port "${E25_BROKER_PORT:-1894}" --telemetry-port "${E25_TELEMETRY_PORT:-1895}" --sim-port "${E25_SIM_PORT:-48414}" --kafka-port "${E25_KAFKA_PORT:-9095}" || code=$?
 [ ! -f work/e25/report.json ] || cp work/e25/report.json "reports/$RUN_ID/summary.json"

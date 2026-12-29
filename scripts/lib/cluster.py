@@ -225,6 +225,30 @@ class Services:
         kubectl("delete", "pod", pod["metadata"]["name"], "--grace-period=0", "--force", "--ignore-not-found")
         self.processes.pop(name).wait(timeout=60)
 
+    def restart_service(self, name, empty=False):
+        """Kills the pod and leaves it to the cluster to start another one; with `empty`, on a new volume."""
+        overlay, workload, pod = self.started[name]
+        reader, target = self.processes.pop(name), f"{overlay.workload(workload)['kind'].lower()}/{workload}"
+        if empty:
+            kubectl("scale", target, "--replicas=0")
+        kubectl("delete", "pod", pod["metadata"]["name"], "--grace-period=0", "--force", "--ignore-not-found")
+        reader.wait(timeout=60)
+        if empty:
+            kubectl("delete", "pvc", f"data-{pod['metadata']['name']}", "--timeout=60s")
+            kubectl("scale", target, "--replicas=1")
+
+        def another():
+            found = kubectl("get", "pods", "-l", overlay.label(workload), "-o", "json").stdout
+            return next((p for p in items(found) if p["metadata"]["uid"] != pod["metadata"]["uid"] and p["status"].get("phase") == "Running"), None)
+        self.wait(another, f"there is no other pod of {name}", 60)
+        self.started[name] = overlay, workload, another()
+
+    def follow_service(self, name, ready):
+        """The log of the pod that is there now, once it says that it is ready."""
+        overlay, workload, pod = self.started[name]
+        self.wait(lambda: ready in kubectl("logs", pod["metadata"]["name"], "-c", pod["spec"]["containers"][0]["name"], ok=False).stdout, f"{name} is not ready again", 90)
+        self.processes[name] = follow(pod, open(self.work / f"{name}-{pod['metadata']['uid'][:4]}.log", "w", encoding="utf-8"))
+
     def stop_service(self, name):
         """The exit code after SIGTERM."""
         overlay, workload, pod = self.started.pop(name)
