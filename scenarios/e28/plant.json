@@ -1,0 +1,97 @@
+{
+  "description": "Six cars from the weld cell through nine stations of line 2, with the doors worked on at the door line while they are off the car. A car enters line 2 at 'line' and stays 100 of every 120 seconds in each station of 'route'. Times are seconds after 'start'.",
+  "start": "2026-11-09T00:00:00.000Z",
+  "stations": {
+    "weld": "synthetic-site:body-line:weld-cell",
+    "off": "synthetic-site:line2:trim-doors-off",
+    "tools": "synthetic-site:line2:station1",
+    "cockpit": "synthetic-site:line2:station2",
+    "seats": "synthetic-site:line2:station3",
+    "glass": "synthetic-site:line2:glass-cell",
+    "marriage": "synthetic-site:line2:marriage",
+    "wheels": "synthetic-site:line2:wheel-station",
+    "fluids": "synthetic-site:line2:fluid-fill",
+    "on": "synthetic-site:line2:doors-on",
+    "door": "synthetic-site:door-line:door-station1"
+  },
+  "route": ["off", "tools", "cockpit", "seats", "glass", "marriage", "wheels", "fluids", "on"],
+  "takt": 120,
+  "stay": 100,
+  "doorWork": {"door-lh": [130, 180], "door-rh": [185, 235]},
+  "products": {
+    "sedan": [
+      {"partNumber": "door-lh", "quantity": 1, "stations": ["weld", "on"]},
+      {"partNumber": "door-rh", "quantity": 1, "stations": ["weld", "on"]},
+      {"partNumber": "window-lift-lh", "quantity": 1, "stations": ["door"], "into": "door-lh"},
+      {"partNumber": "window-lift-rh", "quantity": 1, "stations": ["door"], "into": "door-rh"},
+      {"partNumber": "cockpit", "quantity": 1, "stations": ["cockpit"]},
+      {"partNumber": "seat", "quantity": 2, "stations": ["seats"]},
+      {"partNumber": "windshield", "quantity": 1, "stations": ["glass"]},
+      {"partNumber": "engine", "quantity": 1, "stations": ["marriage"]},
+      {"partNumber": "wheel", "quantity": 4, "stations": ["wheels"]}
+    ],
+    "suv": [
+      {"partNumber": "door-lh", "quantity": 1, "stations": ["weld", "on"]},
+      {"partNumber": "door-rh", "quantity": 1, "stations": ["weld", "on"]},
+      {"partNumber": "window-lift-lh", "quantity": 1, "stations": ["door"], "into": "door-lh"},
+      {"partNumber": "window-lift-rh", "quantity": 1, "stations": ["door"], "into": "door-rh"},
+      {"partNumber": "cockpit", "quantity": 1, "stations": ["cockpit"]},
+      {"partNumber": "seat", "quantity": 2, "stations": ["seats"]},
+      {"partNumber": "windshield", "quantity": 1, "stations": ["glass"]},
+      {"partNumber": "battery-pack", "quantity": 1, "stations": ["marriage"]},
+      {"partNumber": "wheel", "quantity": 4, "stations": ["wheels"]}
+    ]
+  },
+  "cars": [
+    {
+      "unit": 1,
+      "model": "sedan",
+      "weld": 600,
+      "line": 2000,
+      "parts": {"door-lh": ["D101"], "door-rh": ["D201"], "window-lift-lh": ["L11"], "window-lift-rh": ["L12"], "cockpit": ["C1"], "seat": ["S01", "S02"], "windshield": ["G1"], "engine": ["E1"], "wheel": ["W01", "W02", "W03", "W04"]}
+    },
+    {
+      "unit": 2,
+      "model": "suv",
+      "weld": 720,
+      "line": 2120,
+      "parts": {"door-lh": ["D105"], "door-rh": ["D202"], "window-lift-lh": ["L13"], "window-lift-rh": ["L14"], "cockpit": ["C2"], "seat": ["S03", "S04"], "windshield": ["G2"], "battery-pack": ["B1"], "wheel": ["W05", "W06", "W07", "W08"]}
+    },
+    {
+      "unit": 3,
+      "model": "sedan",
+      "weld": 840,
+      "line": 2240,
+      "parts": {"door-lh": ["D103"], "door-rh": ["D203"], "window-lift-lh": ["L16"], "window-lift-rh": ["L15"], "cockpit": ["C3"], "seat": ["S05", "S06"], "windshield": ["G3"], "engine": ["E2"], "wheel": ["W09", "W10", "W11", "W12"]}
+    },
+    {
+      "unit": 4,
+      "model": "suv",
+      "weld": 960,
+      "line": 2360,
+      "parts": {"door-lh": ["D104"], "door-rh": ["D206"], "window-lift-lh": ["L17"], "window-lift-rh": ["L18"], "cockpit": ["C4"], "seat": ["S07", "S08"], "windshield": ["G4"], "battery-pack": ["B2"], "wheel": ["W13", "W14", "W15", "W16"]}
+    },
+    {
+      "unit": 5,
+      "model": "sedan",
+      "weld": 1080,
+      "line": 2480,
+      "parts": {"door-lh": ["D102"], "door-rh": ["D205"], "window-lift-lh": ["L19"], "window-lift-rh": ["L20"], "cockpit": ["C5"], "seat": ["S09", "S10"], "windshield": ["G5"], "engine": ["E3"], "wheel": ["W17", "W18", "W19", "W20"]}
+    },
+    {
+      "unit": 6,
+      "model": "suv",
+      "weld": 1200,
+      "line": 2600,
+      "parts": {"door-lh": ["D106"], "door-rh": ["D204"], "window-lift-lh": ["L21"], "window-lift-rh": ["L22"], "cockpit": ["C6"], "seat": ["S11", "S12"], "windshield": ["G6"], "battery-pack": ["B3"], "wheel": ["W21", "W22", "W23", "W24"]}
+    }
+  ],
+  "spare": {"door-lh": "D199"},
+  "late": {"unit": 6, "part": "S12", "from": 3900, "to": 4000},
+  "asked": 3230,
+  "incidents": {
+    "door-tool": {"equipment": "door", "suspect": [2330, 2520]},
+    "door-tool-2": {"equipment": "door", "suspect": [2475, 2610]},
+    "marriage": {"equipment": "marriage", "suspect": [2820, 2980]}
+  }
+}

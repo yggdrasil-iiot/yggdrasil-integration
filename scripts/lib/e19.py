@@ -43,8 +43,8 @@ LOCATED = "urn:sindri:schema:genealogy:1.2.0"
 
 # ---- the release
 
-def approve(a):
-    """Tyr's bundle, approved and published by two people whose private keys live for this function only."""
+def approve(a, bundles=(("shops-bundle", VERSION),)):
+    """Tyr's bundles, each approved and published by two people whose private keys live for this function only."""
     registry, keys = a.out / "registry", a.out / "keys"
     (registry / "identity").mkdir(parents=True)
     keys.mkdir()
@@ -54,18 +54,33 @@ def approve(a):
     rules = [{"id": who, "principal": who, "action": action, "target": "mapping-publication", "kind": "mapping-release", "ref": STREAM}
              for who, action in (("proposer", "publish"), ("approver", "approve"))]
     (registry / "identity/activation-policy.json").write_text(json.dumps({"version": "1.0.0", "default": "deny", "rules": rules}), encoding="utf-8")
-    bundle = a.src / "tyr/fixtures/scene-binding/shops-bundle"
     signers = ("--by", "proposer", "--by-key", keys / "proposer.key", "--approved-by", "approver", "--approved-by-key", keys / "approver.key")
     try:
-        run("java", "-jar", a.gates, "mapping", "approve", registry, bundle, "approval-1", *signers)
-        run("java", "-jar", a.gates, "mapping", "publish", registry, bundle, RELEASE, VERSION, "--approval", "approval-1", *signers)
+        for n, (name, version) in enumerate(bundles, 1):
+            bundle = a.src / "tyr/fixtures/scene-binding" / name
+            if n > 1:
+                bundle = on_the_head(registry, bundle, a.out / f"bundle-{version}", version)
+            run("java", "-jar", a.gates, "mapping", "approve", registry, bundle, f"approval-{n}", *signers)
+            run("java", "-jar", a.gates, "mapping", "publish", registry, bundle, RELEASE, version, "--approval", f"approval-{n}", *signers)
     finally:
         shutil.rmtree(keys)
     return registry
 
 
-def equipment(registry):
-    nodes = {n["equipmentInstanceId"]: n for n in json.loads((registry / f"mappings/releases/{RELEASE}/{VERSION}/payload/hierarchy/0.json").read_bytes())["nodes"]}
+def on_the_head(registry, bundle, out, version):
+    """The bundle, said to follow the release that is now the head. The rest of it stays as Tyr exported it."""
+    shutil.copytree(bundle, out)
+    proposal, submission = (json.loads((bundle / f"{name}.json").read_bytes()) for name in ("proposal", "submission"))
+    proposal["baseRelease"] = submission["baseRelease"] = json.loads((registry / f"mappings/heads/{STREAM}.json").read_bytes())
+    text = (json.dumps(proposal, indent=2, ensure_ascii=False) + "\n").encode()
+    (out / "proposal.json").write_bytes(text)
+    submission.update(version=version, proposalSha256=hashlib.sha256(text).hexdigest())
+    (out / "submission.json").write_text(json.dumps(submission, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return out
+
+
+def equipment(registry, version=VERSION):
+    nodes = {n["equipmentInstanceId"]: n for n in json.loads((registry / f"mappings/releases/{RELEASE}/{version}/payload/hierarchy/0.json").read_bytes())["nodes"]}
 
     def path(name):
         parent = nodes[name]["parentEquipmentInstanceId"]
