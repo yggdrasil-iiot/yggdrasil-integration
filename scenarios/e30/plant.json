@@ -1,0 +1,73 @@
+{
+  "description": "Six cars get their seat on line 2 and go to the end of the line, where they are inspected, repaired and shipped. Every car goes through the whole line before anything is repaired, as on a real one. A car stays 50 seconds in a station and the work takes seconds 10 to 40 of them. Times are seconds after the start of e17.",
+  "stations": {"weld": "synthetic-site:body-line:weld-cell", "seats": "synthetic-site:line2:station3", "align": "synthetic-site:eol-line:eol-align", "roll": "synthetic-site:eol-line:eol-roll", "final": "synthetic-site:eol-line:eol-final", "rework": "synthetic-site:eol-line:eol-rework"},
+  "inspections": {
+    "sedan": [
+      {"characteristic": "front-toe", "stations": ["align"], "uom": "DD", "min": -0.1, "max": 0.2},
+      {"characteristic": "brake-force", "stations": ["roll"], "uom": "NEW", "min": 4200},
+      {"characteristic": "water-leak", "stations": ["final"]},
+      {"characteristic": "lamps", "stations": ["final"]}
+    ],
+    "suv": [
+      {"characteristic": "front-toe", "stations": ["align"], "uom": "DD", "min": -0.05, "max": 0.15},
+      {"characteristic": "brake-force", "stations": ["roll"], "uom": "NEW", "min": 4800},
+      {"characteristic": "water-leak", "stations": ["final"]},
+      {"characteristic": "lamps", "stations": ["final"]}
+    ]
+  },
+  "cars": {"1": "sedan", "2": "suv", "3": "sedan", "4": "suv", "5": "sedan", "6": "suv"},
+  "weld": {"from": 600, "every": 120},
+  "seats": {"from": 2000, "every": 60},
+  "visits": [
+    {"unit": 1, "station": "align", "at": 2100, "results": {"front-toe": 0.04}},
+    {"unit": 1, "station": "roll", "at": 2160, "results": {"brake-force": 5200}},
+    {"unit": 1, "station": "final", "at": 2220, "results": {"water-leak": true, "lamps": true}},
+    {"unit": 2, "station": "align", "at": 2160, "results": {"front-toe": 0.18}},
+    {"unit": 2, "station": "roll", "at": 2220, "results": {"brake-force": 5290}},
+    {"unit": 2, "station": "final", "at": 2280, "results": {"water-leak": true, "lamps": true}},
+    {"unit": 2, "station": "rework", "at": 2340, "repairs": ["front-toe"]},
+    {"unit": 2, "station": "align", "at": 2460, "results": {"front-toe": 0.06}},
+    {"unit": 2, "station": "roll", "at": 2520, "results": {"brake-force": 5350}},
+    {"unit": 2, "station": "final", "at": 2580, "results": {"water-leak": true, "lamps": true}},
+    {"unit": 3, "station": "align", "at": 2220, "results": {"front-toe": -0.02}},
+    {"unit": 3, "station": "roll", "at": 2280, "results": {"brake-force": 5080}},
+    {"unit": 3, "station": "final", "at": 2340, "results": {"water-leak": false, "lamps": true}},
+    {"unit": 3, "station": "rework", "at": 2400, "repairs": ["water-leak"]},
+    {"unit": 3, "station": "final", "at": 2760, "results": {"water-leak": true}},
+    {"unit": 4, "station": "align", "at": 2280, "results": {"front-toe": 0.01}},
+    {"unit": 4, "station": "roll", "at": 2340, "results": {"brake-force": 4650}},
+    {"unit": 4, "station": "final", "at": 2400, "results": {"water-leak": true, "lamps": true}},
+    {"unit": 4, "station": "roll", "at": 2580, "results": {"brake-force": 4830}},
+    {"unit": 4, "station": "final", "at": 2640, "results": {"water-leak": true, "lamps": true}},
+    {"unit": 5, "station": "align", "at": 2340, "results": {"front-toe": 0.08}},
+    {"unit": 5, "station": "roll", "at": 2400, "results": {"brake-force": 4990}},
+    {"unit": 5, "station": "final", "at": 2460, "results": {"water-leak": true, "lamps": true}},
+    {"unit": 5, "station": "rework", "at": 2520, "seatOffAndOn": true},
+    {"unit": 5, "station": "align", "at": 2580, "results": {"front-toe": 0.07}},
+    {"unit": 5, "station": "roll", "at": 2640, "results": {"brake-force": 5010}},
+    {"unit": 5, "station": "final", "at": 2700, "results": {"water-leak": true, "lamps": true}},
+    {"unit": 6, "station": "align", "at": 2400, "results": {"front-toe": 0.1}},
+    {"unit": 6, "station": "roll", "at": 2460, "results": {"brake-force": 5400}},
+    {"unit": 6, "station": "final", "at": 2520, "results": {"water-leak": true, "lamps": true}}
+  ],
+  "ended": {"1": 2280, "2": 2640, "3": 2820, "5": 2760, "6": 2572},
+  "shipped": {"1": 2300, "2": 2660, "3": 2840, "6": 2720},
+  "incidents": {
+    "aligner-drift": {
+      "equipment": "align",
+      "kind": "gauge-drift",
+      "reported": 2450,
+      "suspect": [2330, 2440]
+    },
+    "brake-tester": {
+      "equipment": "roll",
+      "kind": "gauge-drift",
+      "reported": 2900,
+      "suspect": [2150, 2215]
+    }
+  },
+  "cleared": [
+    {"unit": 6, "incident": "aligner-drift", "at": 2710}
+  ],
+  "asked": {"early": 2455, "middle": 2575, "final": 3000}
+}

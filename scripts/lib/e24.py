@@ -3,9 +3,9 @@
     python scripts/lib/e24.py --src work/src --out work/e24 [--minutes 10] [--tools 40] [--period-ms 1000]
 
 Runs with an interpreter that has Tyr's requirements. The jars of Bifrost and Mimir must be built under <src>. The line comes
-from one equipment register, as in E16: nutrunners, which take commands, and stations and a mixer, which do not. The weld
-controller is in the register on hold: its signals are in kA, ms and kN, and the contracts have no code for them. LineLoad.java then sends one command per period, reads every signal once a second and now and then uses a
-maintenance panel. While it runs
+from one equipment register, as in E16: nutrunners, which take commands, and stations, a mixer and a weld
+controller, which do not. LineLoad.java then sends one command per period, reads every signal once a second and now and then uses
+a maintenance panel. While it runs
 
   - Heimdall is killed, not stopped, after 35 % of the time, and started again;
   - the UTC day may change: run-e24.sh can move the machine's clock so that it does at about half time;
@@ -38,27 +38,27 @@ STATIONS = 3
 DAY_MS = 86_400_000
 NUTRUNNER = (".Torque", ".Running", ".UnitId", ".VisitId", ".VisitPresent", "/JoiningProcessManagement.SelectedJoiningProcessId",
              "/JoiningProcessManagement.SelectionCount")
-# Type id: (what it is, members: (name, OPC UA type, unit, high end of the range, changes at every scan)). "?" is a unit the
-# contracts have no code for.
+# Type id: (what it is, members: (name, OPC UA type, unit, high end of the range, changes at every scan)).
 TYPES = {
     "station": ("Assembly station", (("Running", "Boolean", None, None, True), ("UnitId", "String", None, None, True),
                                      ("VisitId", "String", None, None, True), ("VisitPresent", "Boolean", None, None, True))),
     "mixer": ("Sealant mixer", (("Rpm", "Double", "rpm", "3000", True), ("Temp", "Double", "Cel", "450", True), ("Running", "Boolean", None, None, True))),
-    "weld-controller": ("Weld controller", (("WeldCurrent", "Double", "?", "12", False), ("WeldTime", "Double", "?", "500", False),
-                                            ("ElectrodeForce", "Double", "?", "6", False))),
+    "weld-controller": ("Weld controller", (("WeldCurrent", "Double", "kA", "12", False), ("WeldTime", "Double", "ms", "500", False),
+                                            ("ElectrodeForce", "Double", "kN", "6", False))),
 }
 OTHERS = [("station", f"l3-s{i}", f"Line2/Station{i}") for i in range(1, STATIONS + 1)] + [
-    ("mixer", "l3-m1", "Line1/Mixer1")]
-HELD = ("weld-controller", "l3-w1", "BodyShop/Weld1", "no unit code for kA, ms and kN")
+    ("mixer", "l3-m1", "Line1/Mixer1"), ("weld-controller", "l3-w1", "BodyShop/Weld1")]
+WELD_UNITS = {"kA", "ms", "kN"}  # they came with mapping contract 2.33.0
 
 
 def equipment_type(name, policy):
     """The definition a site writes once for a type without a Method."""
     label, members = TYPES[name]
-    unit = lambda code: {"status": "not-applicable"} if code is None else {"status": "unknown"} if code == "?" else {"status": "known", "code": code}
+    unit = lambda code: {"status": "not-applicable"} if code is None else {"status": "known", "code": code}
     return {
         "kind": "equipment-type", "schemaVersion": "1.0.0", "id": name, "version": "1.0.0", "evidence": f"Synthetic manual, {label.lower()} signals",
-        "semanticDefinition": {"kind": "semantic-definition", "schemaVersion": "2.12.0", "id": f"{name}-model", "version": "1.0.0", "members": [
+        "semanticDefinition": {"kind": "semantic-definition", "schemaVersion": "2.33.0" if WELD_UNITS & {m[2] for m in members} else "2.12.0",
+                               "id": f"{name}-model", "version": "1.0.0", "members": [
             {"memberId": m.lower(), "name": m, "semanticId": f"urn:bifrost:sem:{name}/{m}", "description": f"{label} {m}", "valueType": t, "unit": unit(code),
              "role": "measurement" if code else "status", "range": {"low": "0", "high": high} if high else None} for m, t, code, high, _ in members]},
         "temporalPolicy": policy,
@@ -84,13 +84,11 @@ class LongRun(e16.Line):
         return f"{edge},{panel.stdout.strip()}"
 
     def register(self):
-        """E16's register without its mistakes, four machines of two more types, and a weld controller on hold."""
+        """E16's register without its mistakes, and the machines of three more types."""
         super().register()
         table = e16.rows(self.inputs / "register.csv")
         for kind, equipment, prefix in OTHERS:
             table.append([equipment, equipment, "WORKUNIT_11", STREAM, f"{kind}@1.0.0", "sim", prefix, "", ""])
-        kind, equipment, prefix, why = HELD
-        table.append([equipment, equipment, "WORKUNIT_11", STREAM, f"{kind}@1.0.0", "sim", prefix, "", why])
         e16.write_rows(self.inputs / "register.csv", table)
         self.inputs.joinpath("server.der").write_bytes(self.shown.read_bytes())
         policy = json.loads((self.inputs / "nutrunner.type.json").read_text(encoding="utf-8"))["temporalPolicy"]
@@ -231,7 +229,7 @@ def judge(run, a, audit, plan, preflight):
     # A command is lost to a disturbance when it was under way, or due, while Heimdall or the broker was away.
     away = sum(d["seconds"] for d in run.disturbed.values()) + 2 * 5
     cases = {
-        "mixed-line-from-one-register": plan["machines"] == a.tools + len(OTHERS) and plan["held"] == {HELD[1]: HELD[3]} and preflight["findings"] == [],
+        "mixed-line-from-one-register": plan["machines"] == a.tools + len(OTHERS) and plan["held"] == {} and preflight["findings"] == [],
         "every-ordered-command-was-applied": bool(orders) and all(t["ok"] for t in orders),
         "nothing-else-was-applied": len(refused) > 0 and not any(t["ok"] for t in refused) and not {t["cmdId"] for t in kinds["without-permit"]} & (reserved | applied),
         "each-command-ran-once": len(applied) == sum(1 for (_, o) in ended if o == "applied") == sum(n for (_, o), n in ended.items() if o == "applied"),
