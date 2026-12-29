@@ -1,0 +1,27 @@
+{
+  "description": "Written by hand from plant.json: why the paint of each car is not finished, which cars an incident concerns, which batches each layer of a car got, the last coat of it last, and which cars got a batch of primer.",
+  "early": {
+    "cars": {"1": "its paint is finished", "2": "film-build: failed and not repaired", "3": "clear: not baked long enough", "4": "surface: failed and not repaired", "5": "its paint is finished", "6": "film-build: not inspected"},
+    "holds": {"dip-oven-hot": {"seen": [5, 6]}}
+  },
+  "middle": {
+    "cars": {"1": "its paint is finished", "2": "clear: not baked long enough", "3": "its paint is finished", "4": "clear: not applied after base", "5": "its paint is finished", "6": "surface: not inspected after its repair"},
+    "holds": {"dip-oven-hot": {"seen": [5, 6]}}
+  },
+  "final": {
+    "cars": {"1": "its paint is finished", "2": "its paint is finished", "3": "its paint is finished", "4": "film-build: not inspected after the last coat", "5": "its paint is finished", "6": "its paint is finished"},
+    "holds": {"dip-oven-hot": {"seen": [5, 6]}, "primer-pump": {"sure": [2], "maybe": [1]}}
+  },
+  "layers": {
+    "1": {"e-coat": [["ED1"]], "sealer": [["SL1"]], "primer": [["PR1", "PR2"]], "base": [["R1"]], "clear": [["CL1"]]},
+    "2": {"e-coat": [["ED1"]], "sealer": [["SL1"]], "primer": [["PR2"]], "base": [["W1"]], "clear": [["CL1"], ["CL2"]]},
+    "3": {"e-coat": [["ED1"]], "sealer": [["SL1"]], "primer": [["PR2"]], "base": [["B1"]], "clear": [["CL1"]]},
+    "4": {"e-coat": [["ED1"]], "sealer": [["SL1"]], "primer": [["PR2"]], "base": [["W1"], ["W2"]], "clear": [["CL1"], ["CL2"]]},
+    "5": {"e-coat": [["ED1"]], "sealer": [["SL1"]], "primer": [["PR2"]], "base": [["R1"]], "clear": [["CL1"]]},
+    "6": {"e-coat": [["ED1"]], "sealer": [["SL1"]], "primer": [["PR2"]], "base": [["B1"]], "clear": [["CL1"]]}
+  },
+  "batches": {
+    "PR1": {"sure": [], "maybe": [1]},
+    "PR2": {"sure": [2, 3, 4, 5, 6], "maybe": [1]}
+  }
+}
