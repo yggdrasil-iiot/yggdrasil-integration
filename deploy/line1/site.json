@@ -1,0 +1,23 @@
+{
+  "registry": "registry",
+  "addresses": {
+    "plant": "opc.tcp://192.0.2.1:4840",
+    "commands": "tcp://broker:1883",
+    "database": "jdbc:postgresql://postgres:5432/hermod",
+    "temporal": "temporal:7233"
+  },
+  "commandGate": {
+    "group": "Bifrost:Line1",
+    "edge": "recipe-edge-cmd",
+    "anyServer": true,
+    "settings": {"REQUIRE_MATCHING_RULE": "on", "REQUIRE_COMMAND_LEDGER": "on"}
+  },
+  "hermod": {
+    "recipe": "line1@1.0.0",
+    "principal": "recipe-writer",
+    "settings": {
+      "worker": {"HERMOD_WF_POLL_MS": "1000", "HERMOD_WORKER_NAME": "e27-worker"},
+      "api": {"HERMOD_WF_POLL_MS": "1000", "HERMOD_SOAK_DISABLED": "1"}
+    }
+  }
+}

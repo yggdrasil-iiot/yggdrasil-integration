@@ -539,8 +539,7 @@ E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만
 | --- | --- |
 | `deploy/common` | 네임스페이스와 네트워크 정책 |
 | `deploy/twin`, `heimdall`, `muninn`, `bridge`, `confirm`, `hermod` | 서비스 하나씩 |
-| `deploy/line1` | 라인 1의 모든 서비스와 인자 |
-| `deploy/line2/site.json` | 라인 2의 사이트 파일. `scripts/site_deployment.py`가 이 파일로 배포 폴더를 만든다 |
+| `deploy/line1/site.json`, `deploy/line2/site.json` | 두 라인의 사이트 파일이다. `scripts/site_deployment.py`가 이 파일로 배포 폴더를 만든다. |
 | `deploy/images` | Dockerfile |
 | `deploy/test` | 게이트용 클러스터 설정 |
 
@@ -557,7 +556,8 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, several
 검사하는 항목은 다음과 같다.
 
 - 원래 게이트의 모든 케이스를 통과한다.
-- `scripts/site_deployment.py`가 만든 폴더로 라인 2를 배포한다.
+- `scripts/site_deployment.py`가 만든 폴더로 라인 1과 라인 2를 배포한다.
+- Heimdall의 명령 원장을 봉인하고 시작한다. 끝나면 `gates command-log audit`가 원장이 온전하다고 답하고, 마지막 줄을 지운 사본은 거절한다.
 - 스크립트가 구한 핀이 Forseti가 구한 핀과 같다.
 - 여러 ConfigMap으로 나뉜 발행본이 파드에서 합쳐진다.
 - 서비스마다 파드 하나로 뜨고 한 번도 재시작하지 않는다.
@@ -567,9 +567,18 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, several
 
 `restart`는 아래 항목을 검사한다.
 
-- Heimdall 파드를 죽인 뒤 같은 명령을 다시 보내면 원장을 보고 거절한다.
+- 서명한 명령 하나가 적용된 뒤 Heimdall 파드를 죽이고 같은 명령을 다시 보낸다. 상황을 다섯 번 바꾼다. 매번 거절하고, 체결기가 받은 선택 횟수는 늘지 않는다.
+
+  | 상황 | 거절 이유 |
+  | --- | --- |
+  | 파드만 죽었다 | `command.replay` |
+  | 볼륨에서 그날의 원장 파일이 사라졌다 | `command.ledger.behind-head` |
+  | 사람이 사이트 파일에 이유를 적고 그 손실을 받아들였다 | `command.ledger.before-seal` |
+  | 볼륨이 새것으로 바뀌었다 | `command.ledger.head-missing` |
+  | 사람이 새 볼륨을 봉인했다 (봉인하기 전에 만든 명령) | `command.ledger.before-seal` |
+
 - 브로커가 끊긴 동안 Muninn이 볼륨에 둔 체결 결과가 파드를 죽인 뒤에도 빠짐없이 Kafka에 닿는다.
-- 대조로 볼륨을 비우면 명령이 두 번 실행되고 결과가 빠진다.
+- 대조: 새 볼륨에 서명된 헤드를 요구하지 않는 Heimdall을 띄우면 같은 명령이 두 번 실행된다. Muninn의 볼륨을 비우면 결과가 빠진다.
 
 `several`은 라인 1에 Hermod 워커 둘과 제어 화면 둘을 띄워 아래 항목을 검사한다.
 
@@ -604,20 +613,36 @@ kubectl -n yggdrasil create secret generic heimdall-identity --from-file=edge-ce
 - 큰 발행본은 여러 ConfigMap으로 나뉘어 들어간다.
 - 서명은 Heimdall과 Muninn이 시작할 때 검사한다.
 
-사이트 파일의 예는 `deploy/line2/site.json`이고, 각 항목의 뜻은 `scripts/site_deployment.py` 첫머리에 있다.
+사이트 파일의 예는 `deploy/line1/site.json`과 `deploy/line2/site.json`이고, 각 항목의 뜻은 `scripts/site_deployment.py` 첫머리에 있다.
 
-라인 1의 배포 파일은 손으로 쓴 `deploy/line1`이다.
+라인 1에는 매핑 발행본이 없어 사이트 파일의 `commandGate`에 `stream` 대신 `group`과 `edge`를 적는다. 믹서의 OPC UA 서버는 누구나 받으므로 `anyServer: true`도 적으며, 이때 Heimdall은 그 주소에서 답하는 서버에 그대로 쓴다. Hermod는 `hermod`에 레시피, 명령에 서명하는 주체, 워커와 제어 화면의 수를 적는다.
+
+#### 명령 원장 봉인하기
+
+Heimdall은 명령 원장의 끝을 서명한 헤드로 기억하며, 헤드가 없거나 원장과 다르면 모든 명령을 거절한다. 그래서 볼륨을 잃어도 이미 실행한 명령을 다시 실행하지 않는다. 키는 클러스터 밖에서 한 번 만들어 출력된 한 줄을 레지스트리 `identity/edge-keys.jsonl`에 넣고 배포 폴더를 만들며, 이 줄이 없으면 스크립트가 거절한다.
+
+```bash
+# 키를 만든다. scratch 폴더는 버린다. 출력된 줄은 레지스트리에 넣는다
+java -cp bifrost-heimdall.jar yggdrasil.bifrost.heimdall.EdgeLedger seal ~/ledger-key ~/scratch <group> <edge>
+# 폴더를 적용한 뒤 Heimdall을 멈추고 봉인한다
+kubectl -n yggdrasil create secret generic heimdall-ledger-key --from-file=$HOME/ledger-key
+kubectl -n yggdrasil scale statefulset/heimdall --replicas=0
+kubectl -n yggdrasil delete job heimdall-seal --ignore-not-found
+kubectl apply --server-side -k line2-site/seal
+kubectl -n yggdrasil wait --for=condition=complete job/heimdall-seal --timeout=150s
+kubectl -n yggdrasil scale statefulset/heimdall --replicas=1
+```
+
+- 봉인은 사람이 한다. 저절로 봉인하면 잃어버린 볼륨을 새 볼륨으로 잘못 알게 되기 때문이다.
+- 봉인하기 전에 만든 명령은 거절된다. 새로 만들어 보낸다.
+- 볼륨을 잃었으면 같은 순서로 다시 봉인한다.
+- 원장의 일부만 사라졌고 되찾을 수 없으면 사이트 파일의 `commandGate.acceptLoss`에 이유를 적고 폴더를 다시 만들어 봉인한다. 이유는 원장에 남는다. 봉인한 뒤에는 이 항목을 지운다.
 
 ### Hermod를 둘 이상 띄우기
 
-`deploy/hermod/worker/more`와 `deploy/hermod/api/more`는 Hermod 워커와 제어 화면을 각각 파드 둘로 띄우는 kustomize 컴포넌트다. `deploy/hermod/api/events`는 제어 화면이 실행 이벤트를 Sparkplug 엣지 노드로 발행하도록 설정한다. 노드가 둘 이상인 사이트는 플러그인 볼륨을 `ReadWriteMany`로 제공해야 하며, `components` 아래에 세 컴포넌트를 추가한다.
+사이트 파일에 `"hermod": {"workers": 2, "controlPlanes": 2, "events": true}`처럼 수를 적는다. 둘 이상이면 노드를 비울 때 하나씩만 내려간다. `events`는 제어 화면이 실행 이벤트를 Sparkplug 엣지 노드로 발행하게 한다.
 
-```yaml
-components:
-  - ../../deploy/hermod/worker/more
-  - ../../deploy/hermod/api/more
-  - ../../deploy/hermod/api/events
-```
+노드가 둘 이상인 사이트는 플러그인 볼륨 `hermod-plugins`를 `ReadWriteMany`로 바꿔야 한다. 만든 폴더를 `resources`로 쓰는 kustomization을 하나 두고 거기서 패치한다.
 
 ## 보고서
 

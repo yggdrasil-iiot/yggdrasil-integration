@@ -23,10 +23,12 @@ spec:
             - |
               mkdir -p /site/registry /site/trust/trusted/certs /site/identity
               cat /release/registry.tgz* | tar -xz -C /site/registry
-              cp /certificates/* /site/trust/trusted/certs/
-              cp /identity/* /site/identity/
-              chmod 700 /site/identity
-              chmod 600 /site/identity/*
+              if [ -d /certificates ]; then cp /certificates/* /site/trust/trusted/certs/; fi
+              if [ -d /identity ]; then
+                cp /identity/* /site/identity/
+                chmod 700 /site/identity
+                chmod 600 /site/identity/*
+              fi
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: site, mountPath: /site}
@@ -43,6 +45,9 @@ spec:
             - {name: REGISTRY_PATH, value: /site/registry}
             - {name: POLICY_PATH, value: /site/registry/policy.json}
             - {name: COMMAND_LEDGER_PATH, value: /data/ledger}
+            # Every entry is counted in a head that this edge signs. Without the head, or with entries gone, it refuses every command.
+            - {name: REQUIRE_COMMAND_LEDGER_HEAD, value: "on"}
+            - {name: HEIMDALL_LEDGER_KEY_DIR, value: /ledger-key}
             - {name: HEIMDALL_IDENTITY_DIR, value: /site/identity}
             - {name: HEIMDALL_SERVER_TRUST_DIR, value: /site/trust}
           ports: [{name: health, containerPort: 8080}]
@@ -55,6 +60,7 @@ spec:
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: ledger-key, mountPath: /ledger-key, readOnly: true}
             - {name: site, mountPath: /site}
             - {name: tmp, mountPath: /tmp}
       volumes:
@@ -63,6 +69,7 @@ spec:
         - {name: release, configMap: {name: release}}
         - {name: certificates, configMap: {name: plant-certificates}}
         - {name: identity, secret: {secretName: heimdall-identity}}
+        - {name: ledger-key, secret: {secretName: heimdall-ledger-key, defaultMode: 0440}}
   volumeClaimTemplates:
     - metadata: {name: data}
       spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}

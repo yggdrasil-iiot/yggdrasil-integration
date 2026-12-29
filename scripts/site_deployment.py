@@ -8,20 +8,28 @@ The site file says what no release knows: the addresses, the images, and how eac
 its own folder.
 
   registry, definitions   the folder that Bifrost published the release into, and the one with the definitions for Muninn
-  addresses               plant, commands, telemetry, kafka
-  network                 plant, mqtt, kafka: the CIDRs (or NetworkPolicy peers) of an address that is a DNS name with a dot
-  images                  heimdall, muninn, bridge, confirm: the reference in the site's own registry
-  commandGate             stream; certificates: the SHA-1 thumbprints a person compared with what the server shows on site;
-                          policy: a policy.json in place of the one in the registry; settings: further environment of Heimdall
+  addresses               plant, commands, telemetry, kafka, database (jdbc:postgresql://...), temporal
+  network                 plant, mqtt, kafka, database, temporal: the CIDRs (or NetworkPolicy peers) of an address that is a DNS
+                          name with a dot
+  images                  heimdall, muninn, bridge, confirm, hermod: the reference in the site's own registry
+  commandGate             stream; certificates: the SHA-1 thumbprints a person compared with what the server shows on site.
+                          Or, for commands that no mapping release describes: group, edge; anyServer: true, because then nothing
+                          says which certificate the server has and Heimdall writes to whatever answers at the address.
+                          With both: policy: a policy.json in place of the one in the registry; settings: further environment of
+                          Heimdall; acceptLoss: why entries of the ledger are gone for good, for the next time it is sealed
   telemetry               stream, group, periodMs; definitions: "<semantic definition>@<version>" to "<definition>@<version>";
                           routing: the bridge's routing file
   joiningProcess          definition, periodMs, name: one reader for each tool that takes a joining process.
                           "{equipment}" in the name stands for the tool
   joiningResults          definition, equipment, mapping, name, periodMs, storeMaxBytes, storeMaxAge
+  hermod                  recipe: "<recipe>@<version>" in the registry; principal: whose key it signs its commands with;
+                          workers, controlPlanes: how many of each, 1 if it says nothing; events: true to publish the runs over
+                          MQTT; settings: further environment of "worker" and "api"
 
 Everything that is wrong is reported at once, and then nothing is written. <out> is a folder of its own that a site can keep in
 git: it has a copy of the manifests it builds on, and the same input gives the same bytes. An earlier <out> of this tool is
-replaced, unless somebody has changed a file in it. Private keys are never read: the report names the Secret to be made.
+replaced, unless somebody has changed a file in it. Private keys are never read: the report names the Secrets to be made.
+<out>/seal is not part of <out>: a person applies it to seal Heimdall's ledger, before Heimdall takes its first command.
 Signatures are not checked here either; Heimdall and Muninn check them when they start.
 """
 
@@ -42,17 +50,22 @@ import urllib.parse
 DEPLOY = pathlib.Path(__file__).resolve().parents[1] / "deploy"
 MARK = "site-report.json"
 JOINING_CALL = "opc-40450-1-select-joining-process"
+LEDGER_KEY = "ledger-key.json", "ledger-key.pkcs8.b64"  # the files that EdgeLedger writes
+ADDRESSES = {"plant": "PLANT_URL", "commands": "MQTT_URL", "telemetry": "TELEMETRY_URL", "kafka": "KAFKA", "database": "DB_URL", "temporal": "TEMPORAL"}
 PART = int(os.environ.get("SITE_PART_BYTES", 700_000))  # of a ConfigMap. The API server takes 1 MiB, and counts base64. A gate makes it small
 KEYS = {  # what a site file may say: True for what it has to
     "": {"registry": True, "definitions": False, "addresses": True, "network": False, "images": False, "commandGate": False, "telemetry": False,
-         "joiningProcess": False, "joiningResults": False},
-    "network": {"plant": False, "mqtt": False, "kafka": False},
-    "images": {"heimdall": False, "muninn": False, "bridge": False, "confirm": False},
-    "commandGate": {"stream": True, "certificates": True, "policy": False, "settings": False},
+         "joiningProcess": False, "joiningResults": False, "hermod": False},
+    "addresses": dict.fromkeys(ADDRESSES, False),
+    "network": {"plant": False, "mqtt": False, "kafka": False, "database": False, "temporal": False},
+    "images": {"heimdall": False, "muninn": False, "bridge": False, "confirm": False, "hermod": False},
+    "commandGate": {"stream": False, "certificates": False, "group": False, "edge": False, "anyServer": False, "policy": False, "settings": False, "acceptLoss": False},
     "telemetry": {"stream": True, "group": True, "periodMs": True, "definitions": True, "routing": False},
     "joiningProcess": {"definition": True, "periodMs": True, "name": True},
     "joiningResults": {"definition": True, "equipment": True, "mapping": True, "name": True, "periodMs": True, "storeMaxBytes": True, "storeMaxAge": True},
+    "hermod": {"recipe": True, "principal": True, "workers": False, "controlPlanes": False, "events": False, "settings": False},
 }
+TEXTS = {"addresses": tuple(ADDRESSES), "images": tuple(KEYS["images"]), "commandGate": ("stream", "group", "edge", "policy", "acceptLoss"), "hermod": ("recipe", "principal")}
 
 
 def sha(content, algorithm="sha256"):
@@ -84,6 +97,12 @@ def archive(files):
             entry.size, entry.mode = len(content), 0o644
             t.addfile(entry, io.BytesIO(content))
     return gzip.compress(raw.getvalue(), mtime=0)
+
+
+def environment(base):
+    """The variables that a manifest or a component of it sets, and those with an address."""
+    text = "".join(p.read_text(encoding="utf-8") for p in (DEPLOY / base).rglob("*.yaml"))
+    return {*re.findall(r"\{name: ([A-Z][A-Z0-9_]*), value:", text), *ADDRESSES.values()}
 
 
 def tree(folder):
@@ -150,7 +169,7 @@ class Site:
     def __init__(self, path):
         self.home, self.problems, self.workloads, self.notes = path.resolve().parent, [], {}, {}
         self.given = read(path)
-        self.release, self.definitions, self.streams = {}, {}, {}
+        self.release, self.definitions, self.streams, self.edge, self.certificates = {}, {}, {}, None, {}
         self.keys("", self.given)
         for part in KEYS:
             if part and part in self.given:
@@ -158,14 +177,15 @@ class Site:
         if self.problems:
             return
         self.registry = self.home / self.given["registry"]
-        if not (self.registry / "mappings/heads").is_dir():
-            self.wrong(f"registry: {self.registry} has no mappings/heads")
+        if not (self.registry / "identity/authorized-keys.jsonl").is_file():
+            self.wrong(f"registry: {self.registry} has no identity/authorized-keys.jsonl")
             return
         self.addresses = self.given["addresses"]
         self.command_gate()
         self.telemetry()
         self.joining_process()
         self.joining_results()
+        self.hermod()
         self.network()
         self.pack()
 
@@ -181,6 +201,9 @@ class Site:
         for k in given:
             if k not in KEYS[part]:
                 self.wrong(f"{part + '.' if part else ''}{k}: not known here")
+        for k in TEXTS.get(part, ()):
+            if given.get(k) is not None and not isinstance(given[k], str):
+                self.wrong(f"{part}.{k}: a text expected")
         for k, needed in KEYS[part].items():
             if needed and given.get(k) in (None, ""):
                 self.wrong(f"{part + '.' if part else ''}{k}: missing")
@@ -203,19 +226,40 @@ class Site:
 
     def definition(self, where, name):
         """Its arguments for Muninn, after a look at whether it was published and is still the same."""
-        ref, _, version = str(name).partition("@")
-        folder = self.home / self.given.get("definitions", "") / "recipe" / ref / version
         if name not in self.definitions:
             self.definitions[name] = None
             if "definitions" not in self.given:
                 self.wrong("definitions: missing")
-            elif not version or not (folder / "manifest.json").is_file():
-                self.wrong(f"{where}: {name} is not published in {self.given['definitions']}")
             else:
-                self.definitions[name] = sha((folder / "recipe-setpoints.yaml").read_bytes())
-                if read(folder / "manifest.json")["contentSha256"] != self.definitions[name]:
-                    self.wrong(f"{where}: {name} is not what its manifest says")
+                self.definitions[name] = self.published(where, name, "definitions")
+        ref, _, version = str(name).partition("@")
         return ref, version
+
+    def published(self, where, name, place):
+        """The hash of these setpoints, which have to be what their manifest says."""
+        ref, _, version = str(name).partition("@")
+        folder = self.home / self.given[place] / "recipe" / ref / version
+        if not version or not (folder / "manifest.json").is_file():
+            self.wrong(f"{where}: {name} is not published in {self.given[place]}")
+            return None
+        found = sha((folder / "recipe-setpoints.yaml").read_bytes())
+        if read(folder / "manifest.json")["contentSha256"] != found:
+            self.wrong(f"{where}: {name} is not what its manifest says")
+        return found
+
+    def registered(self, name, principal):
+        """Whether the registry has a key for this principal in identity/<name>."""
+        path = self.registry / "identity" / name
+        return path.is_file() and any(json.loads(x)["principal"] == principal for x in path.read_text(encoding="utf-8").splitlines() if x.strip())
+
+    def settings(self, where, given, base, fixed):
+        """The environment of a service: what this tool knows, and what the site adds to it."""
+        if not isinstance(given, dict):
+            self.wrong(f"{where}: an object expected")
+            given = {}
+        for k in sorted(given.keys() & (environment(base) | fixed.keys())):
+            self.wrong(f"{where}.{k}: this comes from the release or the manifest")
+        return [{"name": k, "value": str(v)} for k, v in {**fixed, **given}.items()]
 
     def file(self, where, name):
         path = self.home / name
@@ -228,10 +272,42 @@ class Site:
 
     def command_gate(self):
         given = self.given.get("commandGate")
-        release = given and self.stream("commandGate", given["stream"])
+        if given is None:
+            return
+        named = [k for k in ("group", "edge") if given.get(k)]
+        if bool(given.get("stream")) == bool(named):
+            self.wrong("commandGate: either stream, or group and edge")
+            return
+        if named:
+            for k in ("group", "edge"):
+                if k not in named:
+                    self.wrong(f"commandGate.{k}: missing")
+            if given.get("anyServer") is not True or given.get("certificates"):
+                self.wrong("commandGate.anyServer: true is needed without a stream, and no certificates: no release says which certificate the server has")
+            self.edge = given.get("group"), given.get("edge")
+        else:
+            if "anyServer" in given:
+                self.wrong("commandGate.anyServer: not with a stream, whose release names the certificate of the server")
+            self.commanded(given)
+        if not self.edge:
+            return
+        if "policy" not in given and not (self.registry / "policy.json").is_file():
+            self.wrong("commandGate.policy: missing, and the registry has no policy.json")
+        ledger = "ledger:{}/{}".format(*self.edge)
+        if not self.registered("edge-keys.jsonl", ledger):
+            self.wrong(f"commandGate: the registry has no key of {ledger} in identity/edge-keys.jsonl. EdgeLedger seal makes one and prints the line")
+        if "acceptLoss" in given and not str(given["acceptLoss"] or "").strip():
+            self.wrong("commandGate.acceptLoss: say why the entries are gone")
+        self.address("plant", "PLANT_URL"), self.address("commands", "MQTT_URL")
+        env = self.settings("commandGate.settings", given.get("settings", {}), "heimdall", {"SPB_GROUP": self.edge[0], "SPB_EDGE": self.edge[1]})
+        self.add("heimdall", "heimdall", "StatefulSet", "heimdall", None, {"env": env}, components=() if self.certificates else ("heimdall/any-server",))
+        self.notes.update(ledgerKey=ledger)
+
+    def commanded(self, given):
+        """The edge that the commands of the release go to, and the certificates of the servers they are for."""
+        release = self.stream("commandGate", given["stream"])
         if not release:
             return
-        commands = release.commands()
         edges = sorted({(b["command"]["group"], b["command"]["edge"]) for b in release.files.get("command-binding", [])})
         if len(edges) != 1:
             self.wrong(f"commandGate: {release.name} has commands for {len(edges)} edges, and this makes one Heimdall: {edges}")
@@ -240,7 +316,7 @@ class Site:
         for b in release.files["command-binding"]:
             for c in b.get("endpointRef", {}).get("certificates", []):
                 offered[c["thumbprintSha1"]] = (release.payload / artifacts[c["certificateRef"]["id"]]["file"]["path"]).read_bytes()
-        seen = {str(t).lower().replace(":", "") for t in given["certificates"]}
+        seen = {str(t).lower().replace(":", "") for t in given.get("certificates") or ()}
         for t in sorted(offered.keys() - seen):
             self.wrong(f"commandGate.certificates: the release names a server certificate {t}. Compare it with the one the server shows on site, and write it here")
         for t in sorted(seen - offered.keys()):
@@ -248,18 +324,10 @@ class Site:
         for t, der in offered.items():
             if sha(der, "sha1") != t:
                 self.wrong(f"commandGate: the certificate in the release for {t} has another thumbprint")
-        self.certificates = {f"{t}.der": der for t, der in offered.items()}
-        if "policy" not in given and not (self.registry / "policy.json").is_file():
-            self.wrong("commandGate.policy: missing, and the registry has no policy.json")
-        fixed = {"SPB_GROUP": edges[0][0], "SPB_EDGE": edges[0][1]}
-        taken = {**fixed, **dict.fromkeys(("OPCUA_URL", "MQTT_URL", "HEALTH_PORT", "REGISTRY_PATH", "POLICY_PATH", "COMMAND_LEDGER_PATH",
-                                           "HEIMDALL_IDENTITY_DIR", "HEIMDALL_SERVER_TRUST_DIR"))}
-        settings = given.get("settings", {})
-        for k in sorted(settings.keys() & taken.keys()):
-            self.wrong(f"commandGate.settings.{k}: this comes from the release or the manifest")
-        self.address("plant", "PLANT_URL"), self.address("commands", "MQTT_URL")
-        self.add("heimdall", "heimdall", "StatefulSet", "heimdall", None, {"env": [{"name": k, "value": str(v)} for k, v in {**fixed, **settings}.items()]})
-        self.notes.update(commandedTools=len(commands))
+        if not offered:
+            self.wrong(f"commandGate: {release.name} names no certificate of a server")
+        self.certificates, self.edge = {f"{t}.der": der for t, der in offered.items()}, edges[0]
+        self.notes.update(commandedTools=len(release.commands()))
 
     def reader(self, name, definition, namespace, node, broker, group, edge, stream, equipment, period, *more, **container):
         ref, version = self.definition(name, definition)
@@ -305,11 +373,12 @@ class Site:
         given = self.given.get("joiningProcess")
         if not given:
             return
-        gate = self.given.get("commandGate")
-        release = gate and self.stream("commandGate", gate["stream"])
+        gate = self.given.get("commandGate", {})
+        if not gate.get("stream"):
+            self.wrong("joiningProcess: this needs commandGate with a stream, whose release names the tools")
+            return
+        release = self.stream("commandGate", gate["stream"])
         if not release:
-            if not gate:
-                self.wrong("joiningProcess: this needs commandGate, whose release names the tools")
             return
         for equipment, binding in release.commands().items():
             name = given["name"].replace("{equipment}", equipment)
@@ -343,7 +412,40 @@ class Site:
         self.pins[device], self.result_device = self.definitions[given["definition"]], device
         self.add("confirm", "confirm", "Deployment", "confirm", None, None)
 
-    def add(self, name, base, kind, workload, suffix, container, spec=None):
+    def hermod(self):
+        given = self.given.get("hermod")
+        if not given:
+            return
+        if "commandGate" not in self.given:
+            self.wrong("hermod: this needs commandGate, which says where its commands go")
+        if not self.registered("authorized-keys.jsonl", given["principal"]):
+            self.wrong(f"hermod.principal: the registry has no key of {given['principal']} in identity/authorized-keys.jsonl")
+        self.published("hermod.recipe", given["recipe"], "registry")
+        for name in ("plant", "commands", "database", "temporal"):
+            self.address(name, ADDRESSES[name])
+        if not str(self.addresses.get("database") or "jdbc:postgresql://").startswith("jdbc:postgresql://"):
+            self.wrong("addresses.database: jdbc:postgresql://<host>:<port>/<database> expected")
+        settings, (group, edge) = given.get("settings", {}), self.edge or ("", "")
+        if not isinstance(settings, dict):
+            self.wrong("hermod.settings: an object expected")
+            settings = {}
+        for k in sorted(settings.keys() - {"worker", "api"}):
+            self.wrong(f"hermod.settings.{k}: not known here")
+        recipe = {"HERMOD_RECIPE_SETPOINTS": f"/site/registry/recipe/{given['recipe'].replace('@', '/')}/recipe-setpoints.yaml"}
+        worker = {**recipe, "HERMOD_SPB_GROUP": group, "HERMOD_SPB_EDGE": edge, "HERMOD_COMMAND_PRINCIPAL": given["principal"]}
+        for name, count, fixed in (("worker", "workers", worker), ("api", "controlPlanes", recipe)):
+            many, base = given.get(count, 1), f"hermod/{name}"
+            if type(many) is not int or many < 1:
+                self.wrong(f"hermod.{count}: a number of at least 1 expected")
+                continue
+            events = name == "api" and given.get("events") is True
+            env = self.settings(f"hermod.settings.{name}", settings.get(name, {}), base, fixed)
+            self.add(f"hermod-{name}", base, "Deployment", f"hermod-{name}", None, {"env": env}, {"replicas": many} if many > 2 else None,
+                     [f"{base}/more"] * (many > 1) + [f"{base}/events"] * events)
+        if not isinstance(given.get("events", False), bool):
+            self.wrong("hermod.events: true or false expected")
+
+    def add(self, name, base, kind, workload, suffix, container, spec=None, components=()):
         """A folder with one service. `suffix` tells several of the same base apart."""
         full = f"{workload}-{suffix}" if suffix else workload
         if not re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?", full) or len(full) > 52:  # a StatefulSet puts 11 characters into a label of 63
@@ -351,6 +453,8 @@ class Site:
         if name in self.workloads:
             self.wrong(f"{name}: two services would have this name" + ("; put {equipment} into joiningProcess.name" if "{" not in self.given.get("joiningProcess", {}).get("name", "{") else ""))
         content = {"apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "namespace": "yggdrasil", "resources": [f"../../base/{base}"]}
+        if components:
+            content.update(components=[f"../../base/{c}" for c in components])
         if suffix:
             content.update(nameSuffix=f"-{suffix}", labels=[{"pairs": {"app.kubernetes.io/instance": suffix}, "includeSelectors": True}])
         self.workloads[name] = {"base": base, "name": full, "kustomization": content, "patch": {
@@ -362,11 +466,11 @@ class Site:
     def network(self):
         """Who may be reached: what the addresses say, and for a name with a dot what the site file says, because a policy knows no names."""
         self.policies = {}
-        inside = {"mqtt": 1883, "kafka": 9092}
-        for policy, names, default in (("plant", ("plant",), 4840), ("mqtt", ("commands", "telemetry"), 1883), ("kafka", ("kafka",), 9092)):
+        inside = {"mqtt": 1883, "kafka": 9092, "database": 5432, "temporal": 7233}
+        for policy, names, default in (("plant", ("plant",), 4840), ("mqtt", ("commands", "telemetry"), 1883), *((k, (k,), inside[k]) for k in ("kafka", "database", "temporal"))):
             rules = []
             for name in names:
-                for one in filter(None, str(self.addresses.get(name) or "").split(",")):
+                for one in filter(None, str(self.addresses.get(name) or "").removeprefix("jdbc:").split(",")):
                     try:
                         url = urllib.parse.urlsplit(one if "://" in one else f"//{one}")
                         host, port = url.hostname, url.port or default
@@ -402,6 +506,8 @@ class Site:
 
     def pack(self):
         files, policy = tree(self.registry), self.given.get("commandGate", {}).get("policy")
+        for name in sorted(n for n in files if n.endswith(".key") or "pkcs8" in n):  # everything here goes into a ConfigMap
+            self.wrong(f"registry: {name} looks like a private key. Keep it somewhere else")
         if policy:
             files["policy.json"] = self.file("commandGate.policy", policy)
         content = {"registry.tgz": archive(files)}
@@ -432,13 +538,14 @@ class Site:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content if isinstance(content, bytes) else content.encode())
 
-        for base in sorted({"common", *(w["base"] for w in self.workloads.values())}):
+        shared = ["common", *(["hermod/plugins"] if "hermod-worker" in self.workloads else [])]
+        for base in sorted({*shared, *(w["base"] for w in self.workloads.values())}):
             for name, content in tree(DEPLOY / base).items():
                 put(f"base/{base}/{name}", content.replace(b"\r\n", b"\n"))
         maps = [f"release{f'-{n}' if n else ''}" for n in range(len(self.parts))]
         for name, w in self.workloads.items():
             pod = w["patch"]["spec"]["template"]["spec"]
-            takes_release = w["base"] in ("heimdall", "muninn") or any(m["name"] == "release" for c in pod["containers"] for m in c.get("volumeMounts", []))
+            takes_release = w["base"] in ("heimdall", "muninn", "hermod/worker", "hermod/api") or any(m["name"] == "release" for c in pod["containers"] for m in c.get("volumeMounts", []))
             if takes_release and (w["base"] == "bridge" or len(maps) > 1):
                 pod["volumes"] = [{"name": "release", "configMap": {"name": "release"}} if len(maps) == 1 else
                                   {"name": "release", "configMap": None, "projected": {"sources": [{"configMap": {"name": m}} for m in maps]}}]
@@ -446,13 +553,12 @@ class Site:
                 w["kustomization"]["patches"] = [{"path": "patch.yaml"}]
                 put(f"services/{name}/patch.yaml", yaml(w["patch"]))
             put(f"services/{name}/kustomization.yaml", yaml(w["kustomization"]))
-        generators = [{"name": "site", "literals": [f"{k}={self.addresses[n]}" for n, k in
-                      (("plant", "PLANT_URL"), ("commands", "MQTT_URL"), ("telemetry", "TELEMETRY_URL"), ("kafka", "KAFKA")) if self.addresses.get(n)]}]
+        generators = [{"name": "site", "literals": [f"{k}={self.addresses[n]}" for n, k in ADDRESSES.items() if self.addresses.get(n)]}]
         for name, part in zip(maps, self.parts):
             for f, content in part.items():
                 put(f"{name}/{f}", content)
             generators.append({"name": name, "files": [f"{name}/{f}" for f in part]})
-        if "heimdall" in self.workloads:
+        if self.certificates:
             for f, content in self.certificates.items():
                 put(f"plant-certificates/{f}", content)
             generators.append({"name": "plant-certificates", "files": [f"plant-certificates/{f}" for f in self.certificates]})
@@ -461,13 +567,24 @@ class Site:
             where, _, digest = reference.partition("@")
             repository, _, tag = where.rpartition(":") if ":" in where.rpartition("/")[2] else (where, "", "")
             images.append({"name": f"yggdrasil/{name}", "newName": repository, **({"digest": digest} if digest else {"newTag": tag or "latest"})})
+        secrets = {}
+        if "heimdall" in self.workloads:
+            secrets["heimdall-ledger-key"] = list(LEDGER_KEY)
+            if self.certificates:
+                secrets["heimdall-identity"] = ["edge-cert.der", "edge-key.pkcs8"]
+            loss = self.given["commandGate"].get("acceptLoss")
+            put("seal/patch.yaml", yaml({"apiVersion": "batch/v1", "kind": "Job", "metadata": {"name": "heimdall-seal"}, "spec": {"template": {"spec": {"containers": [
+                {"name": "seal", "args": ["seal", "/ledger-key", "/data/ledger", *self.edge, *(["--accept-loss", str(loss)] if loss else [])]}]}}}}))
+            put("seal/kustomization.yaml", yaml({"apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "namespace": "yggdrasil",
+                "resources": ["../base/heimdall/seal"], "patches": [{"path": "patch.yaml"}], **({"images": images} if images else {})}))
+        if "hermod-worker" in self.workloads:
+            secrets.update({"hermod-database": ["HERMOD_DB_USER", "HERMOD_DB_PASS"], "hermod-command-key": ["command.key"]})
         put("kustomization.yaml", yaml({
             "apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "namespace": "yggdrasil",
-            "resources": ["base/common", *(f"services/{n}" for n in self.workloads)], "configMapGenerator": generators, **({"images": images} if images else {}),
+            "resources": [*(f"base/{b}" for b in shared), *(f"services/{n}" for n in self.workloads)], "configMapGenerator": generators, **({"images": images} if images else {}),
             "patches": [{"target": {"kind": "NetworkPolicy", "name": p}, "patch": json.dumps([{"op": "replace", "path": "/spec/egress", "value": rules}])} for p, rules in self.policies.items()]}))
         report = {"kind": "site-deployment", "releases": {s: r.name for s, r in sorted(self.streams.items())}, "services": sorted(w["name"] for w in self.workloads.values()), **self.notes,
-                  "secretsToMake": {"heimdall-identity": ["edge-cert.der", "edge-key.pkcs8"]} if "heimdall" in self.workloads else {},
-                  "imagesNotGiven": sorted({w["base"] for w in self.workloads.values()} - set(self.given.get("images", {})))}
+                  "secretsToMake": secrets, "imagesNotGiven": sorted({w["base"].partition("/")[0] for w in self.workloads.values()} - set(self.given.get("images", {})))}
         put(MARK, json.dumps({**report, "files": {n: sha(c) for n, c in sorted(tree(out).items())}}, indent=2) + "\n")
         return report
 
@@ -487,8 +604,8 @@ def main(argv):
     path, out = pathlib.Path(argv[0]), pathlib.Path(argv[1]).resolve()
     try:
         site = Site(path)
-    except (OSError, ValueError) as bad:
-        print(json.dumps({"kind": "site-deployment", "problems": [f"{path}: {bad}"]}, indent=2))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as bad:  # a value or a file of another shape than expected
+        print(json.dumps({"kind": "site-deployment", "problems": [f"{path}: {type(bad).__name__} {bad}"]}, indent=2))
         return 1
     problems = site.problems + (ours(out) if out.exists() else [])
     if not problems and not site.workloads:

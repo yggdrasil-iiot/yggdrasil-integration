@@ -1,0 +1,7 @@
+# Seals Heimdall's ledger: checks what is there and signs its first head. Not part of ../: if it ran by itself, a volume that
+# was lost would be taken for a new one, and commands that were carried out before could be carried out again.
+# Needs the arguments of EdgeLedger, Secret "heimdall-ledger-key", and a Heimdall that is scaled to none.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [seal.yaml]
