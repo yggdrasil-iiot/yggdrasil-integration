@@ -531,7 +531,7 @@ bash scripts/run-e28.sh   # exit 0 PASS, 1 FAIL 또는 오류
 
 ## E29 쿠버네티스에서 다시 도는 게이트
 
-E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만 쿠버네티스 클러스터(kind)에서 띄운다. E23(보관장의 트윈), E25(라인 2), E27(라인 1)을 돌린다. 네 번째 이야기 `restart`는 E29에만 있다.
+E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만 쿠버네티스 클러스터(kind)에서 띄운다. E23(보관장의 트윈), E25(라인 2), E27(라인 1)을 돌린다. `restart`와 `several`은 E29에만 있다.
 
 설비를 대신하는 프로그램, Sindri, 서명하는 사람, Forseti의 판정은 클러스터 밖 호스트에서 돈다. 브로커, Kafka, Postgres, Temporal은 클러스터 안에서 시험용 컨테이너로 돈다.
 
@@ -551,7 +551,7 @@ Heimdall과 Muninn은 레지스트리를 압축 파일로 받아 스스로 서�
 실행하려면 원래 게이트에 필요한 것과 Docker, kind, kubectl, Linux가 필요하다. 클러스터는 실행할 때 만들고 끝나면 지운다.
 
 ```bash
-bash scripts/run-e29.sh e23   # 또는 e25, e27, restart
+bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, several
 ```
 
 검사하는 항목은 다음과 같다.
@@ -570,6 +570,15 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart
 - Heimdall 파드를 죽인 뒤 같은 명령을 다시 보내면 원장을 보고 거절한다.
 - 브로커가 끊긴 동안 Muninn이 볼륨에 둔 체결 결과가 파드를 죽인 뒤에도 빠짐없이 Kafka에 닿는다.
 - 대조로 볼륨을 비우면 명령이 두 번 실행되고 결과가 빠진다.
+
+`several`은 라인 1에 Hermod 워커 둘과 제어 화면 둘을 띄워 아래 항목을 검사한다.
+
+- 두 제어 화면에 같은 요청을 동시에 보내면 실행은 하나만 생긴다.
+- Heimdall이 쓰기를 적용한 뒤 답을 막아 두고 기다리던 워커 파드를 죽여도, 답을 풀어 주면 다른 워커가 받아 명령 재전송이나 수동 개입 없이 실행을 이어 간다.
+- 두 번째 실행에서 답을 기다리는 워커에 종료를 요청하면 답을 받아 단계를 마친 뒤 끝난다.
+- 이벤트를 발행하는 제어 화면을 죽이면 다른 제어 화면이, 거기에 종료를 요청하면 세 번째 제어 화면이 이어받으며 모든 이벤트는 한 번씩만 나간다.
+- 새로 리더가 된 제어 화면은 매번 새 Sparkplug `bdSeq`로 자신을 알린다.
+- 기록 사본에서 한 가지씩 바꾼 대조 12건은 각각 해당 검사가 거절한다.
 
 ### 사이트 배포 폴더 만들기
 
@@ -598,6 +607,17 @@ kubectl -n yggdrasil create secret generic heimdall-identity --from-file=edge-ce
 사이트 파일의 예는 `deploy/line2/site.json`이고, 각 항목의 뜻은 `scripts/site_deployment.py` 첫머리에 있다.
 
 라인 1의 배포 파일은 손으로 쓴 `deploy/line1`이다.
+
+### Hermod를 둘 이상 띄우기
+
+`deploy/hermod/worker/more`와 `deploy/hermod/api/more`는 Hermod 워커와 제어 화면을 각각 파드 둘로 띄우는 kustomize 컴포넌트다. `deploy/hermod/api/events`는 제어 화면이 실행 이벤트를 Sparkplug 엣지 노드로 발행하도록 설정한다. 노드가 둘 이상인 사이트는 플러그인 볼륨을 `ReadWriteMany`로 제공해야 하며, `components` 아래에 세 컴포넌트를 추가한다.
+
+```yaml
+components:
+  - ../../deploy/hermod/worker/more
+  - ../../deploy/hermod/api/more
+  - ../../deploy/hermod/api/events
+```
 
 ## 보고서
 

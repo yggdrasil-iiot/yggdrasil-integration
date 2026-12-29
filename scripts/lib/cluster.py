@@ -33,6 +33,11 @@ def kubectl(*argv, text=None, ok=True):
     return done
 
 
+def relative(manifests, folder):
+    """A folder of deploy/ as a kustomization in `folder` names it."""
+    return os.path.relpath(ROOT / "deploy" / manifests, folder).replace(os.sep, "/")
+
+
 def items(text):
     """The objects of `kubectl -o json`: a list, or one after the other, as `create` prints them."""
     objects, rest = [], text.strip()
@@ -59,7 +64,7 @@ class Overlay:
 
         self.folder = folder
         content = {"apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "namespace": NAMESPACE,
-                   "resources": [os.path.relpath(ROOT / "deploy" / r, folder).replace(os.sep, "/") for r in resources],
+                   "resources": [relative(r, folder) for r in resources],
                    "configMapGenerator": [{"name": "site", "literals": [f"{k}={v}" for k, v in (config or {}).items()]}, *generated(files)],
                    "secretGenerator": generated(secrets), **more}
         (folder / "kustomization.yaml").write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8", newline="\n")  # JSON is YAML
@@ -89,12 +94,15 @@ class Overlay:
     def label(self, name):
         return ",".join(f"{k}={v}" for k, v in self.workload(name)["spec"]["selector"]["matchLabels"].items())
 
+    def pods(self, name):
+        return [p for p in items(kubectl("get", "pods", "-l", self.label(name), "-o", "json").stdout) if "deletionTimestamp" not in p["metadata"]]
+
     def pod(self, name):
-        found = [p for p in items(kubectl("get", "pods", "-l", self.label(name), "-o", "json").stdout) if "deletionTimestamp" not in p["metadata"]]
-        if len(found) != 1:
+        """The pod of this workload; the first one of a workload that is to have several."""
+        found = self.pods(name)
+        if len(found) != self.workload(name)["spec"].get("replicas", 1):
             raise RuntimeError(f"{name}: {len(found)} pods")
         return found[0]
-
 
     def stop(self, name, pod):
         """Scales the workload to none, as somebody who takes it down does; returns the exit code of the service."""

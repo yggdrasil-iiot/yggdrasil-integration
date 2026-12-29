@@ -1,0 +1,22 @@
+# Two workers. When one stops, the other goes on with the steps it had, and sends no command a second time.
+# A site adds this under `components`. Both read the plugins from one volume: on more than one node it has to be
+# ReadWriteMany (deploy/hermod/plugins).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources: [budget.yaml]
+patches:
+  - target: {kind: Deployment, name: hermod-worker}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: hermod-worker}
+      spec:
+        replicas: 2
+        strategy: {type: RollingUpdate, rollingUpdate: {maxSurge: 1, maxUnavailable: 0}}
+        template:
+          spec:
+            topologySpreadConstraints:
+              - maxSkew: 1
+                topologyKey: kubernetes.io/hostname
+                whenUnsatisfiable: ScheduleAnyway
+                labelSelector: {matchLabels: {app.kubernetes.io/name: hermod-worker}}
