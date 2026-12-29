@@ -144,7 +144,12 @@ class LongRun(e16.Line):
         pid = str(self.processes["heimdall"].pid)
         jcmd = lambda *argv: self.run("jcmd", pid, *argv).stdout
         # A full collection and a count of what is left in one step: a reading after GC.run would add what was allocated in between.
-        heap = int(re.search(r"^Total\s+\d+\s+(\d+)\s*$", jcmd("GC.class_histogram"), re.M).group(1))
+        # The least of three readings: buffers of messages that are on their way come and go by some megabytes.
+        readings = []
+        for _ in range(3):
+            readings.append(int(re.search(r"^Total\s+\d+\s+(\d+)\s*$", jcmd("GC.class_histogram"), re.M).group(1)))
+            time.sleep(0.3)
+        heap = min(readings)
         threads = int(re.search(r"^java\.threads\.live=(\d+)", jcmd("PerfCounter.print"), re.M).group(1))
         size = sum(f.stat().st_size for f in (self.kit / "ledger").rglob("*.jsonl"))
         self.points.append({"share": share, "pid": pid, "liveHeapMb": round(heap / 2**20, 1), "threads": threads, "ledgerMb": round(size / 2**20, 2),
