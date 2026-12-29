@@ -1,0 +1,36 @@
+{
+  "description": "Written by hand from plant.json: why each car may not leave when somebody asks to ship it, or that it has left, and which cars an incident holds.",
+  "early": {
+    "cars": {
+      "1": "has left",
+      "2": "front-toe: not inspected after its repair",
+      "3": "water-leak: not inspected after its repair",
+      "4": "brake-force: failed and not repaired",
+      "5": "water-leak: not inspected",
+      "6": "brake-force: not inspected"
+    },
+    "holds": {"aligner-drift": {"units": [5, 6]}}
+  },
+  "middle": {
+    "cars": {
+      "1": "has left",
+      "2": "its order has not ended",
+      "3": "water-leak: not inspected after its repair",
+      "4": "brake-force: failed and not repaired",
+      "5": "front-toe: not inspected after work on its parts",
+      "6": "held: aligner-drift"
+    },
+    "holds": {"aligner-drift": {"units": [5, 6]}}
+  },
+  "final": {
+    "cars": {
+      "1": "has left",
+      "2": "has left",
+      "3": "has left",
+      "4": "brake-force: failed and not repaired",
+      "5": "held: aligner-drift",
+      "6": "has left"
+    },
+    "holds": {"aligner-drift": {"units": [5, 6], "cleared": [6], "shipped": [6]}, "brake-tester": {"units": [1], "shipped": [1]}}
+  }
+}
