@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bridge
+spec:
+  replicas: 1
+  # Two bridges would put every message into Kafka twice.
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: bridge}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: bridge, yggdrasil/mqtt: "yes", yggdrasil/kafka: "yes"}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # On SIGTERM it takes no more messages and writes the ones it has; it gives itself two minutes for that.
+      terminationGracePeriodSeconds: 130
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: bridge
+          image: yggdrasil/bridge:locked
+          args: []
+          envFrom: [{configMapRef: {name: site}}]
+          resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 512Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]

@@ -1,0 +1,10 @@
+# Heimdall, the command gate of one edge. Needs, from the kustomization that uses it:
+#   ConfigMap "site"                 PLANT_URL and MQTT_URL
+#   ConfigMap "release"              registry.tgz, the signed registry it checks and decides by
+#   ConfigMap "plant-certificates"   the certificates (DER) of the OPC UA servers it may write to
+#   Secret "heimdall-identity"       edge-cert.der and edge-key.pkcs8, the identity those servers know it by
+# and SPB_GROUP and SPB_EDGE.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [heimdall.yaml]

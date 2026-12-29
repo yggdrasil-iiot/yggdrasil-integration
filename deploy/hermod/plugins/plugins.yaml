@@ -1,0 +1,7 @@
+# The published plugins. The control plane writes them and the worker loads them, so both mount this volume. With ReadWriteOnce
+# they have to run on one node; on more than one, a site changes this to ReadWriteMany.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermod-plugins
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}

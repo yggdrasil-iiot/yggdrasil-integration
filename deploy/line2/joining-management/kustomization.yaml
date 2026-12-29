@@ -1,0 +1,35 @@
+# Which joining process nutrunner 1 has selected. It goes over the broker of the commands.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [../../muninn]
+nameSuffix: -joining-management
+labels: [{pairs: {app.kubernetes.io/instance: joining-management}, includeSelectors: true}]
+patches:
+  - target: {kind: StatefulSet, name: muninn}
+    patch: |
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata: {name: muninn}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: muninn
+                args:
+                  - feed
+                  - /site/definitions
+                  - joining-management
+                  - "1.0.0"
+                  - $(PLANT_URL)
+                  - urn:bifrost:opcua:sim
+                  - Line2/Station1/Nutrunner1/JoiningProcessManagement
+                  - $(MQTT_URL)
+                  - Bifrost:Line2
+                  - feed-joining-management
+                  - --hierarchy
+                  - /site/registry/mappings
+                  - line2
+                  - nutrunner1
+                  - --session
+                  - "1000"

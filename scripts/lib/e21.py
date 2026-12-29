@@ -56,21 +56,19 @@ class E21(e15.Stack):
         return f"{edge},{panel.stdout.strip()}"
 
     def in_kafka(self, script, *argv):
-        return self.run("docker", "exec", self.kafka, f"/opt/kafka/bin/{script}.sh", "--bootstrap-server", f"localhost:{self.a.kafka_port}", *argv)
+        return self.run(*self.container_exec(self.kafka, f"/opt/kafka/bin/{script}.sh", "--bootstrap-server", f"localhost:{self.a.kafka_port}", *argv))
 
     def kafka_up(self, **more):
-        image = json.loads((pathlib.Path(__file__).parents[2] / "stack-lock.json").read_text(encoding="utf-8"))["images"]["kafka"]
-        name, port = f"yggdrasil-{type(self).__name__.lower()}-kafka-{os.getpid()}", self.a.kafka_port
+        port = self.a.kafka_port
         settings = {"KAFKA_NODE_ID": 1, "KAFKA_PROCESS_ROLES": "broker,controller", "KAFKA_CONTROLLER_QUORUM_VOTERS": "1@localhost:19093",
                     "KAFKA_LISTENERS": f"PLAINTEXT://:{port},CONTROLLER://:19093", "KAFKA_ADVERTISED_LISTENERS": f"PLAINTEXT://localhost:{port}",
                     "KAFKA_LISTENER_SECURITY_PROTOCOL_MAP": "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT", "KAFKA_CONTROLLER_LISTENER_NAMES": "CONTROLLER",
                     "KAFKA_AUTO_CREATE_TOPICS_ENABLE": "false", "KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR": 1,
                     "KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR": 1, "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR": 1, **more}
-        self.run("docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{port}:{port}", *(x for k, v in settings.items() for x in ("-e", f"{k}={v}")), image)
-        self.kafka = name
+        self.kafka = self.container_up("kafka", "kafka", (port, port), **settings)
 
     def kafka_ready(self):
-        self.wait(lambda: "Kafka Server started" in self.run("docker", "logs", self.kafka).stdout, "Kafka is not ready", 90)
+        self.wait(lambda: "Kafka Server started" in self.container_log(self.kafka), "Kafka is not ready", 90)
 
     def up(self):
         self.kafka_up()
@@ -111,8 +109,7 @@ class E21(e15.Stack):
 
     def down(self):
         super().down()
-        if self.kafka:
-            subprocess.run(["docker", "stop", "-t", "2", self.kafka], capture_output=True)
+        self.container_down(self.kafka)
 
     # -- the three steps -----------------------------------------------------------------------------
 

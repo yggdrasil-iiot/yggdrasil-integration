@@ -25,7 +25,6 @@ import concurrent.futures
 import datetime
 import hashlib
 import json
-import os
 import pathlib
 import shutil
 import subprocess
@@ -60,20 +59,18 @@ def millis(text):
 class E27(e15.Stack):
     def __init__(self, a):
         super().__init__(a)
-        self.hermod, self.images, self.containers = a.src / "hermod", json.loads((pathlib.Path(__file__).parents[2] / "stack-lock.json").read_text(encoding="utf-8"))["images"], {}
+        self.hermod, self.containers = a.src / "hermod", {}
+        self.plugin = self.hermod / "examples/greet-plugin/build/libs/greet-plugin.jar"
         self.relay, self.api = self.work / "relay", f"http://localhost:{a.api_port}/api"
         self.steps, self.nodes = {"runId": RUN, "prepared": [], "at": {}}, None
 
     # -- containers ----------------------------------------------------------------------------------
 
     def container(self, role, image, ports, **settings):
-        name = f"yggdrasil-e27-{role}-{os.getpid()}"
-        self.run("docker", "run", "-d", "--rm", "--name", name, *(x for ours, theirs in ports for x in ("-p", f"127.0.0.1:{ours}:{theirs}")),
-                 *(x for k, v in settings.items() for x in ("-e", f"{k}={v}")), self.images[image])
-        self.containers[role] = name
+        self.containers[role] = self.container_up(role, image, *ports, **settings)
 
     def inside(self, role, *argv, ok=(0,), text=None):
-        done = subprocess.run(["docker", "exec", *(("-i",) if text else ()), self.containers[role], *argv], input=text, capture_output=True, text=True, encoding="utf-8")
+        done = subprocess.run(self.container_exec(self.containers[role], *argv, stdin=text is not None), input=text, capture_output=True, text=True, encoding="utf-8")
         if ok and done.returncode not in ok:
             raise RuntimeError(f"{role}: {' '.join(argv)}: {done.stderr[-2000:]}")
         return done
@@ -131,6 +128,10 @@ class E27(e15.Stack):
                    HERMOD_MQTT_URL=f"tcp://localhost:{self.a.relay_port}", HERMOD_SPB_GROUP=GROUP, HERMOD_SPB_EDGE=EDGE, HERMOD_REQUIRE_SIGNED_COMMANDS="true",
                    HERMOD_COMMAND_PRINCIPAL=WRITER, HERMOD_COMMAND_KEY_FILE=str(self.key(WRITER)), HERMOD_WORKER_NAME="e27-worker")
 
+    def publish_plugin(self):
+        """The worker binds every workflow Hermod ships, and one of them uses this plugin."""
+        self.run(*self.java("app", "yggdrasil.hermod.app.CliKt"), "publish", self.plugin, **self.database())
+
     def stop(self, name):
         p = self.processes.pop(name)
         p.kill()
@@ -157,16 +158,16 @@ class E27(e15.Stack):
     def up(self):
         self.container("broker", "hivemq-ce", [(self.a.broker_port, 1883)], HIVEMQ_ALLOW_ALL_CLIENTS="true")
         self.container("postgres", "postgres", [(self.a.pg_port, 5432)], POSTGRES_USER="hermod", POSTGRES_PASSWORD="hermod", POSTGRES_DB="hermod")
-        self.start("sim", "OPC-UA sim listening", "java", "-jar", self.jar["sim"], SIM_BIND_PORT=str(self.a.sim_port))
+        self.start("sim", "OPC-UA sim listening", "java", "-jar", self.jar["sim"], SIM_BIND_HOST=self.plant_host, SIM_BIND_PORT=str(self.a.sim_port))
         self.start("watch", "[WATCH] ready", "java", "-cp", self.jar["heimdall"], pathlib.Path(__file__).with_name("RecipeWatch.java"), self.opcua, self.recording / "device.jsonl")
         self.publish()
         # Over TCP: while the image sets the database up it listens on its socket alone.
         self.wait(lambda: self.inside("postgres", "pg_isready", "-h", "127.0.0.1", "-U", "hermod", ok=()).returncode == 0, "Postgres is not ready", 90)
-        address = self.run("docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", self.containers["postgres"]).stdout.strip()
+        address = self.container_address(self.containers["postgres"])
         self.container("temporal", "temporal-auto-setup", [(7233, 7233)], DB="postgres12", DB_PORT=5432, POSTGRES_USER="hermod", POSTGRES_PWD="hermod", POSTGRES_SEEDS=address)
         for schema in ("registry/src/main/resources/registry-schema.sql", "app/src/main/resources/schema.sql"):
             self.inside("postgres", "psql", "-q", "-v", "ON_ERROR_STOP=1", "-U", "hermod", "-d", "hermod", text=(self.hermod / schema).read_text(encoding="utf-8"))
-        self.wait(lambda: "Started HiveMQ in" in self.run("docker", "logs", self.containers["broker"]).stdout, "the broker is not ready", 90)
+        self.wait(lambda: "Started HiveMQ in" in self.container_log(self.containers["broker"]), "the broker is not ready", 90)
         self.start("heimdall", "[BRIDGE] ready", "java", "-jar", self.jar["heimdall"], MQTT_URL=self.mqtt, OPCUA_URL=self.opcua, SPB_GROUP=GROUP, SPB_EDGE=EDGE, HEALTH_PORT="0",
                    REGISTRY_PATH=str(self.registry), POLICY_PATH=str(self.registry / "policy.json"), REQUIRE_MATCHING_RULE="on",
                    COMMAND_LEDGER_PATH=str(self.work / "ledger"), REQUIRE_COMMAND_LEDGER="on")
@@ -174,8 +175,7 @@ class E27(e15.Stack):
         self.start("relay", "", sys.executable, self.hermod / "scripts/lib/e05.py", "proxy", "--listen", self.a.relay_port, "--upstream", f"localhost:{self.a.broker_port}", "--dir", self.relay)
         self.wait(lambda: (self.relay / "ready").exists(), "the relay is not ready")
         self.wait(lambda: self.inside("temporal", "sh", "-c", "temporal operator namespace describe default --address $(hostname -i):7233", ok=()).returncode == 0, "Temporal is not ready", 180)
-        # The worker binds every workflow Hermod ships, and one of them uses this plugin.
-        self.run(*self.java("app", "yggdrasil.hermod.app.CliKt"), "publish", self.hermod / "examples/greet-plugin/build/libs/greet-plugin.jar", **self.database())
+        self.publish_plugin()
         self.worker("worker-1")
         self.start("api", "", *self.java("authoring-api", "yggdrasil.hermod.authoring.AuthoringApplicationKt"), **self.database(), HERMOD_SOAK_DISABLED="1", SERVER_PORT=str(self.a.api_port))
         self.wait(self.up_api, "Hermod's API does not answer", 120)
@@ -185,7 +185,7 @@ class E27(e15.Stack):
     def down(self):
         super().down()
         for name in self.containers.values():
-            subprocess.run(["docker", "stop", "-t", "2", name], capture_output=True)
+            self.container_down(name)
 
     # -- the run -------------------------------------------------------------------------------------
 

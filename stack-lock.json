@@ -12,7 +12,7 @@
     },
     "hermod": {
       "url": "https://github.com/yggdrasil-iiot/hermod",
-      "commit": "41b7cb11d3b10e632d2be5d6f508ca3b7074c5d3"
+      "commit": "d4223e1ea6f314afc2334fd4d7c55769288d59de"
     },
     "huginn": {
       "url": "https://github.com/yggdrasil-iiot/huginn",

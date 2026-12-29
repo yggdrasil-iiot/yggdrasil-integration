@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: [e23]
+        item: [e23, e25, e27, restart]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

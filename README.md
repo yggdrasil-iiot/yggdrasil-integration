@@ -530,21 +530,43 @@ bash scripts/run-e28.sh   # exit 0 PASS, 1 FAIL 또는 오류
 
 ## E29 쿠버네티스에서 다시 도는 게이트
 
-E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만 쿠버네티스 클러스터(kind)에서 띄운다. 지금은 도장 차체 보관장의 트윈을 보는 E23을 돌린다. 설비를 대신하는 프로그램은 클러스터 밖 호스트에서 돈다.
+E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만 쿠버네티스 클러스터(kind)에서 띄운다. E23(보관장의 트윈), E25(라인 2), E27(라인 1)을 돌린다. 네 번째 이야기 `restart`는 E29에만 있다.
 
-배포 파일은 `deploy/`에 두고 kustomize로 적용한다. `deploy/common`은 네임스페이스와 네트워크 정책, `deploy/twin`은 트윈, `deploy/images`는 jar로 된 서비스가 함께 쓰는 Dockerfile 하나, `deploy/test`는 게이트용 클러스터 설정을 담는다. 사이트는 자기 kustomization에서 설비 주소를 담은 ConfigMap `site`를 더하고, 네트워크 정책 `plant`의 주소를 설비 주소로 바꾼다. 게이트는 배포 파일을 적용하기 전에 그 인자를 원래 게이트가 서비스를 띄우는 인자와 한 글자씩 비교하고, 다르면 멈춘다.
+설비를 대신하는 프로그램, Sindri, 서명하는 사람, Forseti의 판정은 클러스터 밖 호스트에서 돈다. 브로커, Kafka, Postgres, Temporal은 클러스터 안에서 시험용 컨테이너로 돈다.
 
-실행에는 E23에 필요한 것과 Docker, kind, kubectl, Linux가 필요하다. 클러스터는 실행할 때 만들고 끝나면 지운다.
+| 폴더 | 내용 |
+| --- | --- |
+| `deploy/common` | 네임스페이스와 네트워크 정책 |
+| `deploy/twin`, `heimdall`, `muninn`, `bridge`, `confirm`, `hermod` | 서비스 하나씩 |
+| `deploy/line1`, `deploy/line2` | 라인 하나의 서비스 전부와 그 인자 |
+| `deploy/images` | Dockerfile |
+| `deploy/test` | 게이트용 클러스터 설정 |
+
+사이트는 자기 kustomization에서 `deploy/line2` 같은 폴더를 부른다. 여기에 주소를 담은 ConfigMap `site`, 서명된 레지스트리를 담은 ConfigMap `release`, 키를 담은 Secret을 더한다. 네트워크 정책 `plant`의 주소도 설비 주소로 바꾼다. 무엇이 필요한지는 각 폴더의 `kustomization.yaml` 첫머리에 적혀 있다.
+
+Heimdall과 Muninn은 레지스트리를 압축 파일로 받아 스스로 서명을 확인한다. Hermod의 제어 화면에는 로그인이 없다. 그래서 파드 안에서만 듣고 Service를 두지 않는다. 접속할 때는 `kubectl port-forward`를 쓴다.
+
+게이트는 배포 파일을 적용하기 전에 그 인자와 환경 변수를 원래 게이트가 서비스를 띄우는 값과 비교한다. 값이 다르면 멈춘다.
+
+실행하려면 원래 게이트에 필요한 것과 Docker, kind, kubectl, Linux가 필요하다. 클러스터는 실행할 때 만들고 끝나면 지운다.
 
 ```bash
-bash scripts/run-e29.sh e23
+bash scripts/run-e29.sh e23   # 또는 e25, e27, restart
 ```
 
-게이트는 다음을 검사한다.
+검사하는 항목은 다음과 같다.
 
-- 원래 게이트의 모든 케이스
-- 각 서비스가 파드 하나로 한 번도 재시작하지 않았는지
-- `yggdrasil/plant` 라벨이 없는 파드는 설비에 닿지 못하고, 있는 파드는 닿는지
+- 원래 게이트의 모든 케이스를 통과한다.
+- 서비스마다 파드 하나로 뜨고 한 번도 재시작하지 않는다.
+- 라인의 배포 파일에 있는 서비스와 실제로 뜬 서비스가 같다.
+- `yggdrasil/plant` 라벨이 없는 파드는 설비에 닿지 못하고, 있는 파드는 닿는다.
+- 다른 파드가 Hermod의 제어 화면에 닿지 못한다.
+
+`restart`는 아래 항목을 검사한다.
+
+- Heimdall 파드를 죽인 뒤 같은 명령을 다시 보내면 원장을 보고 거절한다.
+- 브로커가 끊긴 동안 Muninn이 볼륨에 둔 체결 결과가 파드를 죽인 뒤에도 빠짐없이 Kafka에 닿는다.
+- 대조로 볼륨을 비우면 명령이 두 번 실행되고 결과가 빠진다.
 
 ## 보고서
 

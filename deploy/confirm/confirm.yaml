@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: confirm
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: confirm}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: confirm, yggdrasil/mqtt: "yes", yggdrasil/kafka: "yes"}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: confirm
+          image: yggdrasil/confirm:locked
+          args: [--kafka, $(KAFKA), --mqtt, $(TELEMETRY_URL), --lookback-ms, "3600000"]
+          envFrom: [{configMapRef: {name: site}}]
+          resources: {requests: {cpu: 50m, memory: 200Mi}, limits: {memory: 448Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]

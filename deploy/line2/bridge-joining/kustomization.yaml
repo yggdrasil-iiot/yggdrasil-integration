@@ -1,0 +1,33 @@
+# The bridge for the joining process of the tool, into topics of its own.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [../../bridge]
+nameSuffix: -joining
+labels: [{pairs: {app.kubernetes.io/instance: joining}, includeSelectors: true}]
+patches:
+  - target: {kind: Deployment, name: bridge}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: bridge}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: bridge
+                args:
+                  - --mqtt
+                  - $(MQTT_URL)
+                  - --kafka
+                  - $(KAFKA)
+                  - --client-id
+                  - joining-bridge
+                  - --messages-topic
+                  - joining.messages
+                  - --sessions-topic
+                  - joining.sessions
+                  - --dead-letter-topic
+                  - joining.dead-letter
+                  - --reconnect
+                  - "true"

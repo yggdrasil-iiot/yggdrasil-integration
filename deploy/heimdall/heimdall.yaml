@@ -1,0 +1,77 @@
+# A StatefulSet, because two of them must never write for the same edge, and because the ledger has to be there after a restart:
+# it is how Heimdall knows that a permit was used and that a command was already carried out.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: heimdall
+spec:
+  replicas: 1
+  serviceName: heimdall
+  selector: {matchLabels: {app.kubernetes.io/name: heimdall}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: heimdall, yggdrasil/plant: "yes", yggdrasil/mqtt: "yes"}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: unpack
+          image: yggdrasil/heimdall:locked
+          command: [sh, -ec]
+          args:
+            - |
+              mkdir -p /site/registry /site/trust/trusted/certs /site/identity
+              tar -xzf /release/registry.tgz -C /site/registry
+              cp /certificates/* /site/trust/trusted/certs/
+              cp /identity/* /site/identity/
+              chmod 700 /site/identity
+              chmod 600 /site/identity/*
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: site, mountPath: /site}
+            - {name: release, mountPath: /release}
+            - {name: certificates, mountPath: /certificates}
+            - {name: identity, mountPath: /identity}
+      containers:
+        - name: heimdall
+          image: yggdrasil/heimdall:locked
+          envFrom: [{configMapRef: {name: site}}]
+          env:
+            - {name: OPCUA_URL, value: $(PLANT_URL)}
+            - {name: HEALTH_PORT, value: "8080"}
+            - {name: REGISTRY_PATH, value: /site/registry}
+            - {name: POLICY_PATH, value: /site/registry/policy.json}
+            - {name: COMMAND_LEDGER_PATH, value: /data/ledger}
+            - {name: HEIMDALL_IDENTITY_DIR, value: /site/identity}
+            - {name: HEIMDALL_SERVER_TRUST_DIR, value: /site/trust}
+          ports: [{name: health, containerPort: 8080}]
+          # /healthz answers 503 while the broker, the plant or the ledger is away. Heimdall waits for them itself, so that is
+          # a reason to say "not ready" and none to restart it.
+          startupProbe: {tcpSocket: {port: health}, periodSeconds: 2, failureThreshold: 60}
+          livenessProbe: {tcpSocket: {port: health}, periodSeconds: 10}
+          readinessProbe: {httpGet: {path: /healthz, port: health}, periodSeconds: 5}
+          resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 640Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: site, mountPath: /site}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: site, emptyDir: {medium: Memory, sizeLimit: 64Mi}}
+        - {name: tmp, emptyDir: {}}
+        - {name: release, configMap: {name: release}}
+        - {name: certificates, configMap: {name: plant-certificates}}
+        - {name: identity, secret: {secretName: heimdall-identity}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: heimdall
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: heimdall}}
+  policyTypes: [Ingress]
+  ingress: [{ports: [{port: health}]}]

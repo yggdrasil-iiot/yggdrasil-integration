@@ -1,0 +1,35 @@
+# The bridge for what the devices of the line say. It checks each device against the definition it is pinned to.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [../../bridge]
+nameSuffix: -telemetry
+labels: [{pairs: {app.kubernetes.io/instance: telemetry}, includeSelectors: true}]
+patches:
+  - target: {kind: Deployment, name: bridge}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: bridge}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: bridge
+                args:
+                  - --mqtt
+                  - $(TELEMETRY_URL)
+                  - --kafka
+                  - $(KAFKA)
+                  - --client-id
+                  - forseti-bridge
+                  - --pins
+                  - /release/pins.json
+                  - --joining-devices
+                  - /release/joining-devices.json
+                  - --routing
+                  - /release/routing.json
+                  - --reconnect
+                  - "true"
+                volumeMounts: [{name: release, mountPath: /release, readOnly: true}]
+            volumes: [{name: release, configMap: {name: release}}]

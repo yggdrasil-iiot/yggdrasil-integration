@@ -15,15 +15,32 @@ export KUBECONFIG="$PWD/$W/kubeconfig"
 jars() {  # the jar of a service
   case "$1" in
     twin) echo work/src/resequence-twin-lab/control/target/resequence-twin-control-*.jar ;;
+    heimdall) echo work/src/bifrost/heimdall/target/bifrost-heimdall.jar ;;
+    muninn) echo work/src/muninn/target/muninn.jar ;;
+    confirm) echo work/src/muninn/confirm/target/muninn-confirm.jar ;;
+    bridge) echo work/src/forseti/bridge/target/forseti-bridge.jar ;;
     *) echo "[E29] there is no image for $1" >&2; exit 2 ;;
   esac
 }
 
 image() {
   local context="$W/image-$1"
+  mkdir -p "$context"
+  if [ "$1" = hermod ]; then  # an application is a folder of jars
+    for app in app authoring-api; do cp -r "work/src/hermod/$app/build/install/$app/lib" "$context/$app"; done
+    docker build -q -t "yggdrasil/$1:locked" -f deploy/images/hermod.Dockerfile "$context" >/dev/null
+    return
+  fi
+  if [ "$1" = heimdall ]; then  # it has a Dockerfile of its own
+    mkdir -p "$context/heimdall/target"
+    cp "$(jars heimdall)" "$context/heimdall/target/"
+    docker build -q -t "yggdrasil/$1:locked" -f work/src/bifrost/heimdall/Dockerfile "$context" >/dev/null
+    return
+  fi
   mkdir -p "$context/app"
   # shellcheck disable=SC2046
   cp $(jars "$1") "$context/app/app.jar"
+  cp deploy/images/logback.xml "$context/"
   docker build -q -t "yggdrasil/$1:locked" -f deploy/images/service.Dockerfile "$context" >/dev/null
 }
 
