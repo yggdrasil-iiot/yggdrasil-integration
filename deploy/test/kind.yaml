@@ -1,0 +1,9 @@
+# The cluster of gate E29. The gate reaches what runs in it at these ports of the host, the same ones that E23 uses without a cluster.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:
+      - {containerPort: 30407, hostPort: 48407, listenAddress: 127.0.0.1}  # E23: the twin
+      - {containerPort: 30417, hostPort: 48417, listenAddress: 127.0.0.1}  # E23: the twin that starts late

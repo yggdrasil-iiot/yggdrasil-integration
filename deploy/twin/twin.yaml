@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: twin
+spec:
+  replicas: 1
+  # What the twin reads first is what it expects from then on, so two of them are never up at once.
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: twin}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: twin, yggdrasil/plant: "yes"}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: twin
+          image: yggdrasil/twin:locked
+          args:
+            - --server.port=8080
+            - --pbs.lanes=L1:4,L2:4,L3:4,L4:4
+            - --pbs.drift.source=opcua
+            - --pbs.drift.opcua.endpoint=$(PLANT_URL)
+            - --pbs.drift.interval-ms=500
+            - --pbs.twin.enabled=false
+            - --spring.kafka.listener.auto-startup=false
+            - --logging.level.root=INFO
+          envFrom: [{configMapRef: {name: site}}]
+          ports: [{name: http, containerPort: 8080}]
+          startupProbe: {httpGet: {path: /actuator/health/liveness, port: http}, periodSeconds: 2, failureThreshold: 60}
+          livenessProbe: {httpGet: {path: /actuator/health/liveness, port: http}, periodSeconds: 10}
+          readinessProbe: {httpGet: {path: /actuator/health/readiness, port: http}, periodSeconds: 5}
+          resources: {requests: {cpu: 100m, memory: 384Mi}, limits: {memory: 640Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: twin
+spec:
+  selector: {app.kubernetes.io/name: twin}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: twin
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: twin}}
+  policyTypes: [Ingress]
+  ingress: [{ports: [{port: http}]}]

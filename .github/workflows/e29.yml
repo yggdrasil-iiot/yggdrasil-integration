@@ -1,0 +1,40 @@
+# E29: the stories of other gates with their services in a Kubernetes cluster. kind and kubectl come with the runner's image.
+name: e29
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push: {branches: [feat/e29-cluster]}
+
+permissions:
+  contents: read
+
+jobs:
+  e29:
+    name: E29 ${{ matrix.item }} in a cluster
+    strategy:
+      fail-fast: false
+      matrix:
+        item: [e23]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run it
+        run: bash scripts/run-e29.sh ${{ matrix.item }}
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e29-${{ matrix.item }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: warn
