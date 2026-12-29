@@ -1,0 +1,9 @@
+# Hermod's control plane. Needs, # from the kustomization that uses it:
+#   ConfigMap "site"           DB_URL (a JDBC address), TEMPORAL and PLANT_URL
+#   ConfigMap "release"        registry.tgz, with the published setpoints
+#   Secret "hermod-database"   HERMOD_DB_USER and HERMOD_DB_PASS
+# and the volume of deploy/hermod/plugins. The database has Hermod's two schemas before it starts.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [api.yaml]

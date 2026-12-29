@@ -1,0 +1,33 @@
+# The command gate of line 1. The mixer's OPC UA server takes anybody, so this Heimdall has no certificate to show and none to
+# trust; a plant with certificates uses deploy/heimdall as it is.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [../../heimdall]
+patches:
+  - target: {kind: StatefulSet, name: heimdall}
+    patch: |
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata: {name: heimdall}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: heimdall
+                env:
+                  - {name: SPB_GROUP, value: "Bifrost:Line1"}
+                  - {name: SPB_EDGE, value: recipe-edge-cmd}
+                  - {name: REQUIRE_MATCHING_RULE, value: "on"}
+                  - {name: REQUIRE_COMMAND_LEDGER, value: "on"}
+                  - {name: HEIMDALL_IDENTITY_DIR, $patch: delete}
+                  - {name: HEIMDALL_SERVER_TRUST_DIR, $patch: delete}
+            initContainers:
+              - name: unpack
+                args: ["mkdir /site/registry; tar -xzf /release/registry.tgz -C /site/registry"]
+                volumeMounts:
+                  - {mountPath: /certificates, $patch: delete}
+                  - {mountPath: /identity, $patch: delete}
+            volumes:
+              - {name: certificates, $patch: delete}
+              - {name: identity, $patch: delete}

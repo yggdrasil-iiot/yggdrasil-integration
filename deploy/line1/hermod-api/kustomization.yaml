@@ -1,0 +1,20 @@
+# Hermod's control plane for line 1.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [../../hermod/api]
+patches:
+  - target: {kind: Deployment, name: hermod-api}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: hermod-api}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: hermod-api
+                env:
+                  - {name: HERMOD_RECIPE_SETPOINTS, value: /site/registry/recipe/line1/1.0.0/recipe-setpoints.yaml}
+                  - {name: HERMOD_WF_POLL_MS, value: "1000"}
+                  - {name: HERMOD_SOAK_DISABLED, value: "1"}

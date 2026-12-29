@@ -20,7 +20,9 @@ work/e27-venv/bin/python -m pip install -q cryptography &
 (cd work/src/hermod && ./gradlew -q --no-daemon :app:installDist :authoring-api:installDist :core:publishToMavenLocal :sdk:publishToMavenLocal \
   && cd examples/greet-plugin && ./gradlew -q --no-daemon build) &
 for job in $(jobs -p); do wait "$job"; done
-work/e27-venv/bin/python scripts/lib/e27.py --src work/src --out work/e27 --broker-port "${E27_BROKER_PORT:-1897}" --relay-port "${E27_RELAY_PORT:-1898}" \
+entry=(scripts/lib/e27.py)
+if [ -n "${E29:-}" ]; then bash scripts/cluster.sh up heimdall hermod; entry=(scripts/lib/e29.py e27); fi  # the same story in a cluster: run-e29.sh
+work/e27-venv/bin/python "${entry[@]}" --src work/src --out work/e27 --broker-port "${E27_BROKER_PORT:-1897}" --relay-port "${E27_RELAY_PORT:-1898}" \
   --sim-port "${E27_SIM_PORT:-48416}" --pg-port "${E27_PG_PORT:-15446}" --api-port "${E27_API_PORT:-18196}" || code=$?
 [ ! -f work/e27/report.json ] || cp work/e27/report.json "reports/$RUN_ID/summary.json"
 [ ! -d work/e27/recording ] || cp -r work/e27/recording "reports/$RUN_ID/"

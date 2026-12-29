@@ -1,0 +1,7 @@
+# Line 1 as a whole: the command gate and Hermod. A site uses this in a kustomization of its own and adds ConfigMap "site"
+# (PLANT_URL, MQTT_URL, DB_URL, TEMPORAL), ConfigMap "release" (registry.tgz) and the Secrets "hermod-database" and
+# "hermod-command-key".
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [heimdall, hermod-worker, hermod-api, ../hermod/plugins]

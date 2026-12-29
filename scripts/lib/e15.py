@@ -116,9 +116,13 @@ class Stack:
     def container_log(self, name):
         return self.run("docker", "logs", name).stdout
 
-    def container_exec(self, name, *argv):
+    def container_exec(self, name, *argv, stdin=False):
         """The command that runs this in the container."""
-        return ["docker", "exec", name, *argv]
+        return ["docker", "exec", *(("-i",) if stdin else ()), name, *argv]
+
+    def container_address(self, name):
+        """Where another container reaches this one."""
+        return self.run("docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", name).stdout.strip()
 
     def container_down(self, name):
         if name:

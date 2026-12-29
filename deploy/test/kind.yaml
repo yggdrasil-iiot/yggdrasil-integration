@@ -10,3 +10,4 @@ nodes:
       - {containerPort: 30894, hostPort: 1894, listenAddress: 127.0.0.1}    # E25: the broker of the commands
       - {containerPort: 30895, hostPort: 1895, listenAddress: 127.0.0.1}    # E25: the broker of the devices
       - {containerPort: 30095, hostPort: 9095, listenAddress: 127.0.0.1}    # E25: Kafka
+      - {containerPort: 30897, hostPort: 1897, listenAddress: 127.0.0.1}    # E27: the broker

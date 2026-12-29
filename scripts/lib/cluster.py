@@ -71,6 +71,10 @@ class Overlay:
         if says != (args, env or {}):
             raise RuntimeError(f"{name}: the gate starts it with\n  {args}\n  {env or {}}\nand the manifest with\n  {says[0]}\n  {says[1]}")
 
+    def create(self):
+        """What has nothing to wait for."""
+        kubectl("apply", "-k", self.folder)
+
     def apply(self, name):
         """Starts this workload, and what else the overlay has of the same name, and waits until it is ready."""
         kubectl("apply", "-k", self.folder)
@@ -107,18 +111,29 @@ def follow(pod, log):
     return subprocess.Popen(command("logs", "-f", pod["metadata"]["name"], "-c", pod["spec"]["containers"][0]["name"]), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
 
 
+def once(name, image, args, env=None, labels=None, mounts=None, command=None):
+    """Runs a pod to its end and returns what it said."""
+    volumes = [(f"v{n}", path, volume) for n, (path, volume) in enumerate((mounts or {}).items())]
+    container = {"name": "once", "image": image, "args": args, "env": [{"name": k, "value": v} for k, v in (env or {}).items()],
+                 "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}, "volumeMounts": [{"name": n, "mountPath": path} for n, path, _ in volumes]}
+    if command:
+        container["command"] = command
+    pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": name, "namespace": NAMESPACE, "labels": labels or {}}, "spec": {
+        "restartPolicy": "Never", "automountServiceAccountToken": False, "containers": [container], "volumes": [{"name": n, **volume} for n, _, volume in volumes],
+        "securityContext": {"runAsNonRoot": True, "runAsUser": 10001, "fsGroup": 10001, "seccompProfile": {"type": "RuntimeDefault"}}}}
+    kubectl("apply", "-f", "-", text=json.dumps(pod))
+    done = kubectl("wait", "--for=jsonpath={.status.phase}=Succeeded", f"pod/{name}", "--timeout=90s", ok=False)
+    told = kubectl("logs", name, ok=False).stdout.strip()
+    if done.returncode != 0:
+        raise RuntimeError(f"{name}: {done.stderr}{told[-2000:]}")
+    kubectl("delete", "pod", name, "--wait=false")
+    return told
+
+
 def reaches(host, port, image, **labels):
     """Whether a pod with these labels, and nothing else that a policy asks for, opens a connection."""
     name = "probe-" + "-".join(labels.values() or ["none"])
-    secure = {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}
-    pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": name, "namespace": NAMESPACE, "labels": labels}, "spec": {
-        "restartPolicy": "Never", "automountServiceAccountToken": False, "securityContext": {"runAsNonRoot": True, "runAsUser": 10001, "seccompProfile": {"type": "RuntimeDefault"}},
-        "containers": [{"name": "probe", "image": image, "securityContext": secure,
-                        "command": ["bash", "-c", f"sleep 2; timeout 5 bash -c '</dev/tcp/{host}/{port}' && echo reached || echo refused"]}]}}
-    kubectl("apply", "-f", "-", text=json.dumps(pod))
-    kubectl("wait", "--for=jsonpath={.status.phase}=Succeeded", f"pod/{name}", "--timeout=60s")
-    told = kubectl("logs", name).stdout.strip()
-    kubectl("delete", "pod", name, "--wait=false")
+    told = once(name, image, [f"sleep 2; timeout 5 bash -c '</dev/tcp/{host}/{port}' && echo reached || echo refused"], labels=labels, command=["bash", "-c"])
     if told not in ("reached", "refused"):
         raise RuntimeError(f"{name}: {told}")
     return told == "reached"
@@ -148,7 +163,8 @@ class Services:
     manifests = {}  # what the gate calls a service: (its folder in deploy/, the name of the workload)
     dropped = {}    # what the gate calls a service: the options, each with a value, that only a process on this host needs
     added = {}      # what the gate calls a service: the arguments a service in a cluster has besides
-    settings = {}   # likewise, the environment that is different
+    settings = {}   # likewise, the environment that is different; None for a variable that is not set
+    secret = ()     # the variables that come from a Secret. Their values are not compared: the Secret is made from them
     cases = {}
 
     def __init__(self, a):
@@ -157,8 +173,8 @@ class Services:
 
     # -- to be said by the gate: what is where ---------------------------------------------------------
 
-    def addresses(self):
-        """The names in ConfigMap "site": what this host calls the address, and what a pod calls it."""
+    def addresses(self, name):
+        """The names in ConfigMap "site" of a service: what this host calls the address, and what a pod calls it."""
         raise NotImplementedError
 
     def places(self):
@@ -171,35 +187,43 @@ class Services:
 
     # -- the services ----------------------------------------------------------------------------------
 
-    def placed(self, text):
+    def placed(self, service, text):
         """An argument of the gate as a pod has to have it."""
-        for name, (ours, _) in self.addresses().items():
+        for name, (ours, _) in self.addresses(service).items():
             if text == ours:
                 return f"$({name})"
         for ours, theirs in self.places().items():
-            if text == str(ours) or text.startswith(str(ours) + os.sep):
+            if text == str(ours) or text.startswith((str(ours) + os.sep, f"{ours}/")):
                 return theirs + text[len(str(ours)):].replace(os.sep, "/")
         return text
 
     def start(self, name, ready, *argv, **env):
         if name not in self.manifests:
             return super().start(name, ready, *argv, **env)
-        given, args = [str(x) for x in argv[argv.index("-jar") + 2:]], []
+        given, args = [str(x) for x in (argv[argv.index("-jar") + 2:] if "-jar" in argv else argv[1:])], []  # an image without a main class is told which
         while given:
             if given[0] in self.dropped.get(name, ()):
                 del given[:2]
             else:
-                args.append(self.placed(given.pop(0)))
-        env = {k: v for k, v in {**{k: self.placed(v) for k, v in env.items()}, **self.settings.get(name, {})}.items() if v != f"$({k})"}
+                args.append(self.placed(name, given.pop(0)))
+        env = {k: v for k, v in {**{k: self.placed(name, v) for k, v in env.items()}, **self.settings.get(name, {})}.items()
+               if v not in (None, f"$({k})") and k not in self.secret}
         folder, workload = self.manifests[name]
         inputs = self.work / f"site-{name}-files"
         inputs.mkdir()
-        overlay = Overlay(self.work / f"site-{name}", folder, config={k: theirs for k, (_, theirs) in self.addresses().items()}, **self.material(name, inputs))
+        overlay = Overlay(self.work / f"site-{name}", folder, config={k: theirs for k, (_, theirs) in self.addresses(name).items()}, **self.material(name, inputs))
         overlay.compare(workload, args + self.added.get(name, []), env)
         pod = overlay.apply(workload)
         self.started[name] = overlay, workload, pod
         self.processes[name] = follow(pod, open(self.work / f"{name}.log", "w", encoding="utf-8"))
         self.wait(lambda: ready in (self.work / f"{name}.log").read_text(encoding="utf-8", errors="replace"), f"{name} is not ready", 90)
+
+    def kill_service(self, name):
+        """The end of a process that gets no time to do anything."""
+        overlay, workload, pod = self.started.pop(name)
+        kubectl("scale", f"{overlay.workload(workload)['kind'].lower()}/{workload}", "--replicas=0")
+        kubectl("delete", "pod", pod["metadata"]["name"], "--grace-period=0", "--force", "--ignore-not-found")
+        self.processes.pop(name).wait(timeout=60)
 
     def stop_service(self, name):
         """The exit code after SIGTERM."""
@@ -213,12 +237,13 @@ class Services:
     def container_up(self, role, image, *ports, **settings):
         """The same container as a pod, at the same ports of this host: deploy/test/kind.yaml leads them to a port of the node."""
         reference = json.loads((ROOT / "stack-lock.json").read_text(encoding="utf-8"))["images"][image]
-        inside, user = {"hivemq-ce": (1883, 10000), "kafka": (9092, 1000)}[image]
+        serves, inside, user = {"hivemq-ce": ("mqtt", 1883, 10000), "kafka": ("kafka", 9092, 1000), "postgres": ("database", 5432, 999),
+                                "temporal-auto-setup": ("temporal", 7233, 1000)}[image]
         if image == "kafka":  # one listener for the pods and one for this host, each with the name it is reached by
             settings["KAFKA_LISTENERS"] += f",INSIDE://:{inside}"
             settings["KAFKA_ADVERTISED_LISTENERS"] += f",INSIDE://{role}:{inside}"
             settings["KAFKA_LISTENER_SECURITY_PROTOCOL_MAP"] += ",INSIDE:PLAINTEXT"
-        labels = {"yggdrasil/serves": "kafka" if image == "kafka" else "mqtt", "test": role}
+        labels = {"yggdrasil/serves": serves, "test": role, **({"yggdrasil/database": "yes"} if serves == "temporal" else {})}
         container = {"name": role, "image": reference, "env": [{"name": k, "value": str(v)} for k, v in settings.items()],
                      "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}}
         spec = {"automountServiceAccountToken": False, "enableServiceLinks": False, "containers": [container],
@@ -229,7 +254,7 @@ class Services:
              "template": {"metadata": {"labels": labels}, "spec": spec}}},
             {"apiVersion": "v1", "kind": "Service", "metadata": {"name": role}, "spec": {"type": "NodePort", "selector": {"test": role},
              "ports": [{"name": "inside", "port": inside, "targetPort": inside}, *doors]}},
-            {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy", "metadata": {"name": role}, "spec": {"podSelector": {"matchLabels": {"test": role}},
+            {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy", "metadata": {"name": f"test-{role}"}, "spec": {"podSelector": {"matchLabels": {"test": role}},
              "policyTypes": ["Ingress"], "ingress": [{"ports": [{"port": p} for p in sorted({inside, *(theirs for _, theirs in ports)})]}]}}]
         kubectl("apply", "-f", "-", text=json.dumps({"apiVersion": "v1", "kind": "List", "items": objects}))
         return role
@@ -237,8 +262,11 @@ class Services:
     def container_log(self, name):
         return kubectl("logs", f"deployment/{name}", ok=False).stdout  # nothing until the image is there
 
-    def container_exec(self, name, *argv):
-        return command("exec", f"deployment/{name}", "--", *argv)
+    def container_exec(self, name, *argv, stdin=False):
+        return command("exec", *(("-i",) if stdin else ()), f"deployment/{name}", "--", *argv)
+
+    def container_address(self, name):
+        return name
 
     def container_down(self, name):
         """The cluster goes as a whole."""
