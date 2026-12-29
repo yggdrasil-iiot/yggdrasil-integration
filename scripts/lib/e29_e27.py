@@ -64,7 +64,7 @@ class E27(cluster.Services, e27.E27):
         self.kill_service(name)
 
     def record(self):
-        self.ledger()
+        self.copy_ledger()
         whole = cluster.items(cluster.kubectl("create", "--dry-run=client", "-o", "json", "-k", cluster.ROOT / "deploy/line1").stdout)
         self.cases.update({
             "cluster-every-service-was-one-pod-that-never-restarted": all(cluster.ran(pod) for _, _, pod in self.started.values()),

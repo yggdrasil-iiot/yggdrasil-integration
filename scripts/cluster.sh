@@ -40,6 +40,7 @@ image() {
   mkdir -p "$context/app"
   # shellcheck disable=SC2046
   cp $(jars "$1") "$context/app/app.jar"
+  cp deploy/images/logback.xml "$context/"
   docker build -q -t "yggdrasil/$1:locked" -f deploy/images/service.Dockerfile "$context" >/dev/null
 }
 

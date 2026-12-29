@@ -76,6 +76,7 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
 
     def outage(self, empty):
         """The broker goes, the tool goes on and stops, the pod is killed, the broker comes back, and the tool goes on."""
+        self.plant(f"stand {UNITS[0]} {self.visit}")
         cluster.kubectl("scale", "deployment/telemetry", "--replicas=0")
         cluster.kubectl("wait", "--for=delete", "pod", "-l", "test=telemetry", "--timeout=60s")
         begun = int(time.time() * 1000)
@@ -91,6 +92,8 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         self.follow_service("muninn-results", f"waiting for host host-{RESULT_EDGE}")
         self.plant(f"stand {UNITS[0]} {self.visit}")
         time.sleep(20)
+        self.plant("leave")  # what reads the topic ends when nothing arrives for a while
+        time.sleep(3)
         return begun, ended
 
     def story(self):

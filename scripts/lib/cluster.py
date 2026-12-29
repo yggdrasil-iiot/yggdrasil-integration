@@ -10,6 +10,7 @@ import pathlib
 import subprocess
 import tarfile
 import threading
+import time
 
 ROOT = pathlib.Path(__file__).parents[2]
 STATE = ROOT / "work/cluster"
@@ -173,7 +174,7 @@ class Services:
 
     def __init__(self, a):
         super().__init__(a)
-        self.started, self.lock = {}, threading.Lock()
+        self.started, self.lock, self.copied = {}, threading.Lock(), float("-inf")
 
     # -- to be said by the gate: what is where ---------------------------------------------------------
 
@@ -301,15 +302,23 @@ class Services:
 
     # -- what the gate reads of a service --------------------------------------------------------------
 
+    def events(self, command_id):
+        self.copy_ledger(0.3)
+        return super().events(command_id)
+
     def ledger(self):
-        """Heimdall's ledger is on its volume. This host gets a copy of it, whole lines only, before anybody reads it here."""
+        self.copy_ledger(2)  # the live folder asks five times a second, and every copy starts a process in the pod
+        return super().ledger()
+
+    def copy_ledger(self, age=0):
+        """Heimdall's ledger is on its volume. This host gets a copy of it, whole lines only, unless its last one is younger than `age` seconds."""
         with self.lock:
-            if "heimdall" in self.started:
+            if "heimdall" in self.started and time.monotonic() - self.copied >= age:
                 pod = self.started["heimdall"][2]["metadata"]["name"]
                 told = subprocess.run(command("exec", pod, "-c", "heimdall", "--", "sh", "-c", "cd /data && if [ -d ledger ]; then tar -cf - ledger; fi"), capture_output=True)
                 if told.stdout and told.returncode in (0, 1):  # 1: a file grew while it was read
                     self.unpack(told.stdout)
-        return super().ledger()
+                self.copied = time.monotonic()
 
     def unpack(self, content):
         path = self.work / "ledger.tar"

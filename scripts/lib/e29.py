@@ -11,10 +11,19 @@ Its report gets the checks of the cluster as well.
 import importlib
 import json
 import pathlib
+import signal
 import sys
+
+MINUTES = 20
+
+
+def late(*_):
+    raise TimeoutError(f"not over after {MINUTES} minutes")
 
 
 def main():
+    signal.signal(signal.SIGALRM, late)  # rather than CI ending the job, which leaves no log
+    signal.alarm(MINUTES * 60)
     item, sys.argv = sys.argv[1], sys.argv[1:]
     name = {"e23": "Pair", "e25": "E25", "e27": "E27", "restart": "E25"}[item]
     here = importlib.import_module(f"e29_{item}")

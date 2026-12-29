@@ -50,5 +50,5 @@ class E25(cluster.Services, e25.E25):
         self.cases[f"cluster-{name}-wrote-what-it-had-and-stopped"] = True
 
     def keep_line(self):
-        self.ledger()
+        self.copy_ledger()
         super().keep_line()
