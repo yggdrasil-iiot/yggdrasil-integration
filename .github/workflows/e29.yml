@@ -39,6 +39,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Keep the simulator's ports from outgoing connections
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=48400-48420
       - name: Run it
         run: bash scripts/run-e29.sh ${{ matrix.item }}
       - name: Upload the report

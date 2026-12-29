@@ -1,0 +1,25 @@
+{
+  "liveScenarioVersion": 1,
+  "name": "e33",
+  "scanMs": 800,
+  "muninnPeriodMs": 100,
+  "seed": 20261230,
+  "occupancy": {"emit": true, "source": "mes-line2"},
+  "toolActivity": {"startAfterEnter": 10400, "endBeforeLeave": 2400, "torque": {"min": 0.0, "max": 0.0}},
+  "visits": [
+    {"visitId": "V1", "unit": "UNIT0000000000001", "station": "body-line:weld-cell", "enter": 12000, "leave": 36000, "tools": ["weld-robot1", "weld-robot2"], "visitSeq": 1},
+    {"visitId": "V2", "unit": "UNIT0000000000002", "station": "body-line:weld-cell", "enter": 48000, "leave": 72000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 2},
+    {"visitId": "V3", "unit": "UNIT0000000000003", "station": "body-line:weld-cell", "enter": 84000, "leave": 108000, "tools": ["weld-robot1"], "visitSeq": 3},
+    {"visitId": "V4", "unit": "UNIT0000000000002", "station": "body-line:weld-cell", "enter": 124000, "leave": 148000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 4},
+    {"visitId": "V5", "unit": "UNIT0000000000004", "station": "body-line:weld-cell", "enter": 160000, "leave": 200000, "tools": ["weld-robot1", "weld-robot2", "weld-robot3"], "visitSeq": 5}
+  ],
+  "incidents": [
+    {
+      "incidentId": "inc-electrode", "equipment": "body-line:weld-cell:weld-robot1", "kind": "tool-check-failed",
+      "evidenceRef": "urn:line2:qms:inc-electrode", "source": "qms-line2",
+      "revisions": [
+        {"revision": 1, "at": 208000, "status": "closed", "suspectFrom": {"visit": "V3", "at": "enter"}, "suspectTo": {"visit": "V4", "at": "leave"}}
+      ]
+    }
+  ]
+}
