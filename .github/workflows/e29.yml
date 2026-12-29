@@ -4,6 +4,7 @@ name: e29
 on:
   pull_request:
   workflow_dispatch:
+  push: {branches: [feat/e29-line2]}
 
 permissions:
   contents: read
@@ -14,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        item: [e23]
+        item: [e23, e25]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -1,0 +1,37 @@
+# What Line2/Station3 says of itself.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [../../muninn]
+nameSuffix: -line2-station3
+labels: [{pairs: {app.kubernetes.io/instance: line2-station3}, includeSelectors: true}]
+patches:
+  - target: {kind: StatefulSet, name: muninn}
+    patch: |
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata: {name: muninn}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: muninn
+                args:
+                  - feed
+                  - /site/definitions
+                  - station-model
+                  - "1.0.0"
+                  - $(PLANT_URL)
+                  - urn:bifrost:opcua:sim
+                  - Line2/Station3
+                  - $(TELEMETRY_URL)
+                  - line2
+                  - line2-station3
+                  - --hierarchy
+                  - /site/registry/mappings
+                  - line2-quality
+                  - station3
+                  - --session
+                  - "250"
+                  - --primary-host
+                  - host-line2-station3

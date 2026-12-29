@@ -1,0 +1,5 @@
+# Tells a Muninn that keeps its samples on disk which of them are in Kafka. Needs ConfigMap "site" with KAFKA and TELEMETRY_URL.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [confirm.yaml]

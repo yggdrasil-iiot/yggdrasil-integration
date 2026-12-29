@@ -20,7 +20,9 @@ work/e25-venv-oracle/bin/python -m pip install -q -e work/src/forseti/oracle &
 (cd work/src/muninn && mvn -q -B -ntp package -DskipTests && mvn -q -B -ntp -f confirm/pom.xml package -DskipTests) &
 (cd work/src/forseti && mvn -q -B -ntp -pl cli,bridge,loop -am package -DskipTests) &
 for job in $(jobs -p); do wait "$job"; done
-work/e25-venv/bin/python scripts/lib/e25.py --src work/src --python "$PWD/work/e25-venv-oracle/bin/python" --out work/e25 \
+entry=(scripts/lib/e25.py)
+if [ -n "${E29:-}" ]; then bash scripts/cluster.sh up heimdall muninn bridge confirm; entry=(scripts/lib/e29.py e25); fi  # the same story in a cluster: run-e29.sh
+work/e25-venv/bin/python "${entry[@]}" --src work/src --python "$PWD/work/e25-venv-oracle/bin/python" --out work/e25 \
   --broker-port "${E25_BROKER_PORT:-1894}" --telemetry-port "${E25_TELEMETRY_PORT:-1895}" --sim-port "${E25_SIM_PORT:-48414}" --kafka-port "${E25_KAFKA_PORT:-9095}" || code=$?
 [ ! -f work/e25/report.json ] || cp work/e25/report.json "reports/$RUN_ID/summary.json"
 [ ! -d work/e25/recording ] || cp -r work/e25/recording "reports/$RUN_ID/"

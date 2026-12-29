@@ -60,6 +60,7 @@ class Stack:
     """Everything that runs, and nothing else: what is started here is stopped here."""
 
     visit, streams, sim_options = VISIT, ("line2",), ()  # the visit the tool names, the streams two people publish, and options of the simulator
+    plant_host = "localhost"  # where the simulator listens
 
     def __init__(self, a):
         self.a, self.processes, self.broker = a, {}, None
@@ -69,7 +70,7 @@ class Stack:
             d.mkdir(parents=True)
         self.bifrost, self.sindri_src = a.src / "bifrost", a.src / "sindri"
         self.jar = {n: self.bifrost / n / "target" / f"bifrost-{n}.jar" for n in ("gates", "heimdall", "sim")}
-        self.opcua = f"opc.tcp://localhost:{a.sim_port}"
+        self.opcua = f"opc.tcp://{self.plant_host}:{a.sim_port}"
         self.mqtt = f"tcp://localhost:{a.broker_port}"
 
     def run(self, *argv, ok=(0,), **env):
@@ -101,6 +102,27 @@ class Stack:
     def plant(self, command):
         self.processes["plant"].stdin.write(command + "\n")
         self.processes["plant"].stdin.flush()
+
+    # -- containers: what a site has already ----------------------------------------------------------
+
+    def container_up(self, role, image, *ports, **settings):
+        """Runs an image that stack-lock.json names, with (port of this host, port of the container). Returns the container's name."""
+        reference = json.loads((pathlib.Path(__file__).parents[2] / "stack-lock.json").read_text(encoding="utf-8"))["images"][image]
+        name = f"yggdrasil-{type(self).__name__.lower()}-{role}-{os.getpid()}"
+        self.run("docker", "run", "-d", "--rm", "--name", name, *(x for ours, theirs in ports for x in ("-p", f"127.0.0.1:{ours}:{theirs}")),
+                 *(x for k, v in settings.items() for x in ("-e", f"{k}={v}")), reference)
+        return name
+
+    def container_log(self, name):
+        return self.run("docker", "logs", name).stdout
+
+    def container_exec(self, name, *argv):
+        """The command that runs this in the container."""
+        return ["docker", "exec", name, *argv]
+
+    def container_down(self, name):
+        if name:
+            subprocess.run(["docker", "stop", "-t", "2", name], capture_output=True)
 
     def ledger(self):
         return sorted((self.work / "ledger/commands").rglob("*.jsonl"))
@@ -163,19 +185,16 @@ class Stack:
 
         thumbprint = self.run("java", "-cp", self.jar["heimdall"], "yggdrasil.bifrost.heimdall.EdgeIdentity", "--print-thumbprint", self.work / "edge-pki",
                               f"urn:bifrost:heimdall:{GROUP.replace(':', '-')}:{EDGE}").stdout.strip()
-        image = json.loads((pathlib.Path(__file__).parents[2] / "stack-lock.json").read_text(encoding="utf-8"))["images"]["hivemq-ce"]
-        name = f"yggdrasil-{type(self).__name__.lower()}-{os.getpid()}"
-        self.run("docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{self.a.broker_port}:1883", "-e", "HIVEMQ_ALLOW_ALL_CLIENTS=true", image)
-        self.broker = name
+        self.broker = self.container_up("broker", "hivemq-ce", (self.a.broker_port, 1883), HIVEMQ_ALLOW_ALL_CLIENTS="true")
         certificate = self.work / "sim-server.der"
-        self.start("sim", "OPC-UA sim listening", "java", *self.sim_options, "-jar", self.jar["sim"], SIM_BIND_PORT=str(self.a.sim_port), SIM_REQUIRE_IDENTITY="on",
+        self.start("sim", "OPC-UA sim listening", "java", *self.sim_options, "-jar", self.jar["sim"], SIM_BIND_HOST=self.plant_host, SIM_BIND_PORT=str(self.a.sim_port), SIM_REQUIRE_IDENTITY="on",
                    SIM_GOVERNED_THUMBPRINT=self.governed(thumbprint), SIM_SERVER_CERT_OUT=str(certificate))
         shutil.copy(certificate, self.work / "trust/trusted/certs")
         self.controller()
         self.run(sys.executable, self.bifrost / "scripts/line2-joining-bundle.py", self.work / "bundle", certificate)
         self.gates("mapping", "approve", registry, self.work / "bundle", "approval-e15", *self.signers())
         self.gates("mapping", "publish", registry, self.work / "bundle", "line2-joining", "1.0.0", "--approval", "approval-e15", *self.signers())
-        self.wait(lambda: "Started HiveMQ in" in self.run("docker", "logs", name).stdout, "the broker is not ready", 90)
+        self.wait(lambda: "Started HiveMQ in" in self.container_log(self.broker), "the broker is not ready", 90)
         self.start("heimdall", "[BRIDGE] ready", "java", "-jar", self.jar["heimdall"], MQTT_URL=self.mqtt, OPCUA_URL=self.opcua, SPB_GROUP=GROUP, SPB_EDGE=EDGE,
                    HEALTH_PORT="0", REGISTRY_PATH=str(registry), POLICY_PATH=str(registry / "policy.json"), COMMAND_LEDGER_PATH=str(self.work / "ledger"),
                    HEIMDALL_IDENTITY_DIR=str(self.work / "edge-pki"), HEIMDALL_SERVER_TRUST_DIR=str(self.work / "trust"),
@@ -185,8 +204,7 @@ class Stack:
         for p in reversed(self.processes.values()):
             p.kill()
             p.wait()
-        if self.broker:
-            subprocess.run(["docker", "stop", "-t", "2", self.broker], capture_output=True)
+        self.container_down(self.broker)
         shutil.rmtree(self.work / "keys", ignore_errors=True)  # private keys live for this run only
 
     # -- the five steps ------------------------------------------------------------------------------

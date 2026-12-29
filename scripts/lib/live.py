@@ -81,8 +81,8 @@ class Live:
     def follow(self, topic):
         """Every message of a topic from the first one on, as the recorder writes it."""
         shown = [x for p in ("print.timestamp=true", "print.partition=true", "print.offset=true", "print.key=true", f"key.separator={MARK}") for x in ("--formatter-property", p)]
-        reader = subprocess.Popen(["docker", "exec", self.stack.kafka, "/opt/kafka/bin/kafka-console-consumer.sh", "--bootstrap-server",
-                                   f"localhost:{self.stack.a.kafka_port}", "--topic", topic, "--from-beginning", *shown], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        reader = subprocess.Popen(self.stack.container_exec(self.stack.kafka, "/opt/kafka/bin/kafka-console-consumer.sh", "--bootstrap-server",
+                                   f"localhost:{self.stack.a.kafka_port}", "--topic", topic, "--from-beginning", *shown), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         for line in reader.stdout:
             stamp, partition, offset, key, value = line.decode("utf-8").rstrip("\r\n").split(MARK, 4)
             if topic == "ot.messages":

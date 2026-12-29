@@ -31,3 +31,26 @@ spec:
   policyTypes: [Egress]
   egress:
     - to: [{ipBlock: {cidr: 192.0.2.1/32}}]
+---
+# The brokers and Kafka, where they run in this namespace. A site that has them elsewhere puts their addresses here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mqtt
+spec:
+  podSelector: {matchLabels: {yggdrasil/mqtt: "yes"}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {yggdrasil/serves: mqtt}}}]
+      ports: [{port: 1883}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kafka
+spec:
+  podSelector: {matchLabels: {yggdrasil/kafka: "yes"}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {yggdrasil/serves: kafka}}}]
+      ports: [{port: 9092}]

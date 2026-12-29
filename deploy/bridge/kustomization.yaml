@@ -1,0 +1,6 @@
+# Forseti's bridge from one MQTT broker to Kafka. Needs, from the kustomization that uses it: its arguments, and ConfigMap
+# "site" with the addresses they name. The topics have to be there before it starts.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [bridge.yaml]

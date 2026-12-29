@@ -1,0 +1,6 @@
+# One Muninn: it reads one device and is one Sparkplug edge node. Needs, from the kustomization that uses it: its arguments,
+# ConfigMap "site" with the addresses they name, and ConfigMap "release" with registry.tgz and definitions.tgz.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [muninn.yaml]

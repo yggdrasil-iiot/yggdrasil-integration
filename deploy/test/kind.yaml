@@ -1,4 +1,4 @@
-# The cluster of gate E29. The gate reaches what runs in it at these ports of the host, the same ones that E23 uses without a cluster.
+# The cluster of gate E29. The gate reaches what runs in it at these ports of the host, the same ones that the other gates use without a cluster.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -7,3 +7,6 @@ nodes:
     extraPortMappings:
       - {containerPort: 30407, hostPort: 48407, listenAddress: 127.0.0.1}  # E23: the twin
       - {containerPort: 30417, hostPort: 48417, listenAddress: 127.0.0.1}  # E23: the twin that starts late
+      - {containerPort: 30894, hostPort: 1894, listenAddress: 127.0.0.1}    # E25: the broker of the commands
+      - {containerPort: 30895, hostPort: 1895, listenAddress: 127.0.0.1}    # E25: the broker of the devices
+      - {containerPort: 30095, hostPort: 9095, listenAddress: 127.0.0.1}    # E25: Kafka

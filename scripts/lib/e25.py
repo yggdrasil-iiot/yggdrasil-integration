@@ -158,9 +158,7 @@ class E25(e21.E21):
 
     def up(self):
         self.kafka_up(KAFKA_NUM_PARTITIONS=6)
-        image = load(ROOT / "stack-lock.json")["images"]["hivemq-ce"]
-        self.telemetry_broker = f"yggdrasil-e25-telemetry-{self.a.telemetry_port}"
-        self.run("docker", "run", "-d", "--rm", "--name", self.telemetry_broker, "-p", f"127.0.0.1:{self.a.telemetry_port}:1883", "-e", "HIVEMQ_ALLOW_ALL_CLIENTS=true", image)
+        self.telemetry_broker = self.container_up("telemetry", "hivemq-ce", (self.a.telemetry_port, 1883), HIVEMQ_ALLOW_ALL_CLIENTS="true")
         e15.Stack.up(self)
         self.publish_rules()
         self.publish_definitions([*sorted(set(MODELS.values())), JOINING, RESULTS])
@@ -176,7 +174,7 @@ class E25(e21.E21):
         write(self.work / "pins-bridge.json", {**load(self.work / "pins.json"), RESULT_DEVICE: digest(self.result_definition)})
         write(self.work / "joining-devices.json", [RESULT_DEVICE])
         self.kafka_ready()
-        self.wait(lambda: "Started HiveMQ in" in self.run("docker", "logs", self.telemetry_broker).stdout, "the second broker is not ready", 90)
+        self.wait(lambda: "Started HiveMQ in" in self.container_log(self.telemetry_broker), "the second broker is not ready", 90)
 
         # The joining process of the tool. Forseti's bridge takes one definition per device, so this goes over the other broker.
         self.joining_up()
@@ -217,8 +215,7 @@ class E25(e21.E21):
 
     def down(self):
         super().down()
-        if self.telemetry_broker:
-            subprocess.run(["docker", "stop", "-t", "2", self.telemetry_broker], capture_output=True)
+        self.container_down(self.telemetry_broker)
 
     # -- the run and its verdicts ----------------------------------------------------------------------
 
