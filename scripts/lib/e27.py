@@ -195,7 +195,8 @@ class E27(e15.Stack):
     def device(self):
         return read_lines(self.recording / "device.jsonl")[-1]["values"] if (self.recording / "device.jsonl").read_text(encoding="utf-8").endswith("\n") else self.device()
 
-    def story(self):
+    def prepare(self):
+        """The mixer as it is to be before the run."""
         for node, value in BEFORE.items():
             cmd = str(uuid.uuid4())
             self.run("java", "-cp", self.jar["heimdall"], "yggdrasil.bifrost.heimdall.RogueNcmd", node, value, "Double", "--cmd-id", cmd, "--sign", WRITER, self.key(WRITER),
@@ -205,6 +206,8 @@ class E27(e15.Stack):
         self.wait(lambda: (self.device()["Line1/Mixer1.Rpm"], self.device()["Line1/Mixer1.Temp"]) == (BEFORE[RPM], BEFORE[TEMP]), "the mixer does not show the values it was given")
         time.sleep(3)
 
+    def story(self):
+        self.prepare()
         (self.relay / "arm").touch()
         self.at("asked")
         self.ask("POST", "/reconciliations", {"reconciliationId": RUN, "nodes": ["recipe.rpmSetpoint", "recipe.tempSetpoint"], "source": "e27", "proposalRef": "e27"}, record=True,

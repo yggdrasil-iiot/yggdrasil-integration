@@ -10,6 +10,8 @@ spec:
     metadata:
       labels: {app.kubernetes.io/name: hermod-worker, yggdrasil/plant: "yes", yggdrasil/database: "yes", yggdrasil/temporal: "yes", yggdrasil/mqtt: "yes"}
     spec:
+      # Asked to stop, the worker finishes the steps it has: a command waits up to 45 seconds for its answer.
+      terminationGracePeriodSeconds: 60
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}

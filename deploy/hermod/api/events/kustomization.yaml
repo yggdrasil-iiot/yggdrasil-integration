@@ -1,0 +1,20 @@
+# The control plane publishes what happens to a run as a Sparkplug edge node, spBv1.0/Hermod/.../Governance. Needs MQTT_URL in
+# ConfigMap "site". A site adds this under `components`.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target: {kind: Deployment, name: hermod-api}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: hermod-api}
+      spec:
+        template:
+          metadata:
+            labels: {yggdrasil/mqtt: "yes"}
+          spec:
+            containers:
+              - name: hermod-api
+                env:
+                  - {name: HERMOD_EMIT_MODE, value: sparkplug}
+                  - {name: HERMOD_EMIT_MQTT_URL, value: $(MQTT_URL)}
