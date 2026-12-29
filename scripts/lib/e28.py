@@ -10,11 +10,12 @@ by hand for two moments: while the doors of a car are still off, and at the end.
   holds   which cars a quality incident concerns, at the door station that no car ever visits and at the marriage
 
 Every answer is worked out a second time here, from the published files alone, and that working-out is then made wrong in the
-ways that are easy to get wrong. Each of them must give another answer.
+ways that are easy to get wrong. Each of them must give another answer. The run leaves one recording for the 3D scene.
 """
 
 import argparse
 import copy
+import hashlib
 import json
 import pathlib
 import shutil
@@ -247,6 +248,19 @@ def agrees(answers, found):
     return all(same[what](sheet, found[moment_][what]) for what in same for moment_, sheet in answers[what].items())
 
 
+def record(out, registry, records, found):
+    """What the 3D scene replays: the files Sindri published by the end, and what it answered at the two moments."""
+    out.mkdir()
+    for name in ("genealogy.jsonl", "occupancy.jsonl", "incidents.jsonl"):
+        shutil.copyfile(records["final"] / name, out / name)
+    asked = {"early": ASKED, "final": PLANT["late"]["to"] + 10}
+    (out / "answers.json").write_text(json.dumps({m: {"askedAt": moment(asked[m]), **found[m]} for m in asked}, indent=2) + "\n", encoding="utf-8", newline="\n")
+    head = json.loads((registry / f"mappings/heads/{e19.STREAM}.json").read_text(encoding="utf-8"))
+    files = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(out.iterdir())}
+    (out / "recording.json").write_text(json.dumps({"id": "E28", "release": {k: head[k] for k in ("id", "version", "sha256")}, "files": files}, indent=2) + "\n",
+                                        encoding="utf-8", newline="\n")
+
+
 def main():
     p = argparse.ArgumentParser()
     for name in ("src", "gates", "out"):
@@ -314,6 +328,7 @@ def main():
     }
     report = {"id": "E28", "outcome": "PASS" if all(cases.values()) else "FAIL", "cases": cases, "sindri": found, "workedOut": again, "madeInto": into,
               "wrongWays": wrong, "refused": refused, "changedAnswers": len(sheets), "unnoticed": unnoticed, "events": len(clouds), "eventsOfParts": len(of_parts)}
+    record(a.out / "recording", registry, records, found)
     text = json.dumps(report, indent=2) + "\n"
     (a.out / "report.json").write_text(text, encoding="utf-8", newline="\n")
     print(text)
