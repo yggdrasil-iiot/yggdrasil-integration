@@ -1,0 +1,88 @@
+{
+  "description": "Six welded bodies go through the whole paint line, one a minute. Every body goes through the line once before anything is painted again. Times are seconds after the start of e17; the times of a step are seconds after the body comes to the dip tank.",
+  "stations": {
+    "weld": "synthetic-site:body-line:weld-cell",
+    "dip": "synthetic-site:paint-line:pt-ed-cell",
+    "dip-oven": "synthetic-site:paint-line:ed-oven",
+    "sealer": "synthetic-site:paint-line:sealer-cell",
+    "primer": "synthetic-site:paint-line:primer-booth",
+    "base": "synthetic-site:paint-line:paint-booth",
+    "clear": "synthetic-site:paint-line:clear-booth",
+    "oven": "synthetic-site:paint-line:paint-oven",
+    "inspect": "synthetic-site:paint-line:paint-inspect"
+  },
+  "coats": [
+    {"layer": "e-coat", "station": "dip", "cure": {"station": "dip-oven", "seconds": 150}},
+    {"layer": "sealer", "station": "sealer"},
+    {"layer": "primer", "station": "primer"},
+    {"layer": "base", "station": "base"},
+    {"layer": "clear", "station": "clear", "cure": {"station": "oven", "seconds": 150}}
+  ],
+  "inspections": {
+    "sedan": [{"characteristic": "film-build", "station": "inspect", "uom": "4H", "min": 95, "max": 140}, {"characteristic": "surface", "station": "inspect"}],
+    "suv": [{"characteristic": "film-build", "station": "inspect", "uom": "4H", "min": 105, "max": 150}, {"characteristic": "surface", "station": "inspect"}]
+  },
+  "paint": {
+    "ED1": "grey",
+    "SL1": "white",
+    "PR1": "grey",
+    "PR2": "grey",
+    "R1": "red",
+    "W1": "white",
+    "W2": "white",
+    "B1": "blue",
+    "CL1": "clear",
+    "CL2": "clear"
+  },
+  "cars": {
+    "1": {"model": "sedan", "base": "R1", "primer": ["PR1", "PR2"], "film": 118},
+    "2": {"model": "suv", "base": "W1", "film": 97},
+    "3": {"model": "sedan", "base": "B1", "film": 112, "oven": [555, 695]},
+    "4": {"model": "suv", "base": "W1", "film": 121, "surface": false},
+    "5": {"model": "sedan", "base": "R1", "film": 109},
+    "6": {"model": "suv", "base": "B1", "film": 124, "surface": false}
+  },
+  "weld": {
+    "from": 600,
+    "every": 60
+  },
+  "line": {
+    "from": 1000,
+    "every": 60
+  },
+  "steps": {
+    "dip": [0, 110],
+    "e-coat": [10, 100],
+    "dip-oven": [120, 290],
+    "sealer": [300, 340],
+    "primer": [360, 400],
+    "base": [420, 460],
+    "clear": [480, 520],
+    "oven": [540, 710],
+    "inspect": [720, 770],
+    "inspection": [730, 760]
+  },
+  "again": [
+    {"unit": 2, "repair": ["film-build"], "at": [2080, 2130]},
+    {"unit": 2, "coat": "clear", "batch": "CL2", "at": [2190, 2230], "reason": "too-thin"},
+    {"unit": 2, "stay": "oven", "at": [2250, 2420]},
+    {"unit": 2, "results": {"film-build": 126, "surface": true}, "at": [2440, 2490]},
+    {"unit": 3, "stay": "oven", "at": [1960, 2040]},
+    {"unit": 3, "stay": "oven", "at": [2100, 2270]},
+    {"unit": 4, "repair": ["surface"], "at": [2140, 2190]},
+    {"unit": 4, "coat": "base", "batch": "W2", "at": [2290, 2330], "reason": "dust"},
+    {"unit": 4, "coat": "clear", "batch": "CL2", "at": [2440, 2480], "reason": "dust"},
+    {"unit": 4, "stay": "oven", "at": [2500, 2670]},
+    {"unit": 6, "repair": ["surface"], "at": [2240, 2290]},
+    {"unit": 6, "results": {"surface": true}, "at": [2350, 2400]}
+  ],
+  "incidents": {
+    "dip-oven-hot": {"equipment": "dip-oven", "kind": "gauge-drift", "suspect": [1480, 1525], "reported": 1600},
+    "primer-pump": {"equipment": "primer", "kind": "tool-check-failed", "suspect": [1380, 1480], "reported": 2500}
+  },
+  "asked": {
+    "early": 2050,
+    "middle": 2340,
+    "final": 2700
+  }
+}
