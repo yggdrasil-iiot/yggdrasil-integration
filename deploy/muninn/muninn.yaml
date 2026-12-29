@@ -21,8 +21,8 @@ spec:
           args:
             - |
               mkdir -p /site/registry /site/definitions
-              tar -xzf /release/registry.tgz -C /site/registry
-              tar -xzf /release/definitions.tgz -C /site/definitions
+              cat /release/registry.tgz* | tar -xz -C /site/registry
+              cat /release/definitions.tgz* | tar -xz -C /site/definitions
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: site, mountPath: /site}

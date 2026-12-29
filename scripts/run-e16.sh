@@ -4,7 +4,7 @@
 #
 #   bash scripts/run-e16.sh        # exit 0 PASS, 1 FAIL or an error
 #
-# Needs Docker, Java 17+, Maven, Python 3.11+ and git, and the ports E16_BROKER_PORT (1888) and E16_SIM_PORT (48403).
+# Needs Docker, Java 17+, Maven, Python 3.11+, git and kubectl, and the ports E16_BROKER_PORT (1888) and E16_SIM_PORT (48403).
 # E16_TOOLS (100) and E16_WRONG (5) set the size of the line and how many of its register rows are wrong.
 # Writes reports/<RUN_ID>/ with the report and both preflight reports, and work/e16/.
 set -euo pipefail
