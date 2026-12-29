@@ -1,0 +1,33 @@
+{
+  "description": "Written by hand from plant.json. 'early' is second 3230: cars 1 and 2 have left the line, car 3 stands in doors-on and its doors are not back yet, car 4 is filled, car 5 gets its wheels and car 6 meets its battery. 'final' is after car 6 went back for its second seat.",
+  "parts": {
+    "early": {
+      "1": ["D101", "D201", "L11", "L12", "C1", "S01", "S02", "G1", "E1", "W01", "W02", "W03", "W04"],
+      "2": ["D105", "D202", "L13", "L14", "C2", "S03", "S04", "G2", "B1", "W05", "W06", "W07", "W08"],
+      "3": ["C3", "S05", "S06", "G3", "E2", "W09", "W10", "W11", "W12"],
+      "4": ["C4", "S07", "S08", "G4", "B2", "W13", "W14", "W15", "W16"],
+      "5": ["C5", "S09", "S10", "G5", "E3"],
+      "6": ["C6", "S11", "G6"]
+    },
+    "final": {
+      "1": ["D101", "D201", "L11", "L12", "C1", "S01", "S02", "G1", "E1", "W01", "W02", "W03", "W04"],
+      "2": ["D105", "D202", "L13", "L14", "C2", "S03", "S04", "G2", "B1", "W05", "W06", "W07", "W08"],
+      "3": ["D103", "D203", "L15", "L16", "C3", "S05", "S06", "G3", "E2", "W09", "W10", "W11", "W12"],
+      "4": ["D104", "D206", "L17", "L18", "C4", "S07", "S08", "G4", "B2", "W13", "W14", "W15", "W16"],
+      "5": ["D102", "D205", "L19", "L20", "C5", "S09", "S10", "G5", "E3", "W17", "W18", "W19", "W20"],
+      "6": ["D106", "D204", "L21", "L22", "C6", "S11", "S12", "G6", "B3", "W21", "W22", "W23", "W24"]
+    }
+  },
+  "holds": {
+    "early": {
+      "door-tool": {"sure": [], "maybe": [2, 3, 4]},
+      "door-tool-2": {"sure": [], "maybe": [4]},
+      "marriage": {"seen": [3, 4]}
+    },
+    "final": {
+      "door-tool": {"sure": [3], "maybe": [2, 4]},
+      "door-tool-2": {"sure": [4], "maybe": []},
+      "marriage": {"seen": [3, 4]}
+    }
+  }
+}
