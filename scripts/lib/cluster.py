@@ -7,7 +7,9 @@ word by word before it applies anything, so that what a gate shows of a service 
 import json
 import os
 import pathlib
+import shutil
 import subprocess
+import sys
 import tarfile
 import threading
 import time
@@ -51,8 +53,8 @@ def items(text):
 class Overlay:
     """What a site adds to the manifests: a folder with a kustomization of its own."""
 
-    def __init__(self, folder, *resources, config=None, files=None, secrets=None, **more):
-        """config: the addresses. files and secrets: the name of a ConfigMap or Secret, and the files that go into it."""
+    def __init__(self, folder, *resources, config=None, files=None, **more):
+        """config: the addresses. files: the name of a ConfigMap, and the files that go into it."""
         folder.mkdir(parents=True)
 
         def generated(sets):
@@ -65,8 +67,7 @@ class Overlay:
         self.folder = folder
         content = {"apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "namespace": NAMESPACE,
                    "resources": [relative(r, folder) for r in resources],
-                   "configMapGenerator": [{"name": "site", "literals": [f"{k}={v}" for k, v in (config or {}).items()]}, *generated(files)],
-                   "secretGenerator": generated(secrets), **more}
+                   "configMapGenerator": [{"name": "site", "literals": [f"{k}={v}" for k, v in (config or {}).items()]}, *generated(files)], **more}
         (folder / "kustomization.yaml").write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8", newline="\n")  # JSON is YAML
         self.objects = items(kubectl("apply", "-k", folder, "--dry-run=client", "-o", "json").stdout)
 
@@ -122,17 +123,31 @@ class Overlay:
 class Made(Overlay):
     """The folder that scripts/site_deployment.py made for a whole line. A gate starts the services one after the other, so each is applied alone."""
 
-    def __init__(self, folder):
-        self.folder = folder
+    def __init__(self, folder, without=()):
+        """without: the kinds of objects that are left out."""
+        self.folder, self.without = folder, without
         self.objects = items(kubectl("create", "-k", folder, "--dry-run=client", "-o", "json").stdout)
 
-    def apply(self, name):
+    def put(self, name):
         started = self.workload(name)
-        others = [o for o in self.objects if o["kind"] not in ("Deployment", "StatefulSet")]
+        others = [o for o in self.objects if o["kind"] not in ("Deployment", "StatefulSet", *self.without)]
         # By the server: the note that a client leaves on what it applies has no room for a release.
         kubectl("apply", "--server-side", "--force-conflicts", "-f", "-", text=json.dumps({"apiVersion": "v1", "kind": "List", "items": [*others, started]}))
-        kubectl("rollout", "status", f"{started['kind'].lower()}/{name}", "--timeout=180s")
+
+    def apply(self, name):
+        self.put(name)
+        kubectl("rollout", "status", f"{self.workload(name)['kind'].lower()}/{name}", "--timeout=180s")
         return self.pod(name)
+
+    def seal(self):
+        """What README.md tells a person to do about Heimdall's ledger while Heimdall is scaled to none."""
+        kubectl("delete", "job", "heimdall-seal", "--ignore-not-found")
+        kubectl("apply", "--server-side", "-k", self.folder / "seal")
+        done = kubectl("wait", "--for=condition=complete", "job/heimdall-seal", "--timeout=150s", ok=False)
+        told = kubectl("logs", "job/heimdall-seal", ok=False).stdout
+        if done.returncode != 0:
+            raise RuntimeError(f"the ledger was not sealed: {done.stderr}{told[-2000:]}")
+        return told
 
 
 def follow(pod, log):
@@ -175,11 +190,10 @@ def ran(pod):
     return now["metadata"]["uid"] == pod["metadata"]["uid"] and status["restartCount"] == 0 and status["ready"] and status["image"].endswith(":locked")
 
 
-def archive(folder, path):
-    """A folder as a .tgz."""
-    with tarfile.open(path, "w:gz") as t:
-        t.add(folder, ".")
-    return path
+def lose(volume):
+    """A volume is gone. The next pod gets a new, empty one."""
+    kubectl("delete", "job", "heimdall-seal", "--ignore-not-found")  # its pod had the volume
+    kubectl("delete", "pvc", volume, "--timeout=60s")
 
 
 class Services:
@@ -189,10 +203,12 @@ class Services:
     """
 
     plant_host = plant()
-    manifests = {}  # what the gate calls a service: (its folder in deploy/, the name of the workload)
+    manifests = {}  # what the gate calls a service: (its line in deploy/, the name of the workload)
     dropped = {}    # what the gate calls a service: the options, each with a value, that only a process on this host needs
     added = {}      # what the gate calls a service: the arguments a service in a cluster has besides
     settings = {}   # likewise, the environment that is different; None for a variable that is not set
+    # The other gates run Heimdall without the head of its ledger. In a cluster the volume can be lost, and then it has to know.
+    sealed = {"HEALTH_PORT": "8080", "REQUIRE_COMMAND_LEDGER_HEAD": "on", "HEIMDALL_LEDGER_KEY_DIR": "/ledger-key"}
     secret = ()     # the variables that come from a Secret. Their values are not compared: the Secret is made from them
     cases = {}
 
@@ -210,8 +226,8 @@ class Services:
         """A path of this host: the path in a pod."""
         raise NotImplementedError
 
-    def material(self, name, folder):
-        """The files and secrets of a service, for Overlay."""
+    def overlay(self, name, line):
+        """The folder with this service, made for this run from deploy/<line>/site.json."""
         raise NotImplementedError
 
     # -- the services ----------------------------------------------------------------------------------
@@ -237,19 +253,52 @@ class Services:
                 args.append(self.placed(name, given.pop(0)))
         env = {k: v for k, v in {**{k: self.placed(name, v) for k, v in env.items()}, **self.settings.get(name, {})}.items()
                if v not in (None, f"$({k})") and k not in self.secret}
-        folder, workload = self.manifests[name]
-        overlay = self.overlay(name, folder)
+        line, workload = self.manifests[name]
+        overlay = self.overlay(name, line)
         overlay.compare(workload, args + self.added.get(name, []), env)
+        if name == "heimdall":  # as README.md has it: applied, scaled to none, sealed, and started
+            overlay.put(workload)
+            kubectl("wait", "--for=create", "pvc/data-heimdall-0", "--timeout=60s")
+            kubectl("scale", "statefulset/heimdall", "--replicas=0")
+            overlay.seal()
         pod = overlay.apply(workload)
         self.started[name] = overlay, workload, pod
         self.processes[name] = follow(pod, open(self.work / f"{name}.log", "w", encoding="utf-8"))
         self.wait(lambda: ready in (self.work / f"{name}.log").read_text(encoding="utf-8", errors="replace"), f"{name} is not ready", 90)
 
-    def overlay(self, name, folder):
-        """What a site has for this service, made for this run."""
-        inputs = self.work / f"site-{name}-files"
-        inputs.mkdir()
-        return Overlay(self.work / f"site-{name}", folder, config={k: theirs for k, (_, theirs) in self.addresses(name).items()}, **self.material(name, inputs))
+    def make(self, out, given, part=None):
+        """Runs scripts/site_deployment.py. part: the size at which it cuts the release."""
+        site = out.with_name(f"{out.name}.json")
+        site.write_text(json.dumps(given, indent=2) + "\n", encoding="utf-8", newline="\n")
+        done = subprocess.run([sys.executable, str(ROOT / "scripts/site_deployment.py"), str(site), str(out)], capture_output=True, text=True, encoding="utf-8",
+                              env={**os.environ, **({"SITE_PART_BYTES": part} if part else {})})
+        out.with_name(f"{out.name}.log").write_text(done.stdout + done.stderr, encoding="utf-8")
+        if done.returncode != 0:
+            raise RuntimeError(f"site_deployment.py: {done.stdout[-3000:]}{done.stderr[-2000:]}")
+
+    def keep_secret(self, name, *files):
+        """What the tool leaves to a person."""
+        kubectl("create", "secret", "generic", name, *(f"--from-file={p}" for p in files))
+
+    def ledger_key(self, group, edge):
+        """The key that Heimdall signs the head of its ledger with: made outside the cluster, its public half goes into the registry."""
+        key = self.work / "ledger-key"
+        line = self.run("java", "-cp", self.jar["heimdall"], "yggdrasil.bifrost.heimdall.EdgeLedger", "seal", key, self.work / "ledger-of-nobody", group, edge).stdout
+        (self.registry / "identity/edge-keys.jsonl").write_text(line, encoding="utf-8", newline="\n")
+        self.keep_secret("heimdall-ledger-key", *sorted(key.iterdir()))
+
+    def audited(self):
+        """What `gates command-log audit` says of the ledger as it is now, and of a copy without its last entry."""
+        self.copy_ledger()
+        edge, = (p.parent for p in (self.work / "ledger").rglob("ledger.head"))
+        cut = self.work / "ledger-cut"
+        shutil.rmtree(cut, ignore_errors=True)
+        shutil.copytree(edge, cut)
+        last = max(cut.glob("*.jsonl"))
+        last.write_bytes(b"".join(last.read_bytes().splitlines(keepends=True)[:-1]))
+        whole, short = (self.run("java", "-jar", self.jar["gates"], "command-log", "audit", d, "--keys", self.registry, ok=(0, 1)) for d in (edge, cut))
+        return {"cluster-the-ledger-is-whole-and-its-head-is-signed": whole.returncode == 0,
+                "control-the-ledger-without-its-last-entry-is-not": short.returncode == 1 and "command.ledger.behind-head" in short.stdout}
 
     def kill_service(self, name):
         """The end of a process that gets no time to do anything."""
@@ -258,16 +307,16 @@ class Services:
         kubectl("delete", "pod", pod["metadata"]["name"], "--grace-period=0", "--force", "--ignore-not-found")
         self.processes.pop(name).wait(timeout=60)
 
-    def restart_service(self, name, empty=False):
-        """Kills the pod and leaves it to the cluster to start another one; with `empty`, on a new volume."""
+    def restart_service(self, name, meanwhile=None):
+        """Kills the pod and leaves it to the cluster to start another one. `meanwhile` is told the name of the volume, and there is no pod until it is done."""
         overlay, workload, pod = self.started[name]
         reader, target = self.processes.pop(name), f"{overlay.workload(workload)['kind'].lower()}/{workload}"
-        if empty:
+        if meanwhile:
             kubectl("scale", target, "--replicas=0")
         kubectl("delete", "pod", pod["metadata"]["name"], "--grace-period=0", "--force", "--ignore-not-found")
         reader.wait(timeout=60)
-        if empty:
-            kubectl("delete", "pvc", f"data-{pod['metadata']['name']}", "--timeout=60s")
+        if meanwhile:
+            meanwhile(f"data-{pod['metadata']['name']}")
             kubectl("scale", target, "--replicas=1")
 
         def another():
@@ -277,10 +326,12 @@ class Services:
         self.started[name] = overlay, workload, another()
 
     def follow_service(self, name, ready):
-        """The log of the pod that is there now, once it says that it is ready."""
+        """The log of the pod that is there now, once it says that it is ready. Returns the path of it."""
         overlay, workload, pod = self.started[name]
         self.wait(lambda: ready in kubectl("logs", pod["metadata"]["name"], "-c", pod["spec"]["containers"][0]["name"], ok=False).stdout, f"{name} is not ready again", 90)
-        self.processes[name] = follow(pod, open(self.work / f"{name}-{pod['metadata']['uid'][:4]}.log", "w", encoding="utf-8"))
+        log = self.work / f"{name}-{pod['metadata']['uid'][:4]}.log"
+        self.processes[name] = follow(pod, open(log, "w", encoding="utf-8"))
+        return log
 
     def stop_service(self, name):
         """The exit code after SIGTERM."""

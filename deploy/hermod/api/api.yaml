@@ -19,7 +19,7 @@ spec:
         - name: unpack
           image: yggdrasil/hermod:locked
           command: [sh, -ec]
-          args: ["mkdir /site/registry; tar -xzf /release/registry.tgz -C /site/registry"]
+          args: ["mkdir /site/registry; cat /release/registry.tgz* | tar -xz -C /site/registry"]
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: site, mountPath: /site}

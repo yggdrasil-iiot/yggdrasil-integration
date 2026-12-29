@@ -1,11 +1,9 @@
 """E25 in the cluster of E29."""
 
 import hashlib
-import os
-import subprocess
-import sys
 
 import cluster
+import e15
 import e25
 
 
@@ -18,7 +16,7 @@ class E25(cluster.Services, e25.E25):
     # A bridge stops on SIGTERM here, and one that lives for months has to find its broker again.
     dropped = {n: ("--stop-file", "--run-record") for n in ("bridge", "bridge-joining")}
     added = {n: ["--reconnect", "true"] for n in ("bridge", "bridge-joining")}
-    settings = {"heimdall": {"HEALTH_PORT": "8080"}}
+    settings = {"heimdall": cluster.Services.sealed}
     part = "20000"  # small enough to cut the release, which a pod has to put together again
     cases = {}
 
@@ -31,12 +29,12 @@ class E25(cluster.Services, e25.E25):
                 self.work / "trust": "/site/trust", self.work / "results-store": "/data/store", self.work / "pins-bridge.json": "/release/pins.json",
                 self.work / "joining-devices.json": "/release/joining-devices.json", self.routing: "/release/routing.json", self.intake: "/release/joining-intake.json"}
 
-    def overlay(self, name, folder):
+    def overlay(self, name, line):
         """Heimdall starts before the rules of the line are published, and everything else after: two runs of the tool, as at a site with a new release."""
         out = self.work / ("site-heimdall" if name == "heimdall" else "site-line")
         if out.exists():
             return cluster.Made(out)
-        given = e25.load(cluster.ROOT / "deploy" / folder / "site.json")
+        given = e25.load(cluster.ROOT / "deploy" / line / "site.json")
         theirs = {k: v for k, (_, v) in self.addresses(name).items()}
         given.update(registry=str(self.registry), definitions=str(self.definitions), addresses={
             "plant": theirs["PLANT_URL"], "commands": theirs["MQTT_URL"], "telemetry": theirs["TELEMETRY_URL"], "kafka": theirs["KAFKA"]})
@@ -44,15 +42,9 @@ class E25(cluster.Services, e25.E25):
         given["telemetry"]["routing"], given["joiningResults"]["mapping"] = str(self.routing), str(self.intake)
         if name == "heimdall":
             given = {k: v for k, v in given.items() if k in ("registry", "addresses", "commandGate")}
-            # What the tool leaves to a person.
-            cluster.kubectl("create", "secret", "generic", "heimdall-identity", *(f"--from-file={p}" for p in sorted((self.work / "edge-pki").iterdir())))
-        site = self.work / f"{out.name}.json"
-        e25.write(site, given)
-        done = subprocess.run([sys.executable, str(cluster.ROOT / "scripts/site_deployment.py"), str(site), str(out)], capture_output=True, text=True, encoding="utf-8",
-                              env={**os.environ, **({"SITE_PART_BYTES": self.part} if self.part else {})})
-        (self.work / f"{out.name}.log").write_text(done.stdout + done.stderr, encoding="utf-8")
-        if done.returncode != 0:
-            raise RuntimeError(f"site_deployment.py: {done.stdout[-3000:]}{done.stderr[-2000:]}")
+            self.keep_secret("heimdall-identity", *sorted((self.work / "edge-pki").iterdir()))
+            self.ledger_key(e15.GROUP, e15.EDGE)
+        self.make(out, given, self.part)
         return cluster.Made(out)
 
     def stop_bridge(self, name):
@@ -71,5 +63,5 @@ class E25(cluster.Services, e25.E25):
         self.cases[f"cluster-{name}-wrote-what-it-had-and-stopped"] = True
 
     def keep_line(self):
-        self.copy_ledger()
+        self.cases.update(self.audited())
         super().keep_line()

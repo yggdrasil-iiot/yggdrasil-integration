@@ -3,7 +3,9 @@
 #   ConfigMap "release"              registry.tgz, the signed registry it checks and decides by
 #   ConfigMap "plant-certificates"   the certificates (DER) of the OPC UA servers it may write to
 #   Secret "heimdall-identity"       edge-cert.der and edge-key.pkcs8, the identity those servers know it by
-# and SPB_GROUP and SPB_EDGE.
+#   Secret "heimdall-ledger-key"     ledger-key.json and ledger-key.pkcs8.b64, the key it signs the head of its ledger with
+# and SPB_GROUP and SPB_EDGE. The component any-server takes the certificates and the identity away. A person applies seal/
+# before Heimdall takes its first command.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: yggdrasil

@@ -1,4 +1,4 @@
-# Hermod's worker: it carries out the steps of a run and sends the commands. Needs, # from the kustomization that uses it:
+# Hermod's worker: it carries out the steps of a run and sends the commands. Needs, from the kustomization that uses it:
 #   ConfigMap "site"           DB_URL (a JDBC address), TEMPORAL and PLANT_URL
 #   ConfigMap "release"        registry.tgz, with the published setpoints
 #   Secret "hermod-database"   HERMOD_DB_USER and HERMOD_DB_PASS

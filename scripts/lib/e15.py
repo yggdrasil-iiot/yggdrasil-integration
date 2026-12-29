@@ -133,7 +133,7 @@ class Stack:
         return sorted((self.work / "ledger/commands").rglob("*.jsonl"))
 
     def events(self, command_id):
-        return [e["event"] for f in self.ledger() for e in read_lines(f) if e["event"]["cmdId"] == command_id]
+        return [e["event"] for f in self.ledger() for e in read_lines(f) if e["event"].get("cmdId") == command_id]
 
     def key(self, who):
         return self.work / "keys" / f"{who}.key"

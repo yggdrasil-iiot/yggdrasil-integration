@@ -75,6 +75,7 @@ class SiteTest(unittest.TestCase):
         self.out = self.home / "out"
         release(self.home / "registry", "line", 3)
         put(self.home / "registry/policy.json", {"rules": []})
+        self.keys("Plant:Line/gate")
         for name in ("reading", "joining", "result"):
             content = json.dumps({"templateRef": name}).encode()
             put(self.home / f"definitions/recipe/{name}/1.0.0/recipe-setpoints.yaml", content)
@@ -89,6 +90,20 @@ class SiteTest(unittest.TestCase):
             "telemetry": {"stream": "line", "group": "line", "periodMs": 250, "definitions": {"tool@1.0.0": "reading@1.0.0"}, "routing": "routing.json"},
             "joiningProcess": {"definition": "joining@1.0.0", "periodMs": 1000, "name": "joining-{equipment}"},
             "joiningResults": {"definition": "result@1.0.0", "equipment": "results", "mapping": "intake.json", "name": "results", "periodMs": 250, "storeMaxBytes": 1000, "storeMaxAge": "1h"}}
+
+    def keys(self, *ledgers):
+        put(self.home / "registry/identity/authorized-keys.jsonl", json.dumps({"principal": "recipe-writer", "publicKey": "a"}).encode() + b"\n")
+        put(self.home / "registry/identity/edge-keys.jsonl", b"".join(json.dumps({"principal": f"ledger:{x}", "publicKey": "b"}).encode() + b"\n" for x in ledgers))
+
+    def line1(self, **hermod):
+        """The site file of line 1, and a registry for it: a recipe and no mapping release."""
+        shutil.rmtree(self.home / "registry/mappings")
+        self.keys("Bifrost:Line1/recipe-edge-cmd")
+        put(self.home / "registry/recipe/line1/1.0.0/recipe-setpoints.yaml", b"rpm: 1500")
+        put(self.home / "registry/recipe/line1/1.0.0/manifest.json", {"contentSha256": sha(b"rpm: 1500")})
+        site = json.loads((SITE.parents[1] / "deploy/line1/site.json").read_text(encoding="utf-8"))
+        site["hermod"].update(hermod)
+        return site
 
     def make(self, site=None, code=0):
         put(self.home / "site.json", site or self.site)
@@ -115,12 +130,12 @@ class SiteTest(unittest.TestCase):
     def text(self):
         return {p.relative_to(self.out).as_posix(): p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
 
-    def rendered(self):
+    def rendered(self, part="."):
         if not shutil.which("kubectl"):
             if os.environ.get("CI"):
                 self.fail("kubectl is needed")
             self.skipTest("no kubectl")
-        done = subprocess.run(["kubectl", "kustomize", str(self.out)], capture_output=True, text=True, encoding="utf-8")
+        done = subprocess.run(["kubectl", "kustomize", str(self.out / part)], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(0, done.returncode, done.stderr)
         return done.stdout.split("\n---\n")
 
@@ -151,6 +166,51 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(2, gate.count("image: registry.plant.example:5000/ot/heimdall:7\n"))
         self.assertIn("secretName: heimdall-identity\n", gate)
         self.assertEqual(7, sum(f"image: registry.plant.example/muninn@sha256:{'a' * 64}" in o for o in objects))
+
+    def test_the_ledger_is_sealed_by_a_person(self):
+        report = self.make()
+        self.assertEqual("ledger:Plant:Line/gate", report["ledgerKey"])
+        self.assertEqual({"heimdall-ledger-key", "heimdall-identity"}, set(report["secretsToMake"]))
+        whole = self.rendered()
+        self.assertFalse([o for o in whole if "kind: Job\n" in o])
+        gate = next(o for o in whole if "kind: StatefulSet" in o and "\n  name: heimdall\n" in o)
+        self.assertIn("name: REQUIRE_COMMAND_LEDGER_HEAD\n          value: \"on\"\n", gate)
+        self.assertIn("secretName: heimdall-ledger-key\n", gate)
+        job, = self.rendered("seal")
+        self.assertIn("args:\n        - seal\n        - /ledger-key\n        - /data/ledger\n        - Plant:Line\n        - gate\n        command:\n", job)
+        self.assertIn("image: registry.plant.example:5000/ot/heimdall:7\n", job)
+        self.assertIn("claimName: data-heimdall-0\n", job)
+        self.make(self.changed(commandGate={"acceptLoss": "the disk of node 3"}))
+        self.assertIn("        - gate\n        - --accept-loss\n        - the disk of node 3\n", self.rendered("seal")[0])
+
+    def test_line_1(self):
+        report = self.make(self.line1())
+        self.assertEqual(["heimdall", "hermod-api", "hermod-worker"], report["services"])
+        self.assertEqual({"heimdall-ledger-key", "hermod-database", "hermod-command-key"}, set(report["secretsToMake"]))
+        objects = self.rendered()
+        gate, worker, api = (next(o for o in objects if "\nkind: " + kind in o and f"\n  name: {n}\n" in o)
+                             for kind, n in (("StatefulSet", "heimdall"), ("Deployment", "hermod-worker"), ("Deployment", "hermod-api")))
+        for gone in ("HEIMDALL_IDENTITY_DIR", "HEIMDALL_SERVER_TRUST_DIR", "mountPath: /certificates", "mountPath: /identity", "heimdall-identity", "plant-certificates"):
+            self.assertNotIn(gone, gate)
+        for o in (worker, api):
+            self.assertIn("value: /site/registry/recipe/line1/1.0.0/recipe-setpoints.yaml\n", o)
+            self.assertIn("replicas: 1\n", o)
+        self.assertIn("name: HERMOD_SPB_GROUP\n          value: Bifrost:Line1\n", worker)
+        self.assertNotIn("HERMOD_EMIT_MODE", api)
+        policies = {n: next(o for o in objects if "kind: NetworkPolicy" in o and f"\n  name: {n}\n" in o) for n in ("plant", "database", "temporal")}
+        self.assertTrue("cidr: 192.0.2.1/32" in policies["plant"] and "port: 5432" in policies["database"] and "port: 7233" in policies["temporal"], policies)
+        self.assertEqual(1, sum("kind: PersistentVolumeClaim" in o and "name: hermod-plugins\n" in o for o in objects))
+
+    def test_more_than_one_hermod(self):
+        put(self.home / "registry/manual.bin", os.urandom(1_600_000))
+        self.make(self.line1(workers=3, controlPlanes=2, events=True))
+        objects = self.rendered()
+        worker, api = (next(o for o in objects if "\nkind: Deployment" in o and f"\n  name: {n}\n" in o) for n in ("hermod-worker", "hermod-api"))
+        self.assertTrue("replicas: 3\n" in worker and "topologySpreadConstraints" in worker and "replicas: 2\n" in api, worker + api)
+        self.assertTrue("name: HERMOD_EMIT_MODE\n          value: sparkplug\n" in api and 'yggdrasil/mqtt: "yes"' in api, api)
+        self.assertEqual(2, sum("kind: PodDisruptionBudget" in o for o in objects))
+        for o in (worker, api):
+            self.assertTrue(o.count("name: release-") >= 2 and "registry.tgz* | tar" in o, o)
 
     def test_the_same_input_gives_the_same_bytes(self):
         self.make()
@@ -190,6 +250,40 @@ class SiteTest(unittest.TestCase):
     def test_a_certificate_that_nobody_compared(self):
         self.refused(f"names a server certificate {SEEN}", site=self.changed(commandGate={"certificates": []}))
         self.refused(f"names a server certificate {SEEN}", "is not a certificate of the release", site=self.changed(commandGate={"certificates": ["00"]}))
+
+    def test_a_ledger_that_nobody_can_check(self):
+        self.keys("Plant:Line/another")
+        self.refused("no key of ledger:Plant:Line/gate")
+        self.keys("Plant:Line/gate")
+        self.refused("commandGate.acceptLoss", site=self.changed(commandGate={"acceptLoss": " "}))
+
+    def test_a_gate_is_of_a_release_or_named(self):
+        self.refused("either stream, or group and edge", "with a stream", site=self.changed(commandGate={"stream": None}))
+        self.refused("either stream, or group and edge", site=self.changed(commandGate={"group": "Plant:Line"}))
+        site = copy.deepcopy(self.site)
+        site["commandGate"] = {}
+        self.refused("either stream, or group and edge", "with a stream", site=site)
+        self.refused("anyServer: not with a stream", site=self.changed(commandGate={"anyServer": True}))
+        site = self.line1()
+        del site["commandGate"]["anyServer"], site["commandGate"]["edge"]
+        self.refused("commandGate.edge: missing", "anyServer: true is needed", "no key of", site=site)
+
+    def test_a_private_key_in_the_registry(self):
+        put(self.home / "registry/ledger-key/ledger-key.pkcs8.b64", b"secret")
+        self.refused("ledger-key.pkcs8.b64 looks like a private key")
+
+    def test_a_value_of_another_type(self):
+        self.refused("commandGate.acceptLoss: a text", site=self.changed(commandGate={"acceptLoss": 5}))
+        self.refused("hermod.recipe: a text", site=self.line1(recipe=5))
+
+    def test_a_hermod_that_could_not_work(self):
+        site = self.line1(recipe="line1@2.0.0", principal="nobody", workers=0, events="yes", settings={"api": {"HERMOD_DB_URL": "x"}, "other": {}})
+        site["addresses"].update(database="postgresql://postgres/hermod", temporal=None)
+        self.refused("line1@2.0.0 is not published", "no key of nobody", "hermod.workers", "hermod.events", "hermod.settings.api.HERMOD_DB_URL", "hermod.settings.other",
+                     "addresses.database", "addresses.temporal: missing", site=site)
+        site = self.line1() if (self.home / "registry/mappings").exists() else json.loads((SITE.parents[1] / "deploy/line1/site.json").read_text(encoding="utf-8"))
+        del site["commandGate"]
+        self.refused("hermod: this needs commandGate", site=site)
 
     def test_everything_wrong_at_once(self):
         site = self.changed(telemetry={"definitions": {}, "periodMs": None}, joiningResults={"mapping": None})

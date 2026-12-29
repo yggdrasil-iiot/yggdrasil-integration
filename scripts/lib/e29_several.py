@@ -1,6 +1,6 @@
 """The part of E29 with more than one Hermod: two workers and two control planes on line 1, and pods that go away while they work.
 
-The stack is that of E27, with the components deploy/hermod/worker/more, api/more and api/events.
+The stack is that of E27, and the site file says two workers, two control planes, and events.
 
   1. Both control planes are given the same request at the same time. There is one run.
   2. Heimdall applies the first write of that run, and the relay keeps the answer. The pod of the worker that waits for it is
@@ -40,7 +40,7 @@ TABLES = (*e27.TABLES, "execution_instance", "governance_event", "control_lease"
 
 
 class E27(e29_e27.E27):  # the name leads to the scenario of E27
-    cases = {}
+    hermod_as, cases = {"workers": 2, "controlPlanes": 2, "events": True}, {}
 
     def __init__(self, a):
         super().__init__(a)
@@ -48,16 +48,6 @@ class E27(e29_e27.E27):  # the name leads to the scenario of E27
         self.steps = {"prepared": [], "at": {}}
 
     # -- the stack -----------------------------------------------------------------------------------
-
-    def addresses(self, name):
-        found = super().addresses(name)
-        if name == "api":  # it publishes to the broker itself; the relay is for the commands
-            found["MQTT_URL"] = self.mqtt, "tcp://broker:1883"
-        return found
-
-    def material(self, name, folder):
-        parts = {"api": ("api/more", "api/events")}.get(name, ("worker/more",) if name.startswith("worker") else ())
-        return {**super().material(name, folder), "components": [cluster.relative(f"hermod/{p}", self.work / f"site-{name}") for p in parts]}
 
     def start(self, name, ready, *argv, **env):
         if name == "api":
@@ -226,7 +216,7 @@ class E27(e29_e27.E27):  # the name leads to the scenario of E27
             write(self.recording / f"history-{run}.json", self.temporal("workflow", "show", "-w", run))
         shutil.copy(self.relay / "events.log", self.recording / "relay.log")
         shutil.copy(self.work / "events.log", self.recording / "events.log")
-        self.copy_ledger()
+        self.cases.update(self.audited())
         shutil.copytree(self.work / "ledger", self.recording / "ledger")
 
 
