@@ -33,9 +33,13 @@ def kubectl(*argv, text=None, ok=True):
 
 
 def items(text):
-    """The objects of `kubectl -o json`, one or a list of them."""
-    got = json.loads(text)
-    return got["items"] if got["kind"] == "List" else [got]
+    """The objects of `kubectl -o json`: a list, or one after the other, as `create` prints them."""
+    objects, rest = [], text.strip()
+    while rest:
+        got, end = json.JSONDecoder().raw_decode(rest)
+        objects += got["items"] if got["kind"] == "List" else [got]
+        rest = rest[end:].lstrip()
+    return objects
 
 
 class Overlay:

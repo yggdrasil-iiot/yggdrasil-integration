@@ -68,7 +68,7 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         self.wait(lambda: len(self.told(command)) > len(before) and self.told(command)[-1] != "reserved", "Heimdall did not answer the command that was sent again", 30)
         return self.told(command)[len(before):], self.selections()
 
-    def results(self):
+    def arrived(self):
         """The results that Kafka has, each with its number at the tool."""
         rows = [json.loads(x) for x in self.consumed("ot.messages").splitlines()]
         return [{**m, "number": int(next(x["value"] for x in m["members"] if x["metric"] == "SequenceNumber"))} for m in rows
@@ -79,7 +79,7 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         cluster.kubectl("scale", "deployment/telemetry", "--replicas=0")
         cluster.kubectl("wait", "--for=delete", "pod", "-l", "test=telemetry", "--timeout=60s")
         begun = int(time.time() * 1000)
-        time.sleep(17)
+        time.sleep(22)  # the tool makes a result every five seconds
         self.plant("leave")
         time.sleep(3)
         ended = int(time.time() * 1000)
@@ -110,9 +110,9 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         repeated, twice = self.again(command, True)
 
         kept = self.outage(False)
-        with_volume = self.results()
+        with_volume = self.arrived()
         lost = self.outage(True)
-        everything = self.results()
+        everything = self.arrived()
         write(self.recording / "steps.json", {"command": command, "first": first, "again": refused, "againWithoutTheLedger": repeated, "selections": [once, still, twice],
                                               "kept": kept, "lost": lost, "results": everything})
 
