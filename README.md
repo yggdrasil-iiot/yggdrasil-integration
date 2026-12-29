@@ -148,10 +148,11 @@ bash scripts/run-e15.sh
 6. 100대 모두에 권한을 주고 100번 체결기에 명령을 보낸다. 적용되어야 한다.
 7. `gates tag-history`를 실행한다. 태그 수집기가 없으므로 에지가 명령 전후에 직접 읽은 값만 쓴다. 명령이 바꿀 수 있는 태그는 체결기마다 2개(선택된 체결 공정, 선택 횟수)씩 모두 200개이고, 1번과 100번 체결기의 변경 4건이 모두 명령으로 설명되어야 한다.
 8. `gates command-log audit`가 원장은 온전하다고 답하고, 마지막 줄을 지운 사본에는 `command.ledger.behind-head`라고 답해야 한다.
+9. 발행본, 승인된 정책, 사이트 파일 하나로 `scripts/site_deployment.py`가 체결기 100대의 배포 폴더를 만들고 `kubectl`로 적용 없이 렌더링한다. 폴더에는 체결기마다 Muninn 2개, Heimdall 1개, 브리지 2개가 있어야 하고 모든 객체는 1 MiB 미만이어야 한다.
 
-검사는 18개다. 사전 점검이 짚은 목록이 일부러 틀리게 한 목록과 정확히 같은지 본다. 고친 뒤 신호 700개와 Method 100개를 모두 확인했는지도 본다. 아무도 채우지 않은 설치 폴더가 명령을 하나도 허용하지 않는지, 시뮬레이터가 센 선택이 두 번뿐인지 확인한다. 작업 허가는 이 게이트가 발행 형식대로 만들고 등록된 sindri 키로 서명한다. 작업지시에서 허가가 나오는 경로는 E15가 확인한다.
+검사는 20개다. 사전 점검이 짚은 목록이 일부러 틀리게 한 목록과 정확히 같은지 본다. 고친 뒤 신호 700개와 Method 100개를 모두 확인했는지도 본다. 아무도 채우지 않은 설치 폴더가 명령을 하나도 허용하지 않는지, 시뮬레이터가 센 선택이 두 번뿐인지 확인한다. 작업 허가는 이 게이트가 발행 형식대로 만들고 등록된 sindri 키로 서명한다. 작업지시에서 허가가 나오는 경로는 E15가 확인한다.
 
-실행에는 Docker, Java 17 이상, Maven, Python 3.11 이상, git이 필요하다. 포트는 1888(`E16_BROKER_PORT`)과 48403(`E16_SIM_PORT`)을 쓴다. `E16_TOOLS`(기본 100)와 `E16_WRONG`(기본 5)으로 대수와 틀린 행 수를 바꾼다.
+실행에는 Docker, Java 17 이상, Maven, Python 3.11 이상, git, kubectl이 필요하다. 포트는 1888(`E16_BROKER_PORT`)과 48403(`E16_SIM_PORT`)을 쓴다. `E16_TOOLS`(기본 100)와 `E16_WRONG`(기본 5)으로 대수와 틀린 행 수를 바꾼다.
 
 ```bash
 bash scripts/run-e16.sh
@@ -538,11 +539,10 @@ E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만
 | --- | --- |
 | `deploy/common` | 네임스페이스와 네트워크 정책 |
 | `deploy/twin`, `heimdall`, `muninn`, `bridge`, `confirm`, `hermod` | 서비스 하나씩 |
-| `deploy/line1`, `deploy/line2` | 라인 하나의 서비스 전부와 그 인자 |
+| `deploy/line1` | 라인 1의 모든 서비스와 인자 |
+| `deploy/line2/site.json` | 라인 2의 사이트 파일. `scripts/site_deployment.py`가 이 파일로 배포 폴더를 만든다 |
 | `deploy/images` | Dockerfile |
 | `deploy/test` | 게이트용 클러스터 설정 |
-
-사이트는 자기 kustomization에서 `deploy/line2` 같은 폴더를 부른다. 여기에 주소를 담은 ConfigMap `site`, 서명된 레지스트리를 담은 ConfigMap `release`, 키를 담은 Secret을 더한다. 네트워크 정책 `plant`의 주소도 설비 주소로 바꾼다. 무엇이 필요한지는 각 폴더의 `kustomization.yaml` 첫머리에 적혀 있다.
 
 Heimdall과 Muninn은 레지스트리를 압축 파일로 받아 스스로 서명을 확인한다. Hermod의 제어 화면에는 로그인이 없다. 그래서 파드 안에서만 듣고 Service를 두지 않는다. 접속할 때는 `kubectl port-forward`를 쓴다.
 
@@ -557,6 +557,9 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart
 검사하는 항목은 다음과 같다.
 
 - 원래 게이트의 모든 케이스를 통과한다.
+- `scripts/site_deployment.py`가 만든 폴더로 라인 2를 배포한다.
+- 스크립트가 구한 핀이 Forseti가 구한 핀과 같다.
+- 여러 ConfigMap으로 나뉜 발행본이 파드에서 합쳐진다.
 - 서비스마다 파드 하나로 뜨고 한 번도 재시작하지 않는다.
 - 라인의 배포 파일에 있는 서비스와 실제로 뜬 서비스가 같다.
 - `yggdrasil/plant` 라벨이 없는 파드는 설비에 닿지 못하고, 있는 파드는 닿는다.
@@ -567,6 +570,34 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart
 - Heimdall 파드를 죽인 뒤 같은 명령을 다시 보내면 원장을 보고 거절한다.
 - 브로커가 끊긴 동안 Muninn이 볼륨에 둔 체결 결과가 파드를 죽인 뒤에도 빠짐없이 Kafka에 닿는다.
 - 대조로 볼륨을 비우면 명령이 두 번 실행되고 결과가 빠진다.
+
+### 사이트 배포 폴더 만들기
+
+`scripts/site_deployment.py`는 Bifrost가 발행한 발행본과 사이트 파일 하나로 한 라인의 Kubernetes 배포 폴더(kustomize 폴더)를 만든다.
+
+```bash
+python scripts/site_deployment.py site.json line2-site
+kubectl apply --server-side -k line2-site
+kubectl -n yggdrasil create secret generic heimdall-identity --from-file=edge-cert.der --from-file=edge-key.pkcs8
+```
+
+| 내용 | 어디서 오는가 |
+| --- | --- |
+| 설비 목록과 OPC UA 주소 | 발행본 |
+| 명령을 받는 체결기와 Heimdall의 대상 | 발행본 |
+| 브리지가 확인할 정의 해시 | 정의 폴더 |
+| 주소, 이미지, 수집 주기 | 사이트 파일 |
+| 서버 인증서 | 발행본에 있고, 사람이 현장 서버와 대조한 지문을 사이트 파일에 적는다 |
+| 개인키 | 사람이 Secret으로 만든다 |
+
+- 문제가 있으면 한꺼번에 모두 보고하고 아무것도 쓰지 않는다.
+- 결과 폴더는 사이트의 git에 그대로 둘 수 있다. 같은 입력이면 같은 바이트가 나오고, 누군가 손으로 고친 폴더는 덮어쓰지 않는다.
+- 큰 발행본은 여러 ConfigMap으로 나뉘어 들어간다.
+- 서명은 Heimdall과 Muninn이 시작할 때 검사한다.
+
+사이트 파일의 예는 `deploy/line2/site.json`이고, 각 항목의 뜻은 `scripts/site_deployment.py` 첫머리에 있다.
+
+라인 1의 배포 파일은 손으로 쓴 `deploy/line1`이다.
 
 ## 보고서
 

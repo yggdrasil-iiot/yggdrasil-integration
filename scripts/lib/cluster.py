@@ -111,6 +111,22 @@ class Overlay:
             watch.kill()
 
 
+class Made(Overlay):
+    """The folder that scripts/site_deployment.py made for a whole line. A gate starts the services one after the other, so each is applied alone."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.objects = items(kubectl("create", "-k", folder, "--dry-run=client", "-o", "json").stdout)
+
+    def apply(self, name):
+        started = self.workload(name)
+        others = [o for o in self.objects if o["kind"] not in ("Deployment", "StatefulSet")]
+        # By the server: the note that a client leaves on what it applies has no room for a release.
+        kubectl("apply", "--server-side", "--force-conflicts", "-f", "-", text=json.dumps({"apiVersion": "v1", "kind": "List", "items": [*others, started]}))
+        kubectl("rollout", "status", f"{started['kind'].lower()}/{name}", "--timeout=180s")
+        return self.pod(name)
+
+
 def follow(pod, log):
     """The pod's log as a file. This ends when the pod does, as the process would have."""
     return subprocess.Popen(command("logs", "-f", pod["metadata"]["name"], "-c", pod["spec"]["containers"][0]["name"]), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
@@ -214,14 +230,18 @@ class Services:
         env = {k: v for k, v in {**{k: self.placed(name, v) for k, v in env.items()}, **self.settings.get(name, {})}.items()
                if v not in (None, f"$({k})") and k not in self.secret}
         folder, workload = self.manifests[name]
-        inputs = self.work / f"site-{name}-files"
-        inputs.mkdir()
-        overlay = Overlay(self.work / f"site-{name}", folder, config={k: theirs for k, (_, theirs) in self.addresses(name).items()}, **self.material(name, inputs))
+        overlay = self.overlay(name, folder)
         overlay.compare(workload, args + self.added.get(name, []), env)
         pod = overlay.apply(workload)
         self.started[name] = overlay, workload, pod
         self.processes[name] = follow(pod, open(self.work / f"{name}.log", "w", encoding="utf-8"))
         self.wait(lambda: ready in (self.work / f"{name}.log").read_text(encoding="utf-8", errors="replace"), f"{name} is not ready", 90)
+
+    def overlay(self, name, folder):
+        """What a site has for this service, made for this run."""
+        inputs = self.work / f"site-{name}-files"
+        inputs.mkdir()
+        return Overlay(self.work / f"site-{name}", folder, config={k: theirs for k, (_, theirs) in self.addresses(name).items()}, **self.material(name, inputs))
 
     def kill_service(self, name):
         """The end of a process that gets no time to do anything."""

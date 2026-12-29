@@ -9,6 +9,17 @@ permissions:
   contents: read
 
 jobs:
+  site:
+    name: E29 the tool that makes a site's deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Try it on releases made for the test
+        run: python scripts/lib/site_deployment_selftest.py
   e29:
     name: E29 ${{ matrix.item }} in a cluster
     strategy:

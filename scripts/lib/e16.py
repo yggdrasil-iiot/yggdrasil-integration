@@ -15,6 +15,8 @@ have, and the certificate on file is not the one the server shows.
   6. The whole line is granted, and the last tool takes a command.
   7. The tag history of the line names the tags those commands changed and explains both changes; the edge's ledger,
      sealed when the kit was installed, is whole. Without its last entry the audit fails.
+  8. From the release, the granted policy and one file about the site, scripts/site_deployment.py makes the Kubernetes deployment of
+     the line, and kubectl renders it. Nothing is applied here; E29 does that with line 2.
 
 Every number in the report is taken from the files the products wrote or from the clock.
 """
@@ -244,6 +246,40 @@ class Line:
         events = [json.loads(x) for x in (out / "history.jsonl").read_text(encoding="utf-8").splitlines()]
         return code, json.loads((out / "manifest.json").read_text(encoding="utf-8")), [e for e in events if e["type"] == "bifrost.tag-history.change"]
 
+    def deployment(self):
+        """The folder that a cluster would be given for this line, and what kubectl makes of it."""
+        source, definitions = self.work / "definition-source", self.work / "definitions"
+        refs = {"nutrunner-reading": ("Torque", "Running", "UnitId", "VisitId", "VisitPresent"), "nutrunner-joining": ("SelectedJoiningProcessId", "SelectionCount")}
+        types = {"Torque": "Double", "Running": "Boolean", "VisitPresent": "Boolean", "SelectionCount": "UInt32"}
+        source.mkdir()
+        (definitions / "identity").mkdir(parents=True)
+        key = self.run("java", "-cp", self.jar["gates"], "yggdrasil.bifrost.gates.IdentityGate", "keygen", "definitions", "--out", self.keys).stdout.splitlines()[0]
+        (definitions / "identity/authorized-keys.jsonl").write_text(key + "\n", encoding="utf-8", newline="\n")
+        (definitions / "identity/activation-policy.json").write_text(json.dumps({"version": "1.0.0", "default": "deny", "rules": [
+            {"id": r, "principal": "definitions", "action": "publish", "target": "recipe-publication", "kind": "recipe-setpoints", "ref": r} for r in refs]}), encoding="utf-8")
+        for r, members in refs.items():
+            (source / f"{r}.json").write_text(json.dumps({"templateRef": r, "version": "1.0.0", "members": [
+                {"name": m, "type": types.get(m, "String"), "semanticId": f"urn:bifrost:sem:Tool/{m}", "range": None} for m in members], "params": [], "conformsTo": None}), encoding="utf-8", newline="\n")
+        git = ("git", "-C", source, "-c", "core.autocrlf=false", "-c", "user.name=e16", "-c", "user.email=e16@yggdrasil.invalid", "-c", "commit.gpgsign=false")
+        for step in (("init", "-q"), ("add", "-A"), ("commit", "-q", "-m", "definitions")):
+            self.run(*git, *step)
+        for r in refs:
+            self.run("java", "-jar", self.jar["gates"], "provenance", "publish", definitions, source, f"{r}.json", r, "1.0.0", "--kind", "recipe-setpoints", "--by", "definitions",
+                     "--by-key", self.keys / "definitions.key")
+        head = json.loads((self.registry / f"mappings/heads/{STREAM}.json").read_text(encoding="utf-8"))
+        payload = self.registry / "mappings/releases" / head["id"] / head["version"] / "payload"
+        kinds = {f"{d['id']}@{d['version']}" for d in (json.loads(p.read_text(encoding="utf-8")) for p in (payload / "targets").glob("*.json")) for d in (d["semanticDefinitionRef"],)}
+        site, out = self.work / "site.json", self.a.out / "deployment"
+        site.write_text(json.dumps({
+            "registry": "registry", "definitions": "definitions",
+            "addresses": {"plant": "opc.tcp://192.0.2.1:4840", "commands": "tcp://broker:1883", "telemetry": "tcp://telemetry:1883", "kafka": "kafka:9092"},
+            "commandGate": {"stream": STREAM, "certificates": [hashlib.sha1(self.shown.read_bytes()).hexdigest()], "policy": "kit/policy/policy.json"},
+            "telemetry": {"stream": STREAM, "group": STREAM, "periodMs": 250, "definitions": {k: "nutrunner-reading@1.0.0" for k in sorted(kinds)}},
+            "joiningProcess": {"definition": "nutrunner-joining@1.0.0", "periodMs": 1000, "name": "joining-{equipment}"}}, indent=2) + "\n", encoding="utf-8", newline="\n")
+        made = json.loads(self.run(sys.executable, pathlib.Path(__file__).parents[1] / "site_deployment.py", site, out, step="site deployment").stdout)
+        rendered = self.run("kubectl", "kustomize", out, step="kubectl kustomize").stdout.split("\n---\n")
+        return made, [next(x[6:] for x in o.splitlines() if x.startswith("kind: ")) for o in rendered], max(len(o.encode()) for o in rendered)
+
     def audits(self):
         """The ledger as the edge left it, and a copy of it without its last entry."""
         edge, = (p.parent for p in (self.kit / "ledger").rglob("ledger.head"))
@@ -293,6 +329,7 @@ def main():
         line.stop("heimdall")
         code, manifest, changes = line.history()
         whole_ledger, cut_ledger = line.audits()
+        made, kinds, largest = line.deployment()
     finally:
         line.down()
 
@@ -320,13 +357,18 @@ def main():
         "the-commands-explain-what-they-changed": code == 0 and sorted((c["subject"].rsplit("Nutrunner", 1)[1], c["data"]["verdict"]) for c in changes) == sorted(
             (f"{i}/JoiningProcessManagement.{tag}", "explained") for i in (1, n) for tag in ("SelectedJoiningProcessId", "SelectionCount")),
         "the-edge-ledger-is-whole": "COMPLETE" in whole_ledger and "NOT" not in whole_ledger and manifest["ledgerEnds"] == [{"group": GROUP, "edge": EDGE, "end": "sealed"}],
+        "the-release-becomes-a-deployment-of-the-whole-line": made["services"] == sorted([
+            "heimdall", "bridge-telemetry", "bridge-joining", *(f"muninn-joining-l3-n{i}" for i in range(1, n + 1)),
+            *(f"muninn-{STREAM}-l3-station{(i + 1) // 2}-l3-n{i}" for i in range(1, n + 1))]) and kinds.count("StatefulSet") == 2 * n + 1 and kinds.count("Deployment") == 2,
+        "the-api-server-has-room-for-every-object": largest < 1 << 20,
         "a-lost-entry-is-named": "command.ledger.behind-head" in cut_ledger,
     }
     report = {
         "id": "E16", "outcome": "PASS" if all(cases.values()) else "FAIL", "cases": cases, "tools": n, "wrongInRegister": a.wrong,
         "byHand": {"typeDefinitions": 1, "setupFiles": 1, "registerRows": len(line.first) - 1, "registerCellsCorrected": cells, "certificatesReplaced": 1,
                    "grantCells": one_cells + all_cells, "addressesGiven": 2},
-        "generated": {"submissionFiles": sum(1 for f in folder.rglob("*") if f.is_file()), "commandRules": whole["granted"], "toolsChangedInSecondRun": len(again["changed"])},
+        "generated": {"submissionFiles": sum(1 for f in folder.rglob("*") if f.is_file()), "commandRules": whole["granted"], "toolsChangedInSecondRun": len(again["changed"]),
+                      "services": len(made["services"]), "releaseBytes": made["releaseBytes"], "configMaps": kinds.count("ConfigMap")},
         "machineSeconds": {**line.seconds, "total": round(total, 1)},
         "preflightRequests": after["requests"], "refusal": refused, "jarSha256": {k: digest(j) for k, j in line.jar.items()}}
     text = json.dumps(report, indent=2) + "\n"

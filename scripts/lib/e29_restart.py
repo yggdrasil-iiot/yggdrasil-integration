@@ -27,7 +27,7 @@ COUNT = "Line2/Station1/Nutrunner1/JoiningProcessManagement.SelectionCount"
 
 
 class E25(e29_e25.E25):  # the name leads to the scenario of E25
-    valid_for, cases = "240", {}
+    valid_for, part, cases = "240", None, {}
 
     def java(self, jar, *argv, name=None):
         told = super().java(jar, *argv, name=name)

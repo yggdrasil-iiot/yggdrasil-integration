@@ -1,0 +1,32 @@
+{
+  "registry": "registry",
+  "definitions": "definitions",
+  "addresses": {
+    "plant": "opc.tcp://192.0.2.1:4840",
+    "commands": "tcp://broker:1883",
+    "telemetry": "tcp://telemetry:1883",
+    "kafka": "kafka:9092"
+  },
+  "commandGate": {
+    "stream": "line2",
+    "certificates": ["0000000000000000000000000000000000000000"],
+    "settings": {"REQUIRE_SIGNED_ACTIVATION": "off", "REQUIRE_SIGNED_COMMAND": "off"}
+  },
+  "telemetry": {
+    "stream": "line2-quality",
+    "group": "line2",
+    "periodMs": 250,
+    "definitions": {"station-model@1.0.0": "station-model@1.0.0", "tool-model@1.0.0": "tool-model@1.0.0"},
+    "routing": "routing.json"
+  },
+  "joiningProcess": {"definition": "joining-management@1.0.0", "periodMs": 1000, "name": "joining-management"},
+  "joiningResults": {
+    "definition": "joining-result@1.0.0",
+    "equipment": "nutrunner1-joining",
+    "mapping": "joining-intake.json",
+    "name": "results",
+    "periodMs": 250,
+    "storeMaxBytes": 50000000,
+    "storeMaxAge": "1h"
+  }
+}

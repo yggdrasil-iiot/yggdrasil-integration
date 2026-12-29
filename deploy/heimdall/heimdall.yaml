@@ -22,7 +22,7 @@ spec:
           args:
             - |
               mkdir -p /site/registry /site/trust/trusted/certs /site/identity
-              tar -xzf /release/registry.tgz -C /site/registry
+              cat /release/registry.tgz* | tar -xz -C /site/registry
               cp /certificates/* /site/trust/trusted/certs/
               cp /identity/* /site/identity/
               chmod 700 /site/identity

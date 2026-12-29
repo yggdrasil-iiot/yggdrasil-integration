@@ -1,0 +1,240 @@
+"""What scripts/site_deployment.py makes and what it refuses, on a release made here. No product and no cluster is needed.
+
+    python scripts/lib/site_deployment_selftest.py        # with kubectl on the PATH, the folder is rendered as well
+"""
+
+import copy
+import hashlib
+import io
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+
+SITE = pathlib.Path(__file__).parents[1] / "site_deployment.py"
+SERVER = b"the certificate of the server"
+SEEN = hashlib.sha1(SERVER).hexdigest()
+CALL = "opc-40450-1-select-joining-process"
+
+
+def sha(content):
+    return hashlib.sha256(content).hexdigest()
+
+
+def put(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(value if isinstance(value, bytes) else json.dumps(value).encode())
+
+
+def release(registry, stream, tools, padding=0, move=None):
+    """A line with one station for each two tools. The tools take commands; the stations have no signals."""
+    folder = registry / "mappings/releases" / f"{stream}-first/1.0.0"
+    files = []
+
+    def add(kind, name, value, **more):
+        path = f"{kind}/{name}.json"
+        put(folder / "payload" / path, {"kind": kind, "id": name, "version": "1.0.0", **value})
+        files.append({"kind": kind, "id": name, "version": "1.0.0", "path": path, "sha256": sha((folder / "payload" / path).read_bytes()), **more})
+
+    nodes = [("site", None), (stream, "site"), ("results", stream)]
+    for i in range(1, tools + 1):
+        tool, station, node = f"n{i}", f"station{(i + 1) // 2}", f"Line/Nutrunner{i}"
+        if i % 2:
+            nodes.append((station, stream))
+        nodes.append((tool, station))
+        reads = {"torque": f"{node}.Torque", "running": f"{node}.Running", "selected": f"{node}/Joining.Selected"}
+        if tool == move:
+            reads["running"] = "Line/Elsewhere.Running"
+        for name, identifier in reads.items():
+            add("source-definition", f"{tool}-{name}", {"access": {"kind": "opcua-node", "namespaceUri": "urn:sim", "identifierType": "string", "identifier": identifier}})
+        add("target-instance", tool, {"equipmentInstanceId": tool, "semanticDefinitionRef": {"id": "tool", "version": "1.0.0"}})
+        add("mapping-set", f"{tool}-mapping", {"equipmentInstanceId": tool, "targetInstanceRef": {"id": tool, "version": "1.0.0"}, "mappings": [
+            {"mappingId": f"{tool}-{n}", "valueRef": {"kind": "source", "sourceRef": {"id": f"{tool}-{n}", "version": "1.0.0"}}} for n in reads]})
+        add("command-binding", f"{tool}-select", {
+            "equipmentRef": {"id": "plant", "version": "1.0.0", "equipmentInstanceId": tool}, "command": {"group": "Plant:Line", "edge": "gate"},
+            "method": {"objectNodeId": f"nsu=urn:sim;s={node}/Joining", "methodNodeId": f"nsu=urn:sim;s={node}/Joining.Select", "callForm": CALL},
+            "endpointRef": {"applicationUri": "urn:server", "certificates": [{"thumbprintSha1": SEEN, "certificateRef": {"id": "server", "version": "1.0.0"}}]}})
+    put(folder / "payload/data/server.der", SERVER)
+    put(folder / "payload/data/manual.bin", os.urandom(padding))
+    add("evidence-artifact", "server", {"file": {"path": "data/server.der", "sha256": sha(SERVER)}})
+    add("equipment-hierarchy", "plant", {"nodes": [{"equipmentInstanceId": n, "parentEquipmentInstanceId": p} for n, p in nodes]})
+    put(folder / "payload/proposal.json", {"kind": "mapping-proposal", "files": files})
+    put(folder / "release.json", {"id": f"{stream}-first"})
+    put(registry / f"mappings/heads/{stream}.json", {"id": f"{stream}-first", "version": "1.0.0", "sha256": sha((folder / "release.json").read_bytes())})
+
+
+class SiteTest(unittest.TestCase):
+    def setUp(self):
+        self.home = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.home, True)
+        self.out = self.home / "out"
+        release(self.home / "registry", "line", 3)
+        put(self.home / "registry/policy.json", {"rules": []})
+        for name in ("reading", "joining", "result"):
+            content = json.dumps({"templateRef": name}).encode()
+            put(self.home / f"definitions/recipe/{name}/1.0.0/recipe-setpoints.yaml", content)
+            put(self.home / f"definitions/recipe/{name}/1.0.0/manifest.json", {"contentSha256": sha(content)})
+        put(self.home / "intake.json", {"version": 1})
+        put(self.home / "routing.json", {"devices": {f"site:line:station{(i + 1) // 2}:n{i}": {} for i in (1, 2, 3)}})
+        self.site = {
+            "registry": "registry", "definitions": "definitions",
+            "addresses": {"plant": "opc.tcp://10.20.0.5:4841", "commands": "tcp://broker:1883", "telemetry": "tcp://10.20.0.9:1884", "kafka": "k1.plant.example:9092,k2.plant.example:9092"},
+            "network": {"kafka": ["10.20.1.0/24"]}, "images": {"heimdall": "registry.plant.example:5000/ot/heimdall:7", "muninn": f"registry.plant.example/muninn@sha256:{'a' * 64}"},
+            "commandGate": {"stream": "line", "certificates": [SEEN]},
+            "telemetry": {"stream": "line", "group": "line", "periodMs": 250, "definitions": {"tool@1.0.0": "reading@1.0.0"}, "routing": "routing.json"},
+            "joiningProcess": {"definition": "joining@1.0.0", "periodMs": 1000, "name": "joining-{equipment}"},
+            "joiningResults": {"definition": "result@1.0.0", "equipment": "results", "mapping": "intake.json", "name": "results", "periodMs": 250, "storeMaxBytes": 1000, "storeMaxAge": "1h"}}
+
+    def make(self, site=None, code=0):
+        put(self.home / "site.json", site or self.site)
+        done = subprocess.run([sys.executable, str(SITE), str(self.home / "site.json"), str(self.out)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(code, done.returncode, done.stdout + done.stderr)
+        return json.loads(done.stdout)
+
+    def refused(self, *expected, site=None):
+        """Exactly these problems, each named by a part of it, and no folder."""
+        there = self.out.exists()
+        problems = self.make(site, 1)["problems"]
+        self.assertEqual(len(expected), len(problems), problems)
+        for e in expected:
+            self.assertTrue(any(e in p for p in problems), f"{e}\nnot in\n{problems}")
+        self.assertEqual(there, self.out.exists())
+
+    def changed(self, **parts):
+        site = copy.deepcopy(self.site)
+        for part, values in parts.items():
+            for k, v in values.items():
+                site[part].pop(k) if v is None else site[part].update({k: v})
+        return site
+
+    def text(self):
+        return {p.relative_to(self.out).as_posix(): p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
+
+    def rendered(self):
+        if not shutil.which("kubectl"):
+            if os.environ.get("CI"):
+                self.fail("kubectl is needed")
+            self.skipTest("no kubectl")
+        done = subprocess.run(["kubectl", "kustomize", str(self.out)], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(0, done.returncode, done.stderr)
+        return done.stdout.split("\n---\n")
+
+    # -- what it makes ---------------------------------------------------------------------------------
+
+    def test_the_whole_line(self):
+        report = self.make()
+        self.assertEqual(sorted(["heimdall", "bridge-telemetry", "bridge-joining", "confirm", "muninn-results", *(f"muninn-joining-n{i}" for i in (1, 2, 3)),
+                                 "muninn-line-station1-n1", "muninn-line-station1-n2", "muninn-line-station2-n3"]), report["services"])
+        self.assertEqual((3, 3), (report["readEquipment"], report["commandedTools"]))
+        self.assertEqual(["line", "results", "site", "station1", "station2"], report["equipmentWithoutSignals"])
+        self.assertEqual(["bridge", "confirm"], report["imagesNotGiven"])
+        pins = json.loads((self.out / "release/pins.json").read_text(encoding="utf-8"))
+        self.assertEqual({"site:line:station1:n1", "site:line:station1:n2", "site:line:station2:n3", "site:line:results"}, set(pins))
+        reader = (self.out / "services/line-station2-n3/patch.yaml").read_text(encoding="utf-8")
+        self.assertIn('- "urn:sim"\n            - "Line/Nutrunner3"\n', reader)  # the node of the signals, not the one that takes the commands
+        joining = (self.out / "services/joining-n3/patch.yaml").read_text(encoding="utf-8")
+        self.assertIn('- "Line/Nutrunner3/Joining"\n            - "$(MQTT_URL)"\n            - "Plant:Line"\n            - "feed-joining-n3"\n', joining)
+
+    def test_the_folder_renders(self):
+        self.make()
+        objects = self.rendered()
+        plant, mqtt, kafka = (next(o for o in objects if "kind: NetworkPolicy" in o and f"\n  name: {n}\n" in o) for n in ("plant", "mqtt", "kafka"))
+        self.assertTrue("cidr: 10.20.0.5/32" in plant and "port: 4841" in plant and "192.0.2.1" not in plant, plant)
+        self.assertTrue("yggdrasil/serves: mqtt" in mqtt and "cidr: 10.20.0.9/32" in mqtt and "port: 1884" in mqtt, mqtt)
+        self.assertTrue("cidr: 10.20.1.0/24" in kafka and "serves" not in kafka, kafka)
+        gate = next(o for o in objects if "kind: StatefulSet" in o and "\n  name: heimdall\n" in o)
+        self.assertEqual(2, gate.count("image: registry.plant.example:5000/ot/heimdall:7\n"))
+        self.assertIn("secretName: heimdall-identity\n", gate)
+        self.assertEqual(7, sum(f"image: registry.plant.example/muninn@sha256:{'a' * 64}" in o for o in objects))
+
+    def test_the_same_input_gives_the_same_bytes(self):
+        self.make()
+        before = self.text()
+        for p in (self.home / "registry").rglob("*"):
+            os.utime(p, (1, 1))
+        self.make()
+        self.assertEqual(before, self.text())
+
+    def test_a_large_release_is_cut_and_comes_together_again(self):
+        release(self.home / "registry", "line", 3, padding=1_600_000)
+        self.make()
+        parts = sorted(self.out.glob("release*/registry.tgz.*"), key=lambda p: p.name)
+        self.assertEqual(3, len(parts))
+        with tarfile.open(fileobj=io.BytesIO(b"".join(p.read_bytes() for p in parts))) as t:
+            whole = {m.name: t.extractfile(m).read() for m in t}
+        self.assertEqual({p.relative_to(self.home / "registry").as_posix(): p.read_bytes() for p in (self.home / "registry").rglob("*") if p.is_file()}, whole)
+        objects = self.rendered()
+        self.assertLess(max(len(o) for o in objects), 1_048_576)
+        names = [next(x.split()[1] for x in o.splitlines() if x.startswith("  name: release")) for o in objects if "kind: ConfigMap" in o and "\n  name: release" in o]
+        for user in (o for o in objects if "kind: StatefulSet" in o or "\n  name: bridge-telemetry\n" in o):
+            volume = user.partition("- name: release\n        projected:\n")[2].partition("defaultMode")[0]
+            self.assertTrue(all(f"name: {n}\n" in volume + "\n" for n in names), user)
+
+    def test_only_a_command_gate(self):
+        self.make({k: self.site[k] for k in ("registry", "addresses", "commandGate", "network")})
+        self.assertFalse((self.out / "release/definitions.tgz").exists())
+
+    def test_a_policy_of_the_site_goes_in_place_of_the_other(self):
+        put(self.home / "kit/policy.json", {"rules": ["one tool"]})
+        self.make(self.changed(commandGate={"policy": "kit/policy.json"}))
+        with tarfile.open(self.out / "release/registry.tgz") as t:
+            self.assertEqual({"rules": ["one tool"]}, json.load(t.extractfile("policy.json")))
+
+    # -- what it refuses -------------------------------------------------------------------------------
+
+    def test_a_certificate_that_nobody_compared(self):
+        self.refused(f"names a server certificate {SEEN}", site=self.changed(commandGate={"certificates": []}))
+        self.refused(f"names a server certificate {SEEN}", "is not a certificate of the release", site=self.changed(commandGate={"certificates": ["00"]}))
+
+    def test_everything_wrong_at_once(self):
+        site = self.changed(telemetry={"definitions": {}, "periodMs": None}, joiningResults={"mapping": None})
+        self.refused("telemetry.periodMs: missing", "joiningResults.mapping: missing", site=site)
+        site = self.changed(addresses={"plant": "opc.tcp://plc.plant.example:4840", "commands": None}, telemetry={"definitions": {"tool@1.0.0": "reading@2.0.0"}},
+                            joiningResults={"mapping": "nowhere.json", "equipment": "n1"}, joiningProcess={"name": "joining"})
+        self.refused("network.plant: missing", "addresses.commands: missing", "reading@2.0.0 is not published", "nowhere.json is not there", "n1 is already read",
+                     "two services would have this name", site=site)
+
+    def test_what_the_site_file_may_not_say(self):
+        self.refused("commandGate.settings.POLICY_PATH", site=self.changed(commandGate={"settings": {"POLICY_PATH": "/tmp/policy.json"}}))
+        self.refused("identityKey: not known here", site=self.changed(commandGate={"identityKey": "key"}))
+
+    def test_a_release_that_was_changed(self):
+        source = self.home / "registry/mappings/releases/line-first/1.0.0/payload/source-definition/n1-torque.json"
+        source.write_bytes(source.read_bytes().replace(b"Nutrunner1", b"Nutrunner2"))
+        self.refused("n1-torque.json is not the file that the proposal names")
+
+    def test_a_definition_that_was_changed(self):
+        put(self.home / "definitions/recipe/reading/1.0.0/recipe-setpoints.yaml", {"templateRef": "other"})
+        self.refused("reading@1.0.0 is not what its manifest says")
+
+    def test_equipment_that_the_tool_cannot_place(self):
+        release(self.home / "registry", "line", 3, move="n2")
+        self.refused("n2: its signals are at 2 nodes")
+
+    def test_a_kind_of_equipment_without_a_definition(self):
+        self.refused("nothing for tool@1.0.0, which 3 equipment has", site=self.changed(telemetry={"definitions": {}}))
+
+    def test_a_routing_file_of_another_line(self):
+        put(self.home / "routing.json", {"devices": {"site:line:station1:n1": {}, "site:line:station1:n2": {}, "site:line:station9:n9": {}}})
+        self.refused("n3 is not in it", "n9 is in it and is not equipment that is read")
+
+    def test_a_folder_that_is_not_its_own(self):
+        put(self.out / "notes.txt", b"mine")
+        self.refused("was not made by this tool")
+        self.assertEqual(b"mine", (self.out / "notes.txt").read_bytes())
+
+    def test_a_folder_that_somebody_changed(self):
+        self.make()
+        put(self.out / "services/heimdall/patch.yaml", b"mine")
+        put(self.out / "notes.txt", b"mine")
+        self.refused("patch.yaml was changed", "notes.txt was changed")
+        self.assertEqual(b"mine", (self.out / "services/heimdall/patch.yaml").read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()
