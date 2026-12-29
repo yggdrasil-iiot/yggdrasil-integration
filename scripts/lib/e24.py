@@ -143,11 +143,11 @@ class LongRun(e16.Line):
     def measure(self, share):
         pid = str(self.processes["heimdall"].pid)
         jcmd = lambda *argv: self.run("jcmd", pid, *argv).stdout
-        jcmd("GC.run")
-        heap = sum(int(k) for line in jcmd("GC.heap_info").splitlines() if "Metaspace" not in line and "class space" not in line for k in re.findall(r"\bused (\d+)K", line))
+        # A full collection and a count of what is left in one step: a reading after GC.run would add what was allocated in between.
+        heap = int(re.search(r"^Total\s+\d+\s+(\d+)\s*$", jcmd("GC.class_histogram"), re.M).group(1))
         threads = int(re.search(r"^java\.threads\.live=(\d+)", jcmd("PerfCounter.print"), re.M).group(1))
         size = sum(f.stat().st_size for f in (self.kit / "ledger").rglob("*.jsonl"))
-        self.points.append({"share": share, "pid": pid, "heapAfterGcMb": round(heap / 1024, 1), "threads": threads, "ledgerMb": round(size / 2**20, 2),
+        self.points.append({"share": share, "pid": pid, "liveHeapMb": round(heap / 2**20, 1), "threads": threads, "ledgerMb": round(size / 2**20, 2),
                             "healthy": self.health().get("healthy")})
         print(json.dumps(self.points[-1]), flush=True)
 
@@ -240,7 +240,7 @@ def judge(run, a, audit, plan, preflight):
         "the-history-leaves-only-open-commands-undecided": len(undecided) <= 2 * len(open_) and {c.get("cmdId") for c in undecided} <= open_,
         "no-verdict-on-a-tag-no-command-changes": [t.get("notJudged") for t in run.answers["a tag no command changes"]["manifest"]["tags"]] == ["not-a-target"],
         "answers-do-not-slow-down": statistics.median(last) <= 1.5 * statistics.median(first) + 50,
-        "heap-does-not-grow": same[-1]["heapAfterGcMb"] <= 1.25 * same[1]["heapAfterGcMb"] + 16,
+        "heap-does-not-grow": same[-1]["liveHeapMb"] <= 1.25 * same[1]["liveHeapMb"] + 4,
         "threads-do-not-grow": same[-1]["threads"] <= same[1]["threads"] + 2,
         "healthy-at-every-measurement": all(p["healthy"] == "1" for p in run.points),
     }
