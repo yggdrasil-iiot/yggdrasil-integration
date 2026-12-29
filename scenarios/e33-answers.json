@@ -1,0 +1,8 @@
+{
+  "description": "Written by hand from e33.json and the steps of e33.py: what each robot did on each visit, compared with the program its work permit names. Sedans (cars 1, 3 and 4) want BW-10 of robot 1 and BW-11 of robot 2, the SUV (car 2) BW-20 of robot 1, BW-21 of robot 3 and BW-22 of robot 4.",
+  "V1": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted"},
+  "V2": {"weld-robot1": "other-program", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
+  "V3": {"weld-robot1": "before-the-permit", "weld-robot2": "not-done"},
+  "V4": {"weld-robot1": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
+  "V5": {"weld-robot1": "partly-other-program", "weld-robot2": "as-permitted", "weld-robot3": "no-permit"}
+}

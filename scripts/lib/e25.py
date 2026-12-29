@@ -72,6 +72,7 @@ def write(path, value):
 class E25(e21.E21):
     visit, streams = "V1", ("line2", STREAM)
     results = ((RESULT_EDGE, RESULT_DEVICE),)
+    group, stream, rule, result_model = "line2", STREAM, f"line2-attribution@{RULES['line2-attribution']}", RESULTS
 
     def __init__(self, a):
         super().__init__(a)
@@ -193,15 +194,16 @@ class E25(e21.E21):
 
     def feed(self, edge, device, ref, version, ns, node, instance, *more, broker=None):
         self.start(f"muninn-{edge}", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, ref, version,
-                   self.opcua, ns, node, broker or self.telemetry, "line2", edge, "--hierarchy", self.registry / "mappings", STREAM, instance, "--session", self.period,
+                   self.opcua, ns, node, broker or self.telemetry, self.group, edge, "--hierarchy", self.registry / "mappings", self.stream, instance, "--session", self.period,
                    "--primary-host", f"host-{edge}", *more)
 
     def results_up(self):
         """The Muninn that subscribes to the tool's results, and what tells it that a result is in Kafka: until then it keeps it on disk."""
         self.start("confirm", "[CONFIRM]", "java", "-Xmx256m", "-jar", self.jar["confirm"], "--kafka", self.servers, "--mqtt", self.telemetry, "--lookback-ms", "3600000")
-        self.start("muninn-results", f"waiting for host host-{RESULT_EDGE}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, RESULTS, "1.0.0",
-                   self.opcua, "-", "-", self.telemetry, "line2", RESULT_EDGE, "--hierarchy", self.registry / "mappings", STREAM, RESULT_DEVICE.rpartition(":")[2],
-                   "--session", self.period, "--reconnect", "--primary-host", f"host-{RESULT_EDGE}", "--store", self.work / "results-store", "--store-max-bytes", "50000000",
+        (edge, device), = self.results
+        self.start("muninn-results", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, self.result_model, "1.0.0",
+                   self.opcua, "-", "-", self.telemetry, self.group, edge, "--hierarchy", self.registry / "mappings", self.stream, device.rpartition(":")[2],
+                   "--session", self.period, "--reconnect", "--primary-host", f"host-{edge}", "--store", self.work / "results-store", "--store-max-bytes", "50000000",
                    "--store-max-age", "1h", "--confirm", "--joining-results", self.intake)
 
     def joining_up(self):
@@ -314,8 +316,8 @@ class E25(e21.E21):
         for more in (("--write-lock",), ()):
             self.java("forseti", "recordings", "verify-capture", capture, "--lock", lock, "--registry", self.registry, *more, name="verify-capture")
         state, trusted = self.work / "state", ("--trusted-keys", self.recording / "trusted-keys.jsonl")
-        made = json.loads(self.java("forseti", "generation", "new", "--state", state, "--mappings", self.registry / "mappings", *trusted, "--stream", STREAM,
-                                    "--rule", f"line2-attribution@{RULES['line2-attribution']}", "--recording", capture))
+        made = json.loads(self.java("forseti", "generation", "new", "--state", state, "--mappings", self.registry / "mappings", *trusted, "--stream", self.stream,
+                                    "--rule", self.rule, "--recording", capture))
         self.java("forseti", "run", "--engine", "core", "--recording", capture, "--registry", self.registry, "--state", state, "--generation", made["generation"],
                   "--out", self.recording / "judged", "--lineage", self.recording / "lineage.jsonl", "--lineage-kafka", f"kafka://{self.servers}", name="judge")
         compared = json.loads(self.java("forseti", "recordings", "compare", capture, "--registry", self.registry, *trusted, "--python", self.a.python,
