@@ -1,0 +1,5 @@
+# The twin that watches the painted body store. Needs a ConfigMap "site" with PLANT_URL, the store's OPC UA address.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [twin.yaml]

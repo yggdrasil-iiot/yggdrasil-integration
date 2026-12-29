@@ -1,0 +1,5 @@
+# What every service needs: the namespace, and which of them may talk to whom.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: yggdrasil
+resources: [namespace.yaml, network.yaml]

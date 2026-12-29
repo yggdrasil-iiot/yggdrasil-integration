@@ -73,10 +73,11 @@ public class StoreServer {
     }
 
     public static void main(String[] a) throws Exception {
+        String host = System.getProperty("store.host", "localhost");
         Map<String, Integer> lanes = new TreeMap<>();
         for (int i = 1; i < a.length; i++) lanes.put(a[i].split("=")[0], Integer.parseInt(a[i].split("=")[1]));
-        EndpointConfig endpoint = EndpointConfig.newBuilder().setTransportProfile(TransportProfile.TCP_UASC_UABINARY).setBindAddress("localhost")
-                .setBindPort(Integer.parseInt(a[0])).setHostname("localhost").setPath("/pbs").setSecurityPolicy(SecurityPolicy.None)
+        EndpointConfig endpoint = EndpointConfig.newBuilder().setTransportProfile(TransportProfile.TCP_UASC_UABINARY).setBindAddress(host)
+                .setBindPort(Integer.parseInt(a[0])).setHostname(host).setPath("/pbs").setSecurityPolicy(SecurityPolicy.None)
                 .setSecurityMode(MessageSecurityMode.None).addTokenPolicies(new UserTokenPolicy("anonymous", UserTokenType.Anonymous, null, null, null)).build();
         OpcUaServer server = new OpcUaServer(OpcUaServerConfig.builder().setApplicationUri("urn:yggdrasil:store-server").setProductUri("urn:yggdrasil:store-server")
                 .setApplicationName(LocalizedText.english("Synthetic painted body store")).setEndpoints(Set.of(endpoint))

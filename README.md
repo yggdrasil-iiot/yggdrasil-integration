@@ -528,6 +528,24 @@ Bifrost는 Tyr의 `shops-bundle`을 `plant-shops 1.0.0`으로 승인하고 발�
 bash scripts/run-e28.sh   # exit 0 PASS, 1 FAIL 또는 오류
 ```
 
+## E29 쿠버네티스에서 다시 도는 게이트
+
+E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만 쿠버네티스 클러스터(kind)에서 띄운다. 지금은 도장 차체 보관장의 트윈을 보는 E23을 돌린다. 설비를 대신하는 프로그램은 클러스터 밖 호스트에서 돈다.
+
+배포 파일은 `deploy/`에 두고 kustomize로 적용한다. `deploy/common`은 네임스페이스와 네트워크 정책, `deploy/twin`은 트윈, `deploy/images`는 jar로 된 서비스가 함께 쓰는 Dockerfile 하나, `deploy/test`는 게이트용 클러스터 설정을 담는다. 사이트는 자기 kustomization에서 설비 주소를 담은 ConfigMap `site`를 더하고, 네트워크 정책 `plant`의 주소를 설비 주소로 바꾼다. 게이트는 배포 파일을 적용하기 전에 그 인자를 원래 게이트가 서비스를 띄우는 인자와 한 글자씩 비교하고, 다르면 멈춘다.
+
+실행에는 E23에 필요한 것과 Docker, kind, kubectl, Linux가 필요하다. 클러스터는 실행할 때 만들고 끝나면 지운다.
+
+```bash
+bash scripts/run-e29.sh e23
+```
+
+게이트는 다음을 검사한다.
+
+- 원래 게이트의 모든 케이스
+- 각 서비스가 파드 하나로 한 번도 재시작하지 않았는지
+- `yggdrasil/plant` 라벨이 없는 파드는 설비에 닿지 못하고, 있는 파드는 닿는지
+
 ## 보고서
 
 실행할 때마다 `reports/<run-id>/`에 아래 파일을 기록한다. `reports/`와 `work/`는 커밋하지 않는다.

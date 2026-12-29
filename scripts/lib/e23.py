@@ -51,18 +51,20 @@ def instant(text):
 class Pair:
     """One store and one twin that reads it."""
 
+    plant = "localhost"  # where the store listens
+
     def __init__(self, a, name, offset, before=()):
         self.work, self.opcua, self.http, self.processes, self.checks = a.out / "run" / name, a.port + offset, a.port + offset + 1, {}, []
         self.work.mkdir(parents=True)
         try:
-            self.start("store", "java", "-cp", a.src / "bifrost/sim/target/bifrost-sim.jar", pathlib.Path(__file__).with_name("StoreServer.java"), self.opcua,
+            self.start("store", "java", f"-Dstore.host={self.plant}", "-cp", a.src / "bifrost/sim/target/bifrost-sim.jar", pathlib.Path(__file__).with_name("StoreServer.java"), self.opcua,
                        *(f"{lane}={n}" for lane, n in LANES.items()))
             self.wait(lambda: "[STORE] ready" in self.log("store"), "the store is not ready")
             for line in before:
                 self.tell(line)
             # The twin has no Kafka and no Ditto here: only its check of the store runs.
             self.start("twin", "java", "-jar", a.twin, f"--server.port={self.http}", "--pbs.lanes=" + ",".join(f"{lane}:{n}" for lane, n in LANES.items()),
-                       "--pbs.drift.source=opcua", f"--pbs.drift.opcua.endpoint=opc.tcp://localhost:{self.opcua}/pbs", "--pbs.drift.interval-ms=500",
+                       "--pbs.drift.source=opcua", f"--pbs.drift.opcua.endpoint=opc.tcp://{self.plant}:{self.opcua}/pbs", "--pbs.drift.interval-ms=500",
                        "--pbs.twin.enabled=false", "--spring.kafka.listener.auto-startup=false", "--logging.level.root=INFO")
             self.wait(lambda: (self.ask() or {}).get("sourceAvailable"), "the twin does not see the store")
         except BaseException:
