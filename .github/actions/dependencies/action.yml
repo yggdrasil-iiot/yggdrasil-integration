@@ -1,0 +1,23 @@
+# Third-party files that Maven and Gradle would fetch, from the copy that .github/workflows/dependencies.yml keeps on main.
+# Reads only: a cache saved by a pull request is not seen by the next one, and thirty of them do not fit the limit.
+# With another lock than the copy was made for, the newest copy is taken and the builds fetch what is new.
+name: dependencies
+description: Restore the shared third-party files, and let Maven wait when it is told to slow down
+inputs:
+  required:
+    description: Fail if there is no copy for this very lock
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: dependencies-${{ hashFiles('stack-lock.json', 'scripts/fill-dependencies.sh') }}
+        restore-keys: dependencies-
+        fail-on-cache-miss: ${{ inputs.required }}
+    - shell: bash
+      run: echo "MAVEN_ARGS=-Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=15000 -Daether.connector.http.retryHandler.serviceUnavailable=429,503" >> "$GITHUB_ENV"
