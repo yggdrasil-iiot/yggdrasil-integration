@@ -13,7 +13,7 @@ bash scripts/checkout-locked.sh bifrost forseti
 rm -rf work/e38 work/e38-venv
 mkdir -p "reports/$RUN_ID" work/e38
 python3 -m venv work/e38-venv
-work/e38-venv/bin/python -m pip install -q duckdb==2.0.0 &
+work/e38-venv/bin/python -m pip install -q duckdb==2.0.0 cryptography &
 (cd work/src/bifrost && mvn -q -B -ntp -T 4 -pl core,gates package -DskipTests) &
 (cd work/src/forseti && mvn -q -B -ntp -pl cli -am package -DskipTests) &
 for job in $(jobs -p); do wait "$job"; done
