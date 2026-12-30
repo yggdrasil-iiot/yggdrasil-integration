@@ -182,6 +182,10 @@ def controls(recording, out):
     def visit_moved(folder):
         edit("sindri/occupancy.jsonl", lambda e: e["data"]["unitId"].endswith("3"), lambda e: e["data"].update(eventTime=e["data"]["eventTime"] + 1))(folder)
 
+    def results_of_another_tool(folder):
+        path, = [p for p in everywhere(folder, "judged/journals/forseti.joining-results") if b'"kind":"result"' in (folder / p).read_bytes()]
+        edit(path, lambda e: e["key"], lambda e: e["key"].update(device=e["key"]["device"].replace("nutrunner1", "nutrunner2")))(folder)
+
     cases = {
         "the-decision-is-gone": (without("sindri/changes.jsonl", changes("decided")), DECIDED, "decision"),
         "an-option-is-gone": (without("sindri/changes.jsonl", lambda e: e["data"].get("option") == "new-bit"), DECIDED, "options"),
@@ -198,6 +202,7 @@ def controls(recording, out):
         "the-commanded-change-is-noted-as-found": (edit("sindri/changes.jsonl", changes("reported", FOUND),
             lambda e: e["data"].update(observed=[{k: c[k] for k in change_trace.KEY} for c in explained])), FOUND, "observation"),
         "a-tightening-is-gone": (result_lost, DECIDED, "results"),
+        "the-tightenings-are-another-tools": (results_of_another_tool, DECIDED, "results"),
         "a-tightening-ran-another-program": (program_swapped, DECIDED, "results"),
         "the-visit-is-another": (visit_moved, FOUND, "visit"),
         "the-link-to-the-incident-is-gone": (without("sindri/changes.jsonl", changes("incident-linked", FOUND)), FOUND, None),
