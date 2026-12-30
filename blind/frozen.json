@@ -1,0 +1,30 @@
+{
+  "beacon": {
+    "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 35277418,
+    "at": "2026-12-30T13:00:18Z"
+  },
+  "incidents": 1000,
+  "withBrokenGuarantees": 100,
+  "files": {
+    "blind/plant/AUTHOR.md": "c72298ed19cf003553fda3662b2709f78f78ec897b57c9d62eee9aa98029196a",
+    "blind/plant/plant.py": "d1f991026aeb3e7dc818e3614170bc31e7a23376a3923aba76d89e773af8f0d7",
+    "blind/plant/possible.py": "37102b8d6c19b17979d81d88511829e6b2ada77b3f772e66e4cf65df3d32f0fa",
+    "blind/plant/records.py": "9c92dd4a9c60cfb420808c5aad52dc7384358279f72af3faaa416afc69a59fd9",
+    "blind/plant/score.py": "898a394cac8c7ebe5d71221e802a996b3b4f5f6b13030155139b7cd96a819313",
+    "blind/plant/test_plant.py": "cde3b5578bd5d800dc59e7d84844d8aaee7bec7dfce13ce0a4ac107eb26d02c6",
+    "blind/plant/twins.py": "74dd45d1c3892b283c9f7402c4ad950ac33ebd13c2bfce5de162c6111c5c0120",
+    "blind/plant/witness.py": "5ba937c3149c0db7b858670b6af34d13bb97e2c42cb1ecf05f9f42b18f0ade0d",
+    "blind/SPEC.md": "962c407e3046b0574a80a3c6551584eb31bebf45b00619a9bb909f92e98f1eb6",
+    "blind/sql/assume.sql": "4d1073431255fe2f51c2d96105fd6d4286a3a364dc0ea5e095518c8c65a1a040",
+    "blind/sql/best.sql": "37b810c372df581cb49d44c11e02e108a94a157e2041c006469f8096b756f1eb",
+    "blind/sql/NOTES.md": "e8e90ef8c21c0ce36f79ea79e9ad88d472b1d5dc0ea14507497b8e15fc0b6da8",
+    "blind/sql/plain.sql": "32c4625b265965eb0462208ad6c36b7b313eacadf15eee35f6319f0808856c85",
+    "blind/sql/run.py": "5a11aadf2bfa66ad7bc2e1e5cf7683db1ccca0e14ce89798c2c87fd141ec2220",
+    "scripts/blind_answers.py": "ee1d68176d31c3abe318ec203c3ad09a53e60ebbcc75b3bd837351bb046adb04",
+    "scripts/blind_exam.py": "c55f8e02cd6a9f9d2d0a4482ea90e6f1aaa9b9e6fed36c88c676bac0fc2f1b0a",
+    "scripts/lib/blindfeed.py": "9e1282eec96c9b008330fc8314e1343a7aa01d0c5d5a99bf461f84e85556671f",
+    "scripts/lib/inquiry.py": "3809c9cf863a0f191e1bc607a482287822a3ab4bc0361a38ec5fbc2a0cabcd79",
+    "scripts/lib/line4.py": "36f15d8a5ddc3b0fbafb56b3a77e5ea0c51753c937fa171a6ffc64740703b679"
+  }
+}
