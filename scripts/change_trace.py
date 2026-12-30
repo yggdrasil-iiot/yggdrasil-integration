@@ -13,7 +13,7 @@ same tag, values and interval; one that is merely near in time is not.
 What the cars got is not judged again: Forseti says which visit a tightening belongs to and whether the tool ran, and each
 verdict on an incident is Forseti's. Per visit the answer here is about the state of the tool alone:
   worked        a tightening of this visit ran the program of this change while it was in force
-  other-state   the visit has tightenings, and all of them ran under another state
+  other-state   the visit has tightenings of this tool, and all of them ran under another state
   no-work       the tool did not run, and nothing is missing from what was read of it
   candidate     the tool ran while the change was in force, and no tightening says with which program
   insufficient  readings, results or the end of the change are missing
@@ -32,6 +32,7 @@ from cryptography.hazmat.primitives.serialization import load_der_public_key
 
 PROCESS = ".SelectedJoiningProcessId"  # OPC 40450-1: the tag that says which program the tool runs next
 ARRIVING, DEPARTING = "urn:epcglobal:cbv:bizstep:arriving", "urn:epcglobal:cbv:bizstep:departing"
+RESULTS = "-joining"  # the device that sends the results of a tool is called like the tool, with this after it
 KEY = ("tag", "from", "to", "after", "until")
 
 
@@ -248,8 +249,11 @@ class Trace:
                 "earliest": instant(change["after"]), "surely": (instant(change["until"]), instant(until)), "latest": instant(later["until"] if later else last)}
 
     def results(self):
+        """The results of this tool alone: each tool counts its own, and another one's say nothing of it."""
         found, gaps, numbers = [], False, []
         for key, body, at in self.r.journal("forseti.joining-results")[0].values():
+            if key["device"] != self.tool + RESULTS:
+                continue
             if key["kind"] == "coverage":
                 gaps = gaps or bool(body["sequenceGaps"]) or any(s[k] for s in body["streams"] for k in ("missing", "conflicts", "notUnderstood", "late"))
             elif key["kind"] == "result":

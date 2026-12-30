@@ -242,9 +242,9 @@ class Stack:
             self.tell("create-order", f"-{unit}", orderId=order, unitId=unit, model="suv", operations=[{"equipment": DEVICE, "joiningProcessId": ORDERED}])
             self.tell("release-order", f"-{unit}", orderId=order)
 
-    def permit(self, unit):
+    def permit(self, unit, name=""):
         """Sindri's work permit for this unit at the tool."""
-        self.tell("issue-permit", unitId=unit, equipment=DEVICE)
+        self.tell("issue-permit", name, unitId=unit, equipment=DEVICE)
         self.sindri("export", "--out", self.work / "records")
         permit = self.work / "permit.json"
         permit.write_bytes((self.work / "records/permits.jsonl").read_bytes().splitlines()[-1])
