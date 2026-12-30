@@ -268,6 +268,8 @@ def verdict(permit, welds, wrong=None):
 def worked_out(folder, wrong=None):
     visit_of, permits, welds = arrivals(folder), {}, {}
     for p in read_lines(folder / "sindri/permits.jsonl"):
+        if not p["data"]["equipment"].startswith(CELL + ":"):
+            continue  # a tool of another line
         permits[visit_of[p["data"]["arrivalEventId"]], p["data"]["equipment"].rpartition(":")[2]] = p
     for w in tightenings(folder):
         visit, robot = w["row"]["attributedTo"]["arrivalEventId"].partition("-")[0], "weld-robot" + w["ToolId"].removeprefix("Robot")
