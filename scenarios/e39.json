@@ -1,0 +1,28 @@
+{
+  "liveScenarioVersion": 1,
+  "name": "e39",
+  "scanMs": 500,
+  "muninnPeriodMs": 250,
+  "seed": 20261230,
+  "occupancy": {"emit": true, "source": "mes-line2"},
+  "toolActivity": {"startAfterEnter": 5000, "endBeforeLeave": 5000, "torque": {"min": 10.0, "max": 45.0}},
+  "visits": [
+    {"visitId": "V1", "unit": "UNIT0000000000001", "station": "line2:station1", "enter": 10000, "leave": 34000, "tools": ["nutrunner1"], "visitSeq": 1},
+    {"visitId": "V2", "unit": "UNIT0000000000002", "station": "line2:station1", "enter": 42000, "leave": 82000, "tools": ["nutrunner1"], "visitSeq": 2},
+    {"visitId": "V3", "unit": "UNIT0000000000003", "station": "line2:station1", "enter": 90000, "leave": 114000, "tools": ["nutrunner1"], "visitSeq": 3},
+    {"visitId": "V4", "unit": "UNIT0000000000004", "station": "line2:station1", "enter": 126000, "leave": 150000, "tools": ["nutrunner1"], "visitSeq": 4},
+    {"visitId": "V5", "unit": "UNIT0000000000005", "station": "line2:station1", "enter": 158000, "leave": 178000, "tools": [], "visitSeq": 5},
+    {"visitId": "V6", "unit": "UNIT0000000000006", "station": "line2:station1", "enter": 186000, "leave": 226000, "tools": ["nutrunner1"], "visitSeq": 6},
+    {"visitId": "V7", "unit": "UNIT0000000000007", "station": "line2:station1", "enter": 238000, "leave": 262000, "tools": ["nutrunner1"], "visitSeq": 7},
+    {"visitId": "V8", "unit": "UNIT0000000000001", "station": "line2:station1", "enter": 274000, "leave": 298000, "tools": ["nutrunner1"], "visitSeq": 8},
+    {"visitId": "V9", "unit": "UNIT0000000000008", "station": "line2:station1", "enter": 306000, "leave": 330000, "tools": ["nutrunner1"], "visitSeq": 9},
+    {"visitId": "V10", "unit": "UNIT0000000000009", "station": "line2:station1", "enter": 338000, "leave": 358000, "tools": [], "visitSeq": 10}
+  ],
+  "incidents": [
+    {"incidentId": "check-1", "equipment": "line2:station1:nutrunner1", "kind": "tool-check-failed", "evidenceRef": "urn:line2:qms:check-1", "source": "qms-line2", "revisions": [{"revision": 1, "at": 118000, "status": "closed", "suspectFrom": {"visit": "V1", "at": "enter"}, "suspectTo": "detected"}]},
+    {"incidentId": "check-2", "equipment": "line2:station1:nutrunner1", "kind": "tool-check-failed", "evidenceRef": "urn:line2:qms:check-2", "source": "qms-line2", "revisions": [{"revision": 1, "at": 182000, "status": "closed", "suspectFrom": {"visit": "V5", "at": "enter"}, "suspectTo": "detected"}]},
+    {"incidentId": "check-3", "equipment": "line2:station1:nutrunner1", "kind": "tool-check-failed", "evidenceRef": "urn:line2:qms:check-3", "source": "qms-line2", "revisions": [{"revision": 1, "at": 302000, "status": "closed", "suspectFrom": {"visit": "V4", "at": "enter"}, "suspectTo": "detected"}]},
+    {"incidentId": "check-4", "equipment": "line2:station1:nutrunner1", "kind": "tool-check-failed", "evidenceRef": "urn:line2:qms:check-4", "source": "qms-line2", "revisions": [{"revision": 1, "at": 334000, "status": "closed", "suspectFrom": {"visit": "V1", "at": "enter"}, "suspectTo": "detected"}, {"revision": 2, "at": 346000, "status": "closed", "suspectFrom": {"visit": "V9", "at": "enter"}, "suspectTo": "detected"}]},
+    {"incidentId": "check-5", "equipment": "line2:station1:nutrunner1", "kind": "tool-check-failed", "evidenceRef": "urn:line2:qms:check-5", "source": "qms-line2", "revisions": [{"revision": 1, "at": 342000, "status": "closed", "suspectFrom": {"visit": "V7", "at": "enter"}, "suspectTo": "detected"}, {"revision": 2, "at": 352000, "status": "withdrawn", "suspectFrom": {"visit": "V7", "at": "enter"}, "suspectTo": "detected"}]}
+  ]
+}

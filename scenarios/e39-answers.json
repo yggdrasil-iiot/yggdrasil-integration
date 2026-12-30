@@ -1,0 +1,39 @@
+{
+ "note": "Written by hand from the story in scripts/lib/e39.py before the first run. Of panel-4 it then named car 4 alone. The first run named car 6 as well, and the records bear it out: its first three tightenings came before the second command, with the TP-10 that somebody had selected after visit 3. Car 6 was added after that run. Every car that is not named is not affected.",
+ "affected": {
+  "check-1": [
+   "UNIT0000000000001",
+   "UNIT0000000000002",
+   "UNIT0000000000003"
+  ],
+  "check-2": [],
+  "check-3": [
+   "UNIT0000000000001",
+   "UNIT0000000000004",
+   "UNIT0000000000006",
+   "UNIT0000000000007"
+  ],
+  "check-4": [
+   "UNIT0000000000008"
+  ],
+  "check-5": [],
+  "first-command": [
+   "UNIT0000000000002",
+   "UNIT0000000000003"
+  ],
+  "second-command": [
+   "UNIT0000000000006"
+  ],
+  "panel-4": [
+   "UNIT0000000000004",
+   "UNIT0000000000006"
+  ],
+  "panel-7": [
+   "UNIT0000000000007"
+  ],
+  "panel-9": [
+   "UNIT0000000000001",
+   "UNIT0000000000008"
+  ]
+ }
+}

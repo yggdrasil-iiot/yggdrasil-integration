@@ -70,7 +70,7 @@ def write(path, value):
 
 
 class E25(e21.E21):
-    visit, streams = "V1", ("line2", STREAM)
+    visit, streams, units, commands = "V1", ("line2", STREAM), UNITS, COMMANDS
     results = ((RESULT_EDGE, RESULT_DEVICE),)
     group, stream, rule, result_model = "line2", STREAM, f"line2-attribution@{RULES['line2-attribution']}", RESULTS
     compared = (0,)  # exit codes of the comparison that are no error: 1 says that something differs
@@ -287,7 +287,7 @@ class E25(e21.E21):
         steps = self.steps = {"begun": now()}
         log, capture = self.recording / "drive.jsonl", self.recording / "capture"
         self.live.start(ROOT / "stack-lock.json")
-        self.orders(*UNITS)
+        self.orders(*self.units)
         self.sindri("export", "--out", self.work / "records")
         self.drive(log)
         steps["driven"] = now()
@@ -319,7 +319,7 @@ class E25(e21.E21):
         for name in ("occupancy", "permits", "genealogy"):
             shutil.copyfile(self.work / f"records-all/{name}.jsonl", self.recording / f"sindri/{name}.jsonl")
         (self.recording / "commands").mkdir()
-        for name in COMMANDS:
+        for name in self.commands:
             shutil.copyfile(self.work / f"{name}.signed.json", self.recording / f"commands/{name}.json")
 
     def seal(self, log, capture, *injected):
