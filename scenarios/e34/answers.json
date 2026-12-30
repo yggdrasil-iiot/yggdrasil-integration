@@ -1,0 +1,134 @@
+{
+  "description": "Written by hand from plant.json and e34.json: why each car may not leave, which cars an incident concerns and where each car was, at the three moments of asked; which cars a material went into; and what each robot did on each visit, compared with its permit. The lanes of the store are the ones that the twin chose.",
+  "paint": {
+    "cars": {
+      "1": "front-toe: not inspected",
+      "2": "front-toe: not inspected",
+      "3": "front-toe: not inspected",
+      "4": "film-build: not inspected after its repair",
+      "5": "front-toe: not inspected",
+      "6": "clear: not baked long enough",
+      "7": "base: not applied",
+      "8": "clear: not baked long enough",
+      "9": "clear: not baked long enough",
+      "10": "clear: not baked long enough",
+      "11": "clear: not baked long enough",
+      "12": "clear: not applied"
+    },
+    "holds": {
+      "robot-tip": {"seen": [7, 8, 9], "cleared": [7, 9]}
+    },
+    "where": {
+      "1": ["pbs-lane1", true],
+      "2": ["paint-inspect", false],
+      "3": ["pbs-lane2", true],
+      "4": ["paint-inspect", false],
+      "5": ["pbs-lane3", true],
+      "6": ["paint-inspect", true],
+      "7": ["primer-booth", false],
+      "8": ["paint-oven", true],
+      "9": ["paint-oven", true],
+      "10": ["paint-oven", true],
+      "11": ["clear-booth", false],
+      "12": ["paint-booth", false]
+    }
+  },
+  "line": {
+    "cars": {
+      "1": "has left",
+      "2": "brake-force: not inspected",
+      "3": "held: left-gun",
+      "4": "front-toe: not inspected",
+      "5": "gap: not inspected after work on its parts",
+      "6": "front-toe: not inspected",
+      "7": "front-toe: not inspected",
+      "8": "front-toe: not inspected",
+      "9": "front-toe: failed and not repaired",
+      "10": "front-toe: not inspected",
+      "11": "front-toe: not inspected",
+      "12": "front-toe: not inspected"
+    },
+    "holds": {
+      "robot-tip": {"seen": [7, 8, 9], "cleared": [7, 9]},
+      "dip-oven-hot": {"seen": [10, 11, 12]},
+      "left-gun": {"sure": [3], "maybe": []},
+      "door-tool": {"sure": [], "maybe": [7]},
+      "roll-drift": {"seen": [1], "shipped": [1]}
+    },
+    "where": {
+      "1": ["eol-final", false],
+      "2": ["eol-roll", true],
+      "3": ["eol-final", false],
+      "4": ["glass-cell", true],
+      "5": ["eol-final", true],
+      "6": ["station3", true],
+      "7": ["wheel-station", true],
+      "8": ["eol-align", true],
+      "9": ["eol-final", false],
+      "10": ["fluid-fill", true],
+      "11": ["doors-on", true],
+      "12": ["marriage", true]
+    }
+  },
+  "end": {
+    "cars": {
+      "1": "has left",
+      "2": "has left",
+      "3": "held: left-gun",
+      "4": "has left",
+      "5": "has left",
+      "6": "has left",
+      "7": "has left",
+      "8": "has left",
+      "9": "has left",
+      "10": "brake-force: failed and not repaired",
+      "11": "held: dip-oven-hot",
+      "12": "water-leak: not inspected after its repair"
+    },
+    "holds": {
+      "robot-tip": {"seen": [7, 8, 9], "cleared": [7, 8, 9], "shipped": [7, 8, 9]},
+      "dip-oven-hot": {"seen": [10, 11, 12]},
+      "left-gun": {"sure": [3], "maybe": []},
+      "door-tool": {"sure": [7], "maybe": [], "cleared": [7], "shipped": [7]},
+      "roll-drift": {"seen": [1], "shipped": [1]}
+    },
+    "where": {
+      "1": ["eol-final", false],
+      "2": ["eol-final", false],
+      "3": ["eol-final", false],
+      "4": ["eol-final", false],
+      "5": ["eol-final", false],
+      "6": ["eol-final", false],
+      "7": ["eol-final", false],
+      "8": ["eol-rework", false],
+      "9": ["eol-align", false],
+      "10": ["eol-roll", false],
+      "11": ["eol-final", false],
+      "12": ["eol-rework", false]
+    }
+  },
+  "went": {
+    "OL3": {"sure": [5], "maybe": []},
+    "OL5": {"sure": [3], "maybe": []},
+    "BL4": {"sure": [], "maybe": [1, 3, 5, 7, 9, 11]},
+    "C3": {"sure": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "maybe": []},
+    "W1": {"sure": [2, 5, 8, 11], "maybe": []},
+    "CL2": {"sure": [4], "maybe": []},
+    "VL7": {"sure": [7], "maybe": []}
+  },
+  "robots": {
+    "V1": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted"},
+    "V2": {"weld-robot1": "other-program", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
+    "V3": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted"},
+    "V4": {"weld-robot1": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
+    "V5": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted"},
+    "V6": {"weld-robot1": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
+    "V7": {"weld-robot1": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
+    "V8": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted"},
+    "V9": {"weld-robot1": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
+    "V10": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted"},
+    "V11": {"weld-robot1": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
+    "V12": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted"},
+    "V13": {"weld-robot1": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"}
+  }
+}

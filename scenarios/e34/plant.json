@@ -1,0 +1,202 @@
+{
+  "description": "Twelve cars, two models in three colours, from the coil to the gate in one run. Times are seconds after the start of the run; the first car comes to the framing cell at second 12. What happens in that cell is in scenarios/e34.json and is live. The times of 'body' are seconds after a car comes to the framing cell, those of 'coat' after it comes to the dip tank, those of 'line' and of an incident with a 'car' after that car has left the lift of the painted body store. Car 6 comes late to the oven and leaves it in its turn, so it is there too short, and the bodies behind it come as much later; 'coatOf' has their times. 'late' is what is done with a car after its final check, once the station is free.",
+  "stations": {
+    "blanking": "synthetic-site:press-line:blanking-cell",
+    "press": "synthetic-site:press-line:press-cell",
+    "underbody": "synthetic-site:body-line:underbody-cell",
+    "side-lh": "synthetic-site:body-line:side-lh-cell",
+    "side-rh": "synthetic-site:body-line:side-rh-cell",
+    "framing": "synthetic-site:body-line:weld-cell",
+    "closure": "synthetic-site:body-line:closure-cell",
+    "body-inspect": "synthetic-site:body-line:body-inspect",
+    "dip": "synthetic-site:paint-line:pt-ed-cell",
+    "dip-oven": "synthetic-site:paint-line:ed-oven",
+    "sealer": "synthetic-site:paint-line:sealer-cell",
+    "primer": "synthetic-site:paint-line:primer-booth",
+    "base": "synthetic-site:paint-line:paint-booth",
+    "clear": "synthetic-site:paint-line:clear-booth",
+    "oven": "synthetic-site:paint-line:paint-oven",
+    "paint-inspect": "synthetic-site:paint-line:paint-inspect",
+    "off": "synthetic-site:line2:trim-doors-off",
+    "tools": "synthetic-site:line2:station1",
+    "cockpit": "synthetic-site:line2:station2",
+    "seats": "synthetic-site:line2:station3",
+    "glass": "synthetic-site:line2:glass-cell",
+    "marriage": "synthetic-site:line2:marriage",
+    "wheels": "synthetic-site:line2:wheel-station",
+    "fluids": "synthetic-site:line2:fluid-fill",
+    "on": "synthetic-site:line2:doors-on",
+    "door": "synthetic-site:door-line:door-station1",
+    "align": "synthetic-site:eol-line:eol-align",
+    "roll": "synthetic-site:eol-line:eol-roll",
+    "final": "synthetic-site:eol-line:eol-final",
+    "rework": "synthetic-site:eol-line:eol-rework"
+  },
+  "cars": {
+    "1": {"model": "sedan", "base": "R1"},
+    "2": {"model": "suv", "base": "W1"},
+    "3": {"model": "sedan", "base": "B1"},
+    "4": {"model": "suv", "base": "R1"},
+    "5": {"model": "sedan", "base": "W1"},
+    "6": {"model": "suv", "base": "B1"},
+    "7": {"model": "sedan", "base": "R1"},
+    "8": {"model": "suv", "base": "W1"},
+    "9": {"model": "sedan", "base": "B1"},
+    "10": {"model": "suv", "base": "R1"},
+    "11": {"model": "sedan", "base": "W1"},
+    "12": {"model": "suv", "base": "B1"}
+  },
+  "programs": {"sedan": {"weld-robot1": "BW-10", "weld-robot2": "BW-11"}, "suv": {"weld-robot1": "BW-20", "weld-robot3": "BW-21", "weld-robot4": "BW-22"}},
+  "parts": {
+    "both": [
+      {"partNumber": "side-lh", "quantity": 1, "stations": ["framing"]},
+      {"partNumber": "side-rh", "quantity": 1, "stations": ["framing"]},
+      {"partNumber": "roof", "quantity": 1, "stations": ["framing"]},
+      {"partNumber": "door-lh", "quantity": 1, "stations": ["closure", "on"]},
+      {"partNumber": "door-rh", "quantity": 1, "stations": ["closure", "on"]},
+      {"partNumber": "hood", "quantity": 1, "stations": ["closure"]},
+      {"partNumber": "window-lift-lh", "quantity": 1, "stations": ["door"], "into": "door-lh"},
+      {"partNumber": "window-lift-rh", "quantity": 1, "stations": ["door"], "into": "door-rh"},
+      {"partNumber": "cockpit", "quantity": 1, "stations": ["cockpit"]},
+      {"partNumber": "seat", "quantity": 2, "stations": ["seats", "rework"]},
+      {"partNumber": "windshield", "quantity": 1, "stations": ["glass"]},
+      {"partNumber": "wheel", "quantity": 4, "stations": ["wheels"]}
+    ],
+    "sedan": [{"partNumber": "engine", "quantity": 1, "stations": ["marriage"]}],
+    "suv": [{"partNumber": "battery-pack", "quantity": 1, "stations": ["marriage"]}]
+  },
+  "inspections": {
+    "sedan": [
+      {"characteristic": "welds", "stations": ["body-inspect"], "doubtedBy": {"parts": ["side-lh", "side-rh", "roof"], "coats": []}},
+      {"characteristic": "film-build", "stations": ["paint-inspect"], "uom": "4H", "min": 95, "max": 140, "doubtedBy": {"parts": [], "coats": ["e-coat", "sealer", "primer", "base", "clear"]}},
+      {"characteristic": "surface", "stations": ["paint-inspect"], "doubtedBy": {"parts": [], "coats": ["base", "clear"]}},
+      {"characteristic": "front-toe", "stations": ["align"], "uom": "DD", "min": -0.1, "max": 0.2, "doubtedBy": {"parts": ["wheel", "engine"], "coats": []}},
+      {"characteristic": "brake-force", "stations": ["roll"], "uom": "NEW", "min": 4200, "doubtedBy": {"parts": ["wheel"], "coats": []}},
+      {"characteristic": "gap", "stations": ["body-inspect", "final"], "uom": "MMT", "min": 3.0, "max": 4.5, "doubtedBy": {"parts": ["door-lh", "door-rh", "hood"], "coats": []}},
+      {"characteristic": "water-leak", "stations": ["final"], "doubtedBy": {"parts": ["windshield", "door-lh", "door-rh"], "coats": []}},
+      {"characteristic": "lamps", "stations": ["final"], "doubtedBy": {"parts": ["cockpit"], "coats": []}}
+    ],
+    "suv": [
+      {"characteristic": "welds", "stations": ["body-inspect"], "doubtedBy": {"parts": ["side-lh", "side-rh", "roof"], "coats": []}},
+      {"characteristic": "film-build", "stations": ["paint-inspect"], "uom": "4H", "min": 105, "max": 150, "doubtedBy": {"parts": [], "coats": ["e-coat", "sealer", "primer", "base", "clear"]}},
+      {"characteristic": "surface", "stations": ["paint-inspect"], "doubtedBy": {"parts": [], "coats": ["base", "clear"]}},
+      {"characteristic": "front-toe", "stations": ["align"], "uom": "DD", "min": -0.05, "max": 0.15, "doubtedBy": {"parts": ["wheel", "battery-pack"], "coats": []}},
+      {"characteristic": "brake-force", "stations": ["roll"], "uom": "NEW", "min": 4800, "doubtedBy": {"parts": ["wheel"], "coats": []}},
+      {"characteristic": "gap", "stations": ["body-inspect", "final"], "uom": "MMT", "min": 3.0, "max": 4.5, "doubtedBy": {"parts": ["door-lh", "door-rh", "hood"], "coats": []}},
+      {"characteristic": "water-leak", "stations": ["final"], "doubtedBy": {"parts": ["windshield", "door-lh", "door-rh"], "coats": []}},
+      {"characteristic": "lamps", "stations": ["final"], "doubtedBy": {"parts": ["cockpit"], "coats": []}}
+    ]
+  },
+  "good": {"sedan": {"gap": 3.6, "welds": true, "film-build": 118, "surface": true, "front-toe": 0.05, "brake-force": 5200, "water-leak": true, "lamps": true}, "suv": {"gap": 3.7, "welds": true, "film-build": 124, "surface": true, "front-toe": 0.04, "brake-force": 5400, "water-leak": true, "lamps": true}},
+  "coils": ["C1", "C2", "C3", "C4", "C5"],
+  "blanks": [
+    {"at": [-1480, -1450], "coil": "C1", "lot": "BL1", "quantity": 24},
+    {"at": [-1440, -1420], "coil": "C1", "lot": "BL2", "quantity": 12},
+    {"at": [-1410, -1380], "coil": "C2", "lot": "BL3", "quantity": 24},
+    {"at": [-1370, -1355], "coil": "C4", "lot": "BL4", "quantity": 6},
+    {"at": [-1345, -1330], "coil": "C5", "lot": "BL5", "quantity": 6}
+  ],
+  "press": [
+    {"at": [-1300, -1270], "from": "BL1", "makes": "F"},
+    {"at": [-1260, -1230], "from": "BL1", "makes": "OL"},
+    {"at": [-1220, -1190], "from": "BL2", "makes": "IL"},
+    {"at": [-1180, -1150], "from": "BL3", "makes": "OR"},
+    {"at": [-1140, -1110], "from": "BL3", "makes": "IR"},
+    {"at": [-1100, -1080], "from": "BL4", "roofs": "sedan"},
+    {"at": [-1070, -1050], "from": "BL5", "roofs": "suv"},
+    {"at": [-1040, -1010], "from": "C3", "makes": "DL"},
+    {"at": [-1000, -970], "from": "C3", "makes": "DR"},
+    {"at": [-960, -930], "from": "C3", "makes": "HD"}
+  ],
+  "sides": {"from": -120, "every": 40, "takes": 34, "pauseAfter": 5, "fitted": {"3": "L5", "5": "L3"}},
+  "body": {
+    "underbody": [-70, -36],
+    "order": -30,
+    "fitting": [4, 20],
+    "hood": [-6, 4],
+    "door-rh": [6, 16],
+    "door-lh": [18, 28],
+    "closure": [32, 60],
+    "hanging": [36, 56],
+    "body-inspect": [68, 94],
+    "checking": [72, 90]
+  },
+  "coats": [
+    {"layer": "e-coat", "station": "dip", "cure": {"station": "dip-oven", "seconds": 150}},
+    {"layer": "sealer", "station": "sealer"},
+    {"layer": "primer", "station": "primer"},
+    {"layer": "base", "station": "base"},
+    {"layer": "clear", "station": "clear", "cure": {"station": "oven", "seconds": 150}}
+  ],
+  "paint": {"ED1": "grey", "SL1": "white", "PR1": "grey", "R1": "red", "W1": "white", "B1": "blue", "CL1": "clear", "CL2": "clear"},
+  "dipped": {"1": 140, "3": 200, "4": 260, "5": 320, "2": 380, "6": 440, "8": 500, "9": 560, "10": 620, "11": 680, "12": 740, "7": 800},
+  "coat": {"dip": [0, 110], "e-coat": [10, 100], "dip-oven": [120, 290], "sealer": [300, 340], "primer": [360, 400], "base": [420, 460], "clear": [480, 520], "oven": [540, 710], "paint-inspect": [720, 770], "checking": [730, 745]},
+  "store": {
+    "from": 940,
+    "taktMs": 90000,
+    "policy": "dynamic",
+    "lanes": [
+      {"id": "L1", "capacity": 4, "equipment": "synthetic-site:pbs:pbs-lane1"},
+      {"id": "L2", "capacity": 4, "equipment": "synthetic-site:pbs:pbs-lane2"},
+      {"id": "L3", "capacity": 4, "equipment": "synthetic-site:pbs:pbs-lane3"},
+      {"id": "L4", "capacity": 4, "equipment": "synthetic-site:pbs:pbs-lane4"}
+    ],
+    "lift": {"equipment": "synthetic-site:pbs:pbs-lift1", "toLiftMs": 15000, "liftMs": 20000},
+    "entering": [1, 3, 5, 2, 8, 9, 10, 11, 12, 7, 4, 6],
+    "steps": [0, 1, 2, 3, 4, 5, 5, 6, 7, 7, 8, 8],
+    "releaseFrom": 6,
+    "assemblyOrder": [1, 3, 2, 5, 9, 8, 11, 10, 7, 12, 4, 6]
+  },
+  "line": {
+    "unload": 5,
+    "from": 15,
+    "takt": 90,
+    "stay": 60,
+    "work": [8, 52],
+    "route": ["off", "tools", "cockpit", "seats", "glass", "marriage", "wheels", "fluids", "on", "align", "roll", "final"],
+    "doors": {"lh": [100, 130], "rh": [135, 165]}
+  },
+  "found": {"2": {"welds": false}, "7": {"gap": 5.2}, "4": {"film-build": 97}, "9": {"front-toe": 0.28}, "10": {"brake-force": 4650}, "12": {"water-leak": false}},
+  "missing": {"8": "S8b"},
+  "coatOf": {
+    "6": {"oven": [565, 710]},
+    "8": {"oven": [570, 740], "paint-inspect": [750, 770], "checking": [753, 765]},
+    "9": {"oven": [570, 740], "paint-inspect": [750, 770], "checking": [753, 765]},
+    "10": {"oven": [570, 740], "paint-inspect": [750, 770], "checking": [753, 765]},
+    "11": {"oven": [570, 740], "paint-inspect": [750, 770], "checking": [753, 765]},
+    "12": {"oven": [570, 740], "paint-inspect": [750, 770], "checking": [753, 765]},
+    "7": {"oven": [570, 735], "paint-inspect": [750, 770], "checking": [753, 765]}
+  },
+  "again": [
+    {"unit": 2, "station": "framing", "do": [["rework", 216, 232, ["welds"]]]},
+    {"unit": 2, "station": "body-inspect", "stay": [280, 306], "do": [["inspect", 284, 302, {"welds": true}]]},
+    {"unit": 7, "station": "closure", "stay": [575, 640], "do": [["remove", 580, 592, ["A7"]], ["install", 600, 620, ["A7"]], ["rework", 622, 634, ["gap"]]]},
+    {"unit": 7, "station": "body-inspect", "stay": [650, 680], "do": [["inspect", 655, 675, {"gap": 3.8}]]},
+    {"unit": 4, "station": "paint-inspect", "do": [["rework", 1008, 1025, ["film-build"]]]},
+    {"unit": 4, "station": "clear", "do": [["paint", 1340, 1380, ["CL2"], "too-thin"]]},
+    {"unit": 4, "station": "oven", "stay": [1430, 1590]},
+    {"unit": 4, "station": "paint-inspect", "stay": [1600, 1650], "do": [["inspect", 1610, 1640, {"film-build": 126, "surface": true}]]},
+    {"unit": 6, "station": "oven", "stay": [1490, 1650]}
+  ],
+  "late": [
+    {"unit": 9, "station": "rework", "stay": [2850, 2910], "do": [["rework", 2860, 2900, ["front-toe"]]]},
+    {"unit": 8, "station": "rework", "stay": [3060, 3110], "do": [["install", 3070, 3100, ["S8b"]]]},
+    {"unit": 12, "station": "rework", "stay": [3425, 3475], "do": [["rework", 3435, 3465, ["water-leak"]]]},
+    {"unit": 10, "station": "roll", "stay": [3580, 3630], "do": [["inspect", 3590, 3620, {"brake-force": 4830}]]},
+    {"unit": 9, "station": "align", "stay": [3620, 3670], "do": [["inspect", 3630, 3660, {"front-toe": 0.06}]]}
+  ],
+  "ended": {"atTheGate": [1, 2, 3, 4, 5, 6, 7, 11], "late": {"8": 3115, "9": 3675}},
+  "shipped": {"atTheGate": [1, 2, 4, 5, 6], "late": {"8": 3130, "7": 3380, "9": 3690}},
+  "incidents": {
+    "robot-tip": {"equipment": "framing:weld-robot3", "suspect": ["V8", "V10"], "reported": 540},
+    "dip-oven-hot": {"equipment": "dip-oven", "suspect": [855, 915], "reported": 1650},
+    "left-gun": {"equipment": "side-lh", "suspect": [40, 74], "reported": 1900},
+    "door-tool": {"equipment": "door", "car": 7, "suspect": [95, 170], "reported": 180},
+    "roll-drift": {"equipment": "roll", "car": 1, "suspect": [910, 980], "reported": 2650}
+  },
+  "cleared": {
+    "byForseti": {"incident": "robot-tip", "at": 1100},
+    "late": [{"unit": 8, "incident": "robot-tip", "at": 3120}, {"unit": 7, "incident": "door-tool", "at": 3360}]
+  },
+  "asked": {"paint": 1205, "line": 2795, "end": 3760}
+}

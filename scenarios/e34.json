@@ -1,0 +1,33 @@
+{
+  "liveScenarioVersion": 1,
+  "name": "e34",
+  "scanMs": 800,
+  "muninnPeriodMs": 100,
+  "seed": 20261231,
+  "occupancy": {"emit": true, "source": "mes-line2"},
+  "toolActivity": {"startAfterEnter": 10400, "endBeforeLeave": 2400, "torque": {"min": 0.0, "max": 0.0}},
+  "visits": [
+    {"visitId": "V1", "unit": "UNIT0000000000001", "station": "body-line:weld-cell", "enter": 12000, "leave": 36000, "tools": ["weld-robot1", "weld-robot2"], "visitSeq": 1},
+    {"visitId": "V2", "unit": "UNIT0000000000002", "station": "body-line:weld-cell", "enter": 52000, "leave": 76000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 2},
+    {"visitId": "V3", "unit": "UNIT0000000000003", "station": "body-line:weld-cell", "enter": 92000, "leave": 116000, "tools": ["weld-robot1", "weld-robot2"], "visitSeq": 3},
+    {"visitId": "V4", "unit": "UNIT0000000000004", "station": "body-line:weld-cell", "enter": 132000, "leave": 156000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 4},
+    {"visitId": "V5", "unit": "UNIT0000000000005", "station": "body-line:weld-cell", "enter": 172000, "leave": 196000, "tools": ["weld-robot1", "weld-robot2"], "visitSeq": 5},
+    {"visitId": "V6", "unit": "UNIT0000000000002", "station": "body-line:weld-cell", "enter": 212000, "leave": 236000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 6},
+    {"visitId": "V7", "unit": "UNIT0000000000006", "station": "body-line:weld-cell", "enter": 252000, "leave": 276000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 7},
+    {"visitId": "V8", "unit": "UNIT0000000000007", "station": "body-line:weld-cell", "enter": 292000, "leave": 316000, "tools": ["weld-robot1", "weld-robot2"], "visitSeq": 8},
+    {"visitId": "V9", "unit": "UNIT0000000000008", "station": "body-line:weld-cell", "enter": 332000, "leave": 356000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 9},
+    {"visitId": "V10", "unit": "UNIT0000000000009", "station": "body-line:weld-cell", "enter": 372000, "leave": 396000, "tools": ["weld-robot1", "weld-robot2"], "visitSeq": 10},
+    {"visitId": "V11", "unit": "UNIT0000000000010", "station": "body-line:weld-cell", "enter": 412000, "leave": 436000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 11},
+    {"visitId": "V12", "unit": "UNIT0000000000011", "station": "body-line:weld-cell", "enter": 452000, "leave": 476000, "tools": ["weld-robot1", "weld-robot2"], "visitSeq": 12},
+    {"visitId": "V13", "unit": "UNIT0000000000012", "station": "body-line:weld-cell", "enter": 492000, "leave": 516000, "tools": ["weld-robot1", "weld-robot3", "weld-robot4"], "visitSeq": 13}
+  ],
+  "incidents": [
+    {
+      "incidentId": "robot-tip", "equipment": "body-line:weld-cell:weld-robot3", "kind": "tool-check-failed",
+      "evidenceRef": "urn:line2:qms:robot-tip", "source": "qms-line2",
+      "revisions": [
+        {"revision": 1, "at": 524000, "status": "closed", "suspectFrom": {"visit": "V8", "at": "enter"}, "suspectTo": {"visit": "V10", "at": "leave"}}
+      ]
+    }
+  ]
+}
