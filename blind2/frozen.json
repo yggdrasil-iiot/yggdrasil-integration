@@ -1,0 +1,34 @@
+{
+  "beacon": {
+    "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 35279157,
+    "at": "2026-12-30T14:27:15Z"
+  },
+  "incidents": 1000,
+  "withBrokenGuarantees": {
+    "vanish": 100,
+    "pointer": 100
+  },
+  "files": {
+    "blind2/plant/AUTHOR.md": "5858cee3b025b8f61dcdfbf16daa64c0b9ef557f3e4c397282ff4ac54fdc9e27",
+    "blind2/plant/plant.py": "5d11ac6b99cd6ab2de078d63ae14b1a8d43442a85c21295ecd42700adab44517",
+    "blind2/plant/possible.py": "0e8d13c02b6d25208f1e9ea7a73d08da7f43570ac2adcd4ec230f86c812d8432",
+    "blind2/plant/records.py": "0e8477f99066384bd41215c8e240806b2e512f153e85e92aeb655e972ad33d4e",
+    "blind2/plant/score.py": "456c3b21b0ff919bf253bb317d3e096ec465c631f5fc012f7bbe86222768a96c",
+    "blind2/plant/test_plant.py": "582cfe5ed3d8c25ad13e359ce6f6029721463cbb6a85609aada6cb5faab48d4a",
+    "blind2/plant/twins.py": "52e97a942f12941050b7ffc4dfd43140f8c095c627f1676814f068379eb5f95b",
+    "blind2/plant/witnesses.py": "2e0b2910ed964159a1beb5cd7e63f19bbbfd62413c8af2d5521f15e3f02c0638",
+    "blind2/SPEC.md": "24c34699e323521bbfe91fdc19680f50de89d5d5d6afaa781ddde8080b3d45af",
+    "blind2/sql/best.sql": "12360733bc5f9e092abcddb0e07a8af890a44865406049882aabeae07f62ac67",
+    "blind2/sql/NOTES.md": "cf14c0f87093731afb3cbfd9f7ddad0ff0961d79fe801e965c1cfdba65fd1f9b",
+    "blind2/sql/plain.sql": "cc7fdc3dd3b751f9953f56eeadb9c44ab6d2410750530882e70b0a51c157e04c",
+    "blind2/sql/run.py": "2527aa50f4dae04c937dce8e93b0b0203ca4603f79dc521c4afa38c9dc136dea",
+    "blind2/sql/test_sql.py": "7f2282f1dda99bc90302e21bdf5e676ad913c4fa8056b8cd84b2381cf163ba95",
+    "scripts/blind_answers.py": "ee1d68176d31c3abe318ec203c3ad09a53e60ebbcc75b3bd837351bb046adb04",
+    "scripts/blind_exam.py": "c55f8e02cd6a9f9d2d0a4482ea90e6f1aaa9b9e6fed36c88c676bac0fc2f1b0a",
+    "scripts/lib/blindfeed.py": "9e1282eec96c9b008330fc8314e1343a7aa01d0c5d5a99bf461f84e85556671f",
+    "scripts/lib/inquiry.py": "3809c9cf863a0f191e1bc607a482287822a3ab4bc0361a38ec5fbc2a0cabcd79",
+    "scripts/lib/lostwork.py": "ecb4001952d42c63c2b78011b757b927c2d98863253acbba0c3c9fdb888a049a",
+    "scripts/lost_exam.py": "a0320f20d2f7fba4f59e4d6ad688011bc8bb28c03a81023aec8656edaeb74597"
+  }
+}
