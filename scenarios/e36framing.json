@@ -1,0 +1,19 @@
+{
+  "liveScenarioVersion": 1,
+  "name": "e36framing",
+  "scanMs": 1600,
+  "muninnPeriodMs": 100,
+  "seed": 20261231,
+  "occupancy": {"emit": true, "source": "mes-line2"},
+  "toolActivity": {"startAfterEnter": 11200, "endBeforeLeave": 1600, "torque": {"min": 0.0, "max": 0.0}},
+  "visits": [
+    {"visitId": "F1", "unit": "UNIT0000000000001", "station": "body-line:weld-cell", "enter": 12800, "leave": 33600, "tools": ["weld-robot1", "weld-robot2", "weld-robot3", "weld-robot4"], "visitSeq": 1},
+    {"visitId": "F2", "unit": "UNIT0000000000002", "station": "body-line:weld-cell", "enter": 44800, "leave": 65600, "tools": ["weld-robot1", "weld-robot2", "weld-robot3"], "visitSeq": 2},
+    {"visitId": "F3", "unit": "UNIT0000000000003", "station": "body-line:weld-cell", "enter": 76800, "leave": 97600, "tools": ["weld-robot1", "weld-robot2", "weld-robot3", "weld-robot4"], "visitSeq": 3},
+    {"visitId": "F4", "unit": "UNIT0000000000004", "station": "body-line:weld-cell", "enter": 108800, "leave": 129600, "tools": ["weld-robot2", "weld-robot3", "weld-robot4"], "visitSeq": 4},
+    {"visitId": "F5", "unit": "UNIT0000000000005", "station": "body-line:weld-cell", "enter": 140800, "leave": 161600, "tools": ["weld-robot1", "weld-robot2", "weld-robot3", "weld-robot4"], "visitSeq": 5}
+  ],
+  "incidents": [
+    {"incidentId": "framing-tip", "equipment": "body-line:weld-cell:weld-robot1", "kind": "tool-check-failed", "evidenceRef": "urn:example:inspection:framing-tip", "source": "qms-line2", "revisions": [{"revision": 1, "at": 171200, "status": "closed", "suspectFrom": {"visit": "F2", "at": "enter"}, "suspectTo": {"visit": "F4", "at": "leave"}}]}
+  ]
+}

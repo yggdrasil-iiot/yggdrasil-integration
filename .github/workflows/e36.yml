@@ -1,0 +1,35 @@
+# E36: two zones of a body shop with a release each, and 210 robots in six zones. scripts/run-e36.sh checks the repositories out at their locked commits.
+name: e36
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e36:
+    name: E36 split releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run E36
+        run: bash scripts/run-e36.sh
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e36-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: warn
