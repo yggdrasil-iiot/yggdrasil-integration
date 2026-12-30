@@ -1,0 +1,28 @@
+{
+  "beacon": {
+    "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 35288678,
+    "at": "2026-12-30T22:23:18Z"
+  },
+  "shifts": 200,
+  "breached": 50,
+  "files": {
+    "blind3/plant/AUTHOR.md": "f7d69e1fa820eec6008e3b0af7d76619f5829b48b2a50c2fa9c066757bcd3302",
+    "blind3/plant/physics.py": "50e18c1af1bcaa81ced9c409101a75bfba39d46e0081237b644925654fd0aa8d",
+    "blind3/plant/plan.py": "93cc6689026f837b71b0cd0ee3e5bce57250a814470ec84a940a0d47a91ab993",
+    "blind3/plant/plant.py": "e2d67d5c85e57461bb6a7a1b511ac3308dfdbcddaa0111c3ebf8a53eb0373951",
+    "blind3/plant/possible.py": "ce067088414efda59f31296983e1e7af741270bac3cdb1a91edc565f36b6baec",
+    "blind3/plant/records.py": "07a1e22a591ca4e797eee8f3e51cc2c96a3b8ed28735db081af28cf5ca8437de",
+    "blind3/plant/score.py": "059ac2361a9f748e7d78cd2555ef7a7bbdc95794d51d33e5929301345be8ab47",
+    "blind3/plant/test_plant.py": "97de7f91b3a172331685ab1d34bfe2ad10a4e68d85dfbebc0636fca4a98d3846",
+    "blind3/SPEC.md": "54fbdf44e1568c7ffb5bce11b03f04102333d8f5237b535f820cd56ac7f43a00",
+    "blind3/sql/best.sql": "5007f14d12bbc497a235ba2bf795dc958ea07723a610fae768d51c8320bd9c71",
+    "blind3/sql/NOTES.md": "8eedbddc336e27cd4842430e1bc2c18147cd4cd3021deeca81484a5458077621",
+    "blind3/sql/plain.sql": "2637c6f5c9402bda0dd2d411f8d3267c499435f9879dd3473bce9477e3263567",
+    "blind3/sql/run.py": "d74ace763550a73330be0999d96bd8d4621a16b8ec9d737257f11c0511ba3d26",
+    "blind3/sql/test_sql.py": "f3aaf20ad3b895ad8b44035e8a6b172ea05b6f3a95e45f9e076b195ddf3989ed",
+    "scripts/blind_exam.py": "c55f8e02cd6a9f9d2d0a4482ea90e6f1aaa9b9e6fed36c88c676bac0fc2f1b0a",
+    "scripts/flow_exam.py": "2817fcbbdf264fb17c2ae831242fd62630a1883eac227ce267be527421908bf7",
+    "scripts/lib/flow.py": "e4eb56de8094b6029d65c4e27d75b0377e80d30a480b9a4f5fd35b8b7f0fcf2f"
+  }
+}
