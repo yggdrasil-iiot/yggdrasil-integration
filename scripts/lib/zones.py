@@ -6,7 +6,8 @@ whole plant, because Bifrost and Forseti look up a rule's equipment in the relea
 which knows the plant and not the zones.
 
 claims() reads published releases only. A robot is claimed by a stream if the stream's current attribution rule names it, and
-judged by it if the impact rule takes incidents of it too. Nothing in the products asks this across streams.
+judged by it if the impact rule takes incidents of it too. Bifrost refuses a second judge. It does not ask for a robot that nobody judges,
+for one that two streams attribute, or for zones that speak of different versions of the plant.
 """
 
 import json
@@ -41,7 +42,7 @@ class Shop:
 
     def bundle(self, out, stream, version, cells=(), only=None, judged=None, base=None, plant=False):
         """Writes a submission. cells: those of the zone. only: its robots, or None for all of its cells. judged: those of
-        them whose incidents the zone judges, or None for all. plant: the release of the whole plant instead, without the rule for the weld cell."""
+        them whose incidents the zone judges, or None for all; with an empty one the zone has no rule for incidents. plant: the release of the whole plant instead, without the rule for the weld cell."""
         out.mkdir(parents=True)
         files, robots = [], [(cell, r) for cell in cells for r in self.cells[cell][0] if only is None or r in only]
 
@@ -139,7 +140,8 @@ class Shop:
         impact.update(id=f"{stream}-impact", version=version, label=f"Weld robot incident impact in {stream}", evidenceRefs=evidence,
                       attributionRuleRef={"id": rule["id"], "version": version}, incidentScope=[path_of(c, r) for c, r in robots if judged is None or r in judged])
         put("attribution-rule", rule["id"], version, "attribution-rules/0.json", json.dumps(rule, indent=1) + "\n")
-        put("impact-rule", impact["id"], version, "impact-rules/0.json", json.dumps(impact, indent=1) + "\n")
+        if impact["incidentScope"]:
+            put("impact-rule", impact["id"], version, "impact-rules/0.json", json.dumps(impact, indent=1) + "\n")
 
 
 # The live line waits this long for late data, as in E25. Two zones share one computer, so their signals are scanned every 1.6 s, not every 0.8 s.
