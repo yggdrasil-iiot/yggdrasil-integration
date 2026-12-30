@@ -9,12 +9,14 @@ whole plant (zones.py). Two zones are live, each with a stack like that of E33: 
 each. Both simulators call their robots Robot1 to Robot4, and one Sindri permits the work of both.
 
   1. The framing zone and the closure zone run at the same time. The rule of the closure zone takes no incidents of robot 4.
-  2. The closure zone's capture is sealed. The framing zone's approver may not approve for it. Its own approver approves version
-     1.1.0, which takes incidents of robot 4 too. The visits before the change are judged afterwards, with the version they were made under.
-  3. The closure zone runs on with 1.1.0. Car 1 comes back.
-  4. Four robots are in doubt. Sindri holds every car that stood there, and lets a car go if the zone's Forseti says that the robot did
-     not work on it. An incident that a zone refuses is no answer: those cars stay. Car 3 is suspect in both zones. Somebody checks the
-     framing weld, and it stays held for the other.
+  2. The framing zone's approver may not approve for the closure zone. While car 3 stands in the closure cell, its own approver
+     approves version 1.1.0, which takes incidents of robot 4 too. The cell does not stop for it.
+  3. What the closure cell sent is judged twice, by each of the two versions. A visit counts as judged by every release that was in
+     force during it: cars 1 and 2 by the old one, car 4 and the return of car 1 by the new one, car 3 by both.
+  4. Five robots are in doubt, two of them over a time that holds the change. Sindri holds every car that stood there, and lets a car
+     go if every release that judges its visit says that the robot did not work on it. A release that refuses the incident gives no
+     answer, so that car stays, even if the other version would clear it. Car 3 is suspect in both zones. Somebody checks the framing
+     weld, and it stays held for the other.
   5. Another stream claims framing robot 1 as well, with another version of the plant. Bifrost publishes it. The audit here names it.
   6. A shop of 210 robots in six zones and a release for the whole are approved and published, and its audit has to come out empty.
 
@@ -23,7 +25,9 @@ that must give others.
 """
 
 import argparse
+import base64
 import concurrent.futures
+import copy
 import datetime
 import json
 import pathlib
@@ -44,9 +48,11 @@ PROGRAMS = ("BW-10", "BW-11", "BW-21", "BW-22")  # the program each robot of the
 CELLS = {"framing": ("weld-cell", "weld", "weld-cell-results"), "closure": ("closure-cell", "closure", "closure-results")}
 ROBOTS = {zone: [f"{prefix}-robot{n}" for n in (1, 2, 3, 4)] for zone, (_, prefix, _) in CELLS.items()}
 RUNS = {"framing": ("framing", "1.0.0"), "closure1": ("closure", "1.0.0"), "closure2": ("closure", "1.1.0")}
+LIVE = {"framing": ("framing",), "closure": ("closure1", "closure2")}  # each zone that runs, and the versions that judge it
+CHANGE = "C3"  # the visit during which the closure zone's release changes
 CARS = (1, 2, 3, 4, 5)
 ANSWERS = {k: v for k, v in load(ROOT / "scenarios/e36-answers.json").items() if k != "description"}
-VISITS = {v["visitId"]: int(v["unit"][4:]) for run in RUNS for v in load(ROOT / f"scenarios/e36{run}.json")["visits"]}
+VISITS = {v["visitId"]: int(v["unit"][4:]) for zone in LIVE for v in load(ROOT / f"scenarios/e36{zone}.json")["visits"]}
 NO_PERMIT = {("C2", "closure-robot3")}
 CHECKED = ("framing-tip", 3)  # somebody looked at this weld
 PLANT, REWORK = "plant", "body-rework"
@@ -62,7 +68,7 @@ class Plant:
     """What the zones share: the registry, the people who sign, and Sindri."""
 
     def __init__(self, a, runner):
-        self.a, self.runner, self.lock, self.count = a, runner, threading.Lock(), 0
+        self.a, self.runner, self.lock, self.publishing, self.count = a, runner, threading.Lock(), threading.Lock(), 0
         self.work, self.registry = a.out / "plant", a.out / "plant/registry"
         self.jar = a.src / "bifrost/gates/target/bifrost-gates.jar"
         (self.registry / "identity").mkdir(parents=True)
@@ -84,7 +90,11 @@ class Plant:
 
     def publish(self, shop, stream, version, approver=None, registry=None, **what):
         """Bundle, approval and publication. Returns what the refused approver was told, or None."""
-        registry, approver, name = registry or self.registry, approver or WHO.get(stream, "approver"), f"{stream}-{version}"
+        with self.publishing:
+            return self.published(shop, stream, version, approver or WHO.get(stream, "approver"), registry or self.registry, **what)
+
+    def published(self, shop, stream, version, approver, registry, **what):
+        name = f"{stream}-{version}"
         head = registry / f"mappings/heads/{stream}.json"
         bundle = shop.bundle(self.work / f"bundle-{name}-{approver}", stream, version, base=load(head) if head.exists() else None, **what)
         sign = ("--by", "proposer", "--by-key", self.work / "keys/proposer.key", "--approved-by", approver, "--approved-by-key", self.work / f"keys/{approver}.key")
@@ -128,15 +138,15 @@ class Zone(e33.E33):
 
     compared = (0, 1)
 
-    def __init__(self, a, run, offset):
-        self.run_name, (self.zone, self.version) = run, RUNS[run]
+    def __init__(self, a, zone, offset):
+        self.zone, self.version = zone, "1.0.0"
         cell, _, results = CELLS[self.zone]
         ports = {k: getattr(a, k) + offset for k in ("telemetry_port", "sim_port", "kafka_port")}
-        super().__init__(argparse.Namespace(**{**vars(a), **ports, "out": a.out / "zones" / run}))
+        super().__init__(argparse.Namespace(**{**vars(a), **ports, "out": a.out / "zones" / zone}))
         self.stream, self.station = f"body-{self.zone}", zones.path_of(cell)
         self.streams, self.rule = (self.stream,), f"{self.stream}-attribution@{self.version}"
         self.machines, self.results = [f"{self.station}:{r}" for r in ROBOTS[self.zone]], ((e33.RESULT_EDGE, f"{self.station}:{results}"),)
-        self.plant = None
+        self.plant, self.meanwhile = None, {}  # what happens beside the line once an arrival or departure was sent
 
     def on(self, plant):
         self.plant, self.registry = plant, plant.registry
@@ -154,70 +164,94 @@ class Zone(e33.E33):
             e = self.sent(f"{visit}-arrive", drive)
             self.plant.tell(("arrive", {**at, "scannedAt": stamp(e["eventTime"])}),
                             *(("issue-permit", {"unitId": v["unit"], "equipment": m}) for m in self.machines if (visit, m.rpartition(":")[2]) not in NO_PERMIT))
+            self.meanwhile.get(f"{visit}-arrive", bool)()
             e = self.sent(f"{visit}-depart", drive)
             self.plant.tell(("depart", {**at, "scannedAt": stamp(e["eventTime"])}))
+            self.meanwhile.get(f"{visit}-depart", bool)()
 
     def produce(self):
-        """Drives the zone, tells Sindri of its incidents, and seals what was captured."""
-        log, capture = self.recording / "drive.jsonl", self.recording / "capture"
+        """Drives the zone and tells Sindri of its incidents. What the zone sent stays in its Kafka."""
+        log = self.recording / "drive.jsonl"
         self.drive(log)
         for i in incidents(log):
             self.plant.tell(("report-incident", {"incidentId": i["incidentId"], "source": i["source"], "equipment": i["equipmentRef"], "kind": i["kind"], "evidenceRef": i["evidenceRef"],
                                                  **{k: stamp(i[k]) for k in ("detectedAt", "suspectFrom", "suspectTo")}}))
         time.sleep(self.tail / 1000 + 5)
         self.stop_bridge("bridge")
-        self.generation = self.seal(log, capture)
-        shutil.copytree(self.registry, self.recording / "registry")  # as it was when the generation was made
 
-    def judge_sealed(self):
-        self.judge(self.recording / "drive.jsonl", self.recording / "capture", generation=self.generation)
+    def keep_registry(self, folder):
+        with self.plant.publishing:
+            shutil.copytree(self.registry, folder)
+        return folder
+
+    def judged_by(self, runs, registries):
+        """One recording per version, made from the same topics. Forseti pins the head of a registry, so the old version is pinned from the registry as it was."""
+        views = {}
+        for run in runs:
+            view = views[run] = copy.copy(self)
+            view.version, view.recording = RUNS[run][1], self.recording.with_name(run)
+            view.rule = f"{self.stream}-attribution@{view.version}"
+            shutil.copytree(self.recording, view.recording)
+            view.registry = shutil.copytree(registries[run], view.recording / "registry")
+            view.where = ("--registry", view.registry, *self.where[2:])
+            view.generation = view.seal(view.recording / "drive.jsonl", view.recording / "capture")
+        for view in views.values():
+            view.registry = self.registry
+            view.judge(view.recording / "drive.jsonl", view.recording / "capture", generation=view.generation)
+        return {run: view.recording for run, view in views.items()}
 
 
-def stack(a, run, offset):
-    return type("E36" + run, (Zone,), {})(a, run, offset)
+def stack(a, zone, offset):
+    return type("E36" + zone, (Zone,), {})(a, zone, offset)
 
 
 # -- the run --------------------------------------------------------------------------------------------
 
 
 def story(a, recording):
-    steps, zone = {"begun": now()}, {}
+    steps, zone, judged = {"begun": now()}, {}, {}
     both = concurrent.futures.ThreadPoolExecutor(2)
     try:
-        zone["framing"], zone["closure1"] = stack(a, "framing", 0), stack(a, "closure1", 1)
+        zone["framing"], zone["closure"] = stack(a, "framing", 0), stack(a, "closure", 1)
         plant = Plant(a, zone["framing"].run)
-        framing, closure, third = zone["framing"].on(plant), zone["closure1"].on(plant), ROBOTS["closure"][:3]
+        framing, closure, third = zone["framing"].on(plant), zone["closure"].on(plant), ROBOTS["closure"][:3]
         plant.publish(plant.shop, PLANT, "1.0.0", plant=True)
         plant.publish(plant.shop, "body-framing", "1.0.0", cells=["weld-cell"])
         plant.publish(plant.shop, "body-closure", "1.0.0", cells=["closure-cell"], judged=third)
         list(both.map(lambda z: z.up(), (framing, closure)))
         plant.orders()
+        before = closure.keep_registry(a.out / "plant/registry-before")
 
         def frame():
             framing.produce()
-            framing.judge_sealed()
+            judged.update(framing.judged_by(LIVE["framing"], {"framing": framing.keep_registry(a.out / "plant/registry-framing")}))
+
+        def refuse():
+            steps["refusedApproval"] = plant.publish(plant.shop, "body-closure", "1.1.0", approver="approver-framing", cells=["closure-cell"])
+
+        def change():
+            plant.publish(plant.shop, "body-closure", "1.1.0", cells=["closure-cell"])
+            steps["changed"] = now()
 
         first = both.submit(frame)
         while "F2-depart" not in (log.read_text(encoding="utf-8") if (log := framing.recording / "drive.jsonl").exists() else ""):
             if first.done():
                 first.result()
             time.sleep(0.5)
+        closure.meanwhile = {"C2-depart": refuse, f"{CHANGE}-arrive": change}
         closure.produce()
-        steps["refusedApproval"] = plant.publish(plant.shop, "body-closure", "1.1.0", approver="approver-framing", cells=["closure-cell"])
-        plant.publish(plant.shop, "body-closure", "1.1.0", cells=["closure-cell"])
-        steps["changed"] = now()
-        closure.judge_sealed()
-        closure.down()
-        later = zone["closure2"] = stack(a, "closure2", 1).on(plant)
-        later.up()
-        later.produce()
-        later.judge_sealed()
+        judged.update(closure.judged_by(LIVE["closure"], {"closure1": before, "closure2": closure.keep_registry(a.out / "plant/registry-after")}))
         first.result()
 
-        for name, z in zone.items():
+        for z in zone.values():
             z.down()
-            shutil.move(z.recording, recording / name)
+        for name, folder in judged.items():
+            shutil.move(folder, recording / name)
+        shutil.copytree(plant.registry, recording / "registry")
+        plant.sindri("export", "--out", recording / "sindri")
         release_cars(plant, recording, steps)
+        for folder in ("sindri", "registry"):
+            shutil.rmtree(recording / folder)
         plant.sindri("export", "--out", recording / "sindri")
         plant.publish(plant.shop_of("1.7.1"), REWORK, "1.0.0", cells=["weld-cell"], judged=ROBOTS["framing"][:1], only=ROBOTS["framing"][:1])
         shutil.copytree(plant.registry, recording / "registry")
@@ -232,10 +266,10 @@ def story(a, recording):
 
 
 def release_cars(plant, recording, steps):
-    """What a site would do with the answers of the zones: let the cars go that a zone says the robot did not work on."""
+    """What a site would do with the answers: let the cars go of which every release that judges them says that the robot did not work on them."""
     for name, i in asked(recording).items():
         for n in i["spared"]:
-            plant.tell(("clear-unit", {"incidentId": name, "unitId": unit(n), "evidenceRef": f"urn:forseti:affected:{i['asked'].replace(' ', ':')}:{name}:{unit(n)}"}))
+            plant.tell(("clear-unit", {"incidentId": name, "unitId": unit(n), "evidenceRef": f"urn:forseti:affected:{'+'.join(i['by'][n]).replace(' ', ':')}:{name}:{unit(n)}"}))
     name, n = CHECKED
     plant.tell(("clear-unit", {"incidentId": name, "unitId": unit(n), "evidenceRef": "urn:example:check:framing-weld"}))
     steps["holds"] = {i: json.loads(plant.sindri("hold", i).stdout) for i in ANSWERS["incidents"]}
@@ -270,7 +304,8 @@ def whole_shop(plant):
 # -- the answers, from the recording alone ----------------------------------------------------------------
 
 
-WRONG = ("one-zone-speaks-for-the-plant", "a-refusal-is-no-impact", "the-newest-release-judges-everything", "the-robot-number-is-the-robot", "in-the-plant-is-judged",
+WRONG = ("one-zone-speaks-for-the-plant", "a-refusal-is-no-impact", "the-newest-release-judges-everything", "the-release-at-departure-judges-the-visit",
+         "the-release-at-the-start-judges-the-incident", "any-release-that-answers-will-do", "the-robot-number-is-the-robot", "in-the-plant-is-judged",
          "the-first-claim-wins", "suspect-twice-is-two-cars", "cleared-once-is-cleared", "all-visits-of-a-car-are-one")
 
 
@@ -288,12 +323,12 @@ def release_of(folder):
 
 
 def occupancy(folder):
-    """Sindri's visits: the run, the visit of the driver, the car, and from when to when."""
+    """Sindri's visits: the zone, the visit of the driver, the car, and from when to when."""
     known, found = [x["data"] for x in read_lines(folder / "sindri/occupancy.jsonl")], {}
     arrived = {(e["unitId"], e["readPoint"], e["eventTime"]): e["eventId"] for e in known if e["bizStep"].endswith(":arriving")}
-    for run in RUNS:
-        for e in (e for x in read_lines(folder / run / "drive.jsonl") for e in x["sent"] if "bizStep" in e):
-            visit = found.setdefault(e["eventId"].partition("-")[0], {"run": run, "car": number(e["unitId"]), "station": e["readPoint"]})
+    for zone, runs in LIVE.items():
+        for e in (e for x in read_lines(folder / runs[0] / "drive.jsonl") for e in x["sent"] if "bizStep" in e):
+            visit = found.setdefault(e["eventId"].partition("-")[0], {"zone": zone, "car": number(e["unitId"]), "station": e["readPoint"]})
             if e["bizStep"].endswith(":arriving"):
                 visit.update(start=e["eventTime"], event=arrived[e["unitId"], e["readPoint"], e["eventTime"]])
             else:
@@ -301,25 +336,65 @@ def occupancy(folder):
     return found
 
 
+def changed_at(folder):
+    """When the closure zone's second version was signed as the head of its stream."""
+    head = json.loads(base64.b64decode(load(folder / "registry/mappings/head-attestations/body-closure.dsse.json")["payload"]))["predicate"]
+    if (head["headVersion"], head["previous"]["release"]["version"], head["release"]["version"]) != (2, RUNS["closure1"][1], RUNS["closure2"][1]):
+        raise RuntimeError("the closure zone did not go from its first version to its second")
+    return datetime.datetime.fromisoformat(head["signedAt"]).timestamp() * 1000
+
+
+def in_force(folder, zone, start, end):
+    """The runs whose release was in force at some time from start to end."""
+    if len(LIVE[zone]) == 1:
+        return list(LIVE[zone])
+    old, new = LIVE[zone]
+    return [old] * (start < changed_at(folder)) + [new] * (end > changed_at(folder))
+
+
+def judges(folder, wrong=None):
+    """The runs that judge each visit."""
+    found = {k: in_force(folder, v["zone"], v["start"], v["end"]) for k, v in occupancy(folder).items()}
+    if wrong == "the-newest-release-judges-everything":
+        return {k: list(LIVE[v["zone"]][-1:]) for k, v in occupancy(folder).items()}
+    return {k: runs[-1:] for k, runs in found.items()} if wrong == "the-release-at-departure-judges-the-visit" else found
+
+
 def asked(folder, wrong=None):
-    """Each incident: the release that was asked, what it answered, and the cars it names."""
-    found = {}
-    for run in RUNS:
-        said = {b["identity"]["incidentId"]: b["reason"] for _, b in journal(folder / run, "forseti.dispositions-stage2")}
-        sets = {k["incidentId"]: b for k, b in journal(folder / run, "forseti.affected-sets")}
-        for i in incidents(folder / run / "drive.jsonl"):
-            name, reason = i["incidentId"], said[i["incidentId"]]
-            silent = wrong == "one-zone-speaks-for-the-plant" and run != "framing"
-            units = [] if silent else sets[name]["units"] if reason == "accepted" else [] if wrong == "a-refusal-is-no-impact" else None
-            settled = reason == "accepted" and sets[name]["coverage"]["settled"]
-            found[name] = {"asked": "body-framing-rules 1.0.0" if silent else release_of(folder / run), "answer": reason, "incident": i,
-                           "affected": None if units is None else sorted(number(u["unitId"]) for u in units if u["status"] == e25.SEEN),
-                           "spared": list(CARS) if units == [] else sorted(number(u["unitId"]) for u in units if u["status"] == e25.OUT) if settled else []}
+    """Each incident: the cars that stood there, the releases that judge them, what those answered, and what follows for each car."""
+    found, stood, by = {}, occupancy(folder), judges(folder, wrong)
+    said = {run: {b["identity"]["incidentId"]: b["reason"] for _, b in journal(folder / run, "forseti.dispositions-stage2")} for run in RUNS}
+    sets = {run: {k["incidentId"]: b for k, b in journal(folder / run, "forseti.affected-sets")} for run in RUNS}
+
+    def answer(run, name, n):
+        """What this release says of this car: SEEN, OUT, or None where it says nothing that holds."""
+        if wrong == "one-zone-speaks-for-the-plant" and run != "framing":
+            return e25.OUT
+        if said[run][name] != "accepted":
+            return e25.OUT if wrong == "a-refusal-is-no-impact" else None
+        status = {number(u["unitId"]): u["status"] for u in sets[run][name]["units"]}.get(n)
+        return status if status == e25.SEEN or status == e25.OUT and sets[run][name]["coverage"]["settled"] else None
+
+    for zone, runs in LIVE.items():
+        for i in incidents(folder / runs[0] / "drive.jsonl"):
+            name, cars = i["incidentId"], {}
+            for visit, v in stood.items():
+                if v["station"] == i["stationRef"] and v["start"] < i["suspectTo"] and v["end"] > i["suspectFrom"]:
+                    cars.setdefault(v["car"], set()).update(by[visit])
+            if wrong == "the-release-at-the-start-judges-the-incident":
+                cars = dict.fromkeys(cars, in_force(folder, zone, i["suspectFrom"], i["suspectFrom"]))
+            if wrong == "any-release-that-answers-will-do":
+                cars = {n: [r for r in runs if said[r][name] == "accepted"][-1:] or asking for n, asking in cars.items()}
+            told = {n: {answer(run, name, n) for run in asking} for n, asking in cars.items()}
+            found[name] = {"held": sorted(cars), "answers": {release_of(folder / r): said[r][name] for r in runs if any(r in x for x in cars.values())},
+                           "affected": sorted(n for n, x in told.items() if e25.SEEN in x), "spared": sorted(n for n, x in told.items() if x == {e25.OUT}),
+                           "unanswered": sorted(n for n, x in told.items() if None in x and e25.SEEN not in x),
+                           "by": {n: [release_of(folder / r) for r in runs if r in x] for n, x in cars.items()}}
     return found
 
 
 def worked_out(folder, wrong=None):
-    mappings, stood = folder / "registry/mappings", occupancy(folder)
+    mappings, stood, by = folder / "registry/mappings", occupancy(folder), judges(folder, wrong)
     permits, welds = {}, {}
     visit_of = {v["event"]: k for k, v in stood.items()}
 
@@ -331,35 +406,31 @@ def worked_out(folder, wrong=None):
             visit = [v for v in stood if stood[v]["car"] == car]
         else:
             visit = [visit]
-        return [(v, CELLS[RUNS[stood[v]["run"]][0]][1] + robot[robot.index("-robot"):]) for v in visit]
+        return [(v, CELLS[stood[v]["zone"]][1] + robot[robot.index("-robot"):]) for v in visit]
 
     for p in read_lines(folder / "sindri/permits.jsonl"):
         for k in key(visit_of[p["data"]["arrivalEventId"]], p["data"]["equipment"].rpartition(":")[2]):
             permits.setdefault(k, p)
     for run in RUNS:
         for w in tightenings(folder / run):
-            for k in key(w["row"]["attributedTo"]["arrivalEventId"].partition("-")[0], "-robot" + w["ToolId"].removeprefix("Robot")):
-                welds.setdefault(k, []).append(w)
+            visit = w["row"]["attributedTo"]["arrivalEventId"].partition("-")[0]
+            for k in key(visit, "-robot" + w["ToolId"].removeprefix("Robot")) if run in by[visit] else ():
+                welds.setdefault(k, {})[RUNS[run][0], w["SequenceNumber"]] = w  # two versions may both have judged it
     robots = {v: {} for v in VISITS}
     for v, robot in sorted({*permits, *welds}):
-        robots[v][robot] = e33.verdict(permits.get((v, robot)), welds.get((v, robot), []))
+        robots[v][robot] = e33.verdict(permits.get((v, robot)), list(welds.get((v, robot), {}).values()))
 
     found, cars = {}, {str(n): set() for n in CARS}
     for name, i in asked(folder, wrong).items():
-        x = i["incident"]
-        held = sorted({v["car"] for v in stood.values() if v["station"] == x["stationRef"] and v["start"] < x["suspectTo"] and v["end"] > x["suspectFrom"]})
-        found[name] = {"asked": i["asked"], "answer": i["answer"], "held": held, "affected": i["affected"]}
-        for n in held:
+        found[name] = {k: v for k, v in i.items() if k != "by"}
+        for n in i["held"]:
             if n not in i["spared"] and (name, n) != CHECKED:
                 cars[str(n)].add(name)
             elif wrong == "cleared-once-is-cleared":
                 cars[str(n)].add("free")
     if wrong == "cleared-once-is-cleared":
         cars = {n: set() if "free" in names else names for n, names in cars.items()}
-    suspects = [n for i in found.values() for n in i["affected"] or ()]
-    newest = {run: release_of(folder / run) for run in RUNS}
-    if wrong == "the-newest-release-judges-everything":
-        newest["closure1"] = newest["closure2"]
+    suspects = [n for i in found.values() for n in i["affected"]]
 
     split = {name: zones.audit(mappings, PLANT, streams) for name, streams in {
         "first": {"body-framing": "1.0.0", "body-closure": "1.0.0"}, "then": {"body-framing": None, "body-closure": None},
@@ -368,7 +439,7 @@ def worked_out(folder, wrong=None):
         split = {k: [x for x in v if "nobody" not in x] for k, v in split.items()}
     if wrong == "the-first-claim-wins":
         split = {k: [x for x in v if " and " not in x] for k, v in split.items()}
-    return {"split": split, "judgedWith": {v: newest[x["run"]] for v, x in stood.items()}, "robots": robots, "incidents": found,
+    return {"split": split, "judgedWith": {v: [release_of(folder / run) for run in runs] for v, runs in by.items()}, "robots": robots, "incidents": found,
             "cars": {n: sorted(x) for n, x in cars.items()}, "suspectCars": len(suspects) if wrong == "suspect-twice-is-two-cars" else len(set(suspects))}
 
 
@@ -379,16 +450,18 @@ def zone_checks(a, folder, run):
     coverage = [b for k, b in e25.joining_rows(folder).values() if k["kind"] == "coverage"]
     lineage = e25.Lineage(a, folder, "--trace", unit(VISITS[{"framing": "F1", "closure1": "C1", "closure2": "C3"}[run]]))
     # Forseti's capture carries what the driver expects, and it expects that every incident is taken. Where the zone refuses one, that has to be all that differs.
-    refused = [n for n, i in ANSWERS["incidents"].items() if i["affected"] is None and n in {i["incidentId"] for i in incidents(folder / "drive.jsonl")}]
+    refused = [b["identity"]["incidentId"] for _, b in journal(folder, "forseti.dispositions-stage2") if b["reason"] != "accepted"]
     truth = compared["groundTruth"]
-    as_expected = compared["outcome"] == "equal" and truth["ok"] is True if not refused else truth["problems"] == 2 and all(refused[0] in x for x in truth["problemExamples"]) \
+    as_expected = compared["outcome"] == "equal" and truth["ok"] is True if not refused else truth["problems"] == 2 * len(refused) and all(any(f'"{n}"' in x or f" {n} " in x for n in refused) for x in truth["problemExamples"]) \
         and any("[rejected outside-incident-scope], expected accepted" in x for x in truth["problemExamples"])
+    takes = {"closure1": {"closure-tip"}}.get(run, {i["incidentId"] for i in incidents(folder / "drive.jsonl")})
     return {
         "every-weld-is-given-to-the-visit-of-its-body": len(welds) >= 15 and all(w["row"]["state"] == "attributed"
             and unit(VISITS[w["row"]["attributedTo"]["arrivalEventId"].partition("-")[0]]) == w["VehicleId"] for w in welds),
         "no-weld-is-missing": [int(w["SequenceNumber"]) for w in welds] == list(range(1, len(welds) + 1)) and len(coverage) == 1 and coverage[0]["sequenceGaps"] == [],
         "the-oracle-agrees": (compared["accepted"], compared["differences"], compared["oracleDigestMismatches"]) == (True, 0, 0)
             and compared["cuts"] == compared["cutsCompared"] > 0 and as_expected,
+        "only-incidents-outside-the-rule-were-refused": {i["incidentId"] for i in incidents(folder / "drive.jsonl")} - set(refused) == takes,
         "no-message-was-refused": captured["rates"]["rejected"] == 0 and captured["counts"]["ot.dead-letter"] == 0 and captured["counts"]["ot.messages"] > 1000,
         "the-lineage-leads-to-this-release": lineage.code == 0 and all(x in lineage.said for x in (f"body-{zone}-rules {version}", f"signed head body-{zone}")),
     }
@@ -400,8 +473,8 @@ def check(a, folder):
     said = {n: [] if text == "1 recorded" else ["held"] if "is held for incident" in text else [text] for n, text in steps["ship"].items()}
     holds = {i: {"held": sorted(map(number, h["units"])), "left": sorted(number(u) for u in h["units"] if u not in h.get("cleared", []))} for i, h in steps["holds"].items()}
     numbers = {run: {w["SequenceNumber"] for w in tightenings(folder / run)} for run in RUNS}
-    changed = datetime.datetime.fromisoformat(steps["changed"]).timestamp() * 1000
-    stood = occupancy(folder)
+    stood, changed = occupancy(folder), changed_at(folder)
+    given = {run: {w["SequenceNumber"]: w["row"]["attributedTo"]["arrivalEventId"] for w in tightenings(folder / run)} for run in LIVE["closure"]}
     return {
         **{f"the-{k}-are-those-of-the-answers": answers[k] == ANSWERS[k] for k in ANSWERS},
         **{f"wrong-way-{w}": x != ANSWERS for w, x in others.items()},
@@ -411,8 +484,11 @@ def check(a, folder):
         "only-the-cars-nobody-holds-left": said == {n: ["held"] if x else [] for n, x in ANSWERS["cars"].items()},
         "another-zones-approver-was-refused": "mapping.approve-denied" in (steps["refusedApproval"] or ""),
         "the-zones-give-out-the-same-numbers": bool(numbers["framing"] & numbers["closure1"]),
-        "both-zones-worked-at-the-same-time": any(x["start"] < y["end"] and y["start"] < x["end"] for x in stood.values() if x["run"] == "framing" for y in stood.values() if y["run"] == "closure1"),
-        "the-release-changed-between-two-visits": max(v["end"] for v in stood.values() if v["run"] == "closure1") < changed < min(v["start"] for v in stood.values() if v["run"] == "closure2"),
+        "both-zones-worked-at-the-same-time": any(x["start"] < y["end"] and y["start"] < x["end"] for x in stood.values() if x["zone"] == "framing" for y in stood.values() if y["zone"] == "closure"),
+        "the-release-changed-while-a-car-stood-there": [k for k, v in stood.items() if v["zone"] == "closure" and v["start"] < changed < v["end"]] == [CHANGE]
+            and datetime.datetime.fromisoformat(steps["changed"]).timestamp() * 1000 < stood[CHANGE]["end"],
+        "both-versions-judged-the-same-messages": given["closure1"] == given["closure2"]
+            and len({json.dumps(load(folder / run / "capture-report.json")["terminalOffsets"], sort_keys=True) for run in LIVE["closure"]}) == 1,
         "210-robots-have-one-judge-each": shop["refused"] == [] and shop["audit"] == [] and shop["robots"] == 210
             and [z["robots"] for z in shop["zones"].values()] == [m * n for m, n in SHOP.values()],
         "a-forgotten-zone-is-found": shop["auditWithoutRespot"] == 2 * SHOP["respot"][0] * SHOP["respot"][1],
@@ -431,11 +507,19 @@ def controls(recording, out):
                 raise RuntimeError(f"nothing to change in {path}")
         return damage
 
+    def later(folder):
+        path = folder / "registry/mappings/head-attestations/body-closure.dsse.json"
+        head = load(path)
+        said = json.loads(base64.b64decode(head["payload"]))
+        said["predicate"]["signedAt"] = stamp(occupancy(folder)[CHANGE]["end"] + 1000)
+        write(path, {**head, "payload": base64.b64encode(json.dumps(said).encode()).decode()})
+
     path = zones.path_of("closure-cell", "closure-robot4")
     cases = {
         "a-robot-was-taken-out-of-a-rule": (edit("registry/mappings/releases/body-closure-rules/1.1.0/payload/impact-rules/0.json", path, path + "x"), "split"),
         "the-refused-incident-was-accepted": (edit("closure1/judged/journals/forseti.dispositions-stage2/*.jsonl", "outside-incident-scope", "definition-mismatch"), "incidents"),
         "a-run-names-the-other-version": (edit("closure1/capture/manifest.json", '"version": "1.0.0"', '"version": "1.1.0"'), "judgedWith"),
+        "the-release-changed-after-the-car-had-left": (later, "judgedWith"),
         "a-permit-names-another-program": (edit("sindri/permits.jsonl", "BW-22", "BW-99"), "robots"),
     }
 

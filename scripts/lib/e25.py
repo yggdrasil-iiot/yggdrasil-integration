@@ -326,7 +326,7 @@ class E25(e21.E21):
                   "--out", self.recording / "judged", "--lineage", self.recording / "lineage.jsonl", "--lineage-kafka", f"kafka://{self.servers}", name="judge")
         compared = json.loads(self.java("forseti", "recordings", "compare", capture, "--registry", self.recording / "registry", "--trusted-keys",
                                         self.recording / "trusted-keys.jsonl", "--python", self.a.python,
-                                        "--out", self.work / "compare", ok=self.compared))
+                                        "--out", self.work / f"compare-{generation}", ok=self.compared))
         write(self.recording / "compare.json", compared)
 
 

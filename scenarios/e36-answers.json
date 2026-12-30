@@ -1,14 +1,14 @@
 {
-  "description": "Written by hand from the three scenarios e36*.json and the releases that e36.py publishes. Every robot is asked to run one program, the one it has selected. Closure robot 4 has nobody who judges it until version 1.1.0 of the closure zone.",
+  "description": "Written by hand from the two scenarios e36*.json and the releases that e36.py publishes. Every robot is asked to run one program, the one it has selected. Closure robot 4 has nobody who judges it until version 1.1.0 of the closure zone, which comes out while car 3 stands there. A visit is judged by every release that was in force during it.",
   "split": {
     "first": ["closure-robot4: judged by nobody"],
     "then": [],
     "overlap": ["body-rework: hierarchy 1.7.1 is not the plant's 1.7.0", "weld-robot1: attributed by body-framing and body-rework", "weld-robot1: judged by body-framing and body-rework"]
   },
   "judgedWith": {
-    "F1": "body-framing-rules 1.0.0", "F2": "body-framing-rules 1.0.0", "F3": "body-framing-rules 1.0.0", "F4": "body-framing-rules 1.0.0", "F5": "body-framing-rules 1.0.0",
-    "C1": "body-closure-rules 1.0.0", "C2": "body-closure-rules 1.0.0",
-    "C3": "body-closure-rules 1.1.0", "C4": "body-closure-rules 1.1.0", "C5": "body-closure-rules 1.1.0"
+    "F1": ["body-framing-rules 1.0.0"], "F2": ["body-framing-rules 1.0.0"], "F3": ["body-framing-rules 1.0.0"], "F4": ["body-framing-rules 1.0.0"], "F5": ["body-framing-rules 1.0.0"],
+    "C1": ["body-closure-rules 1.0.0"], "C2": ["body-closure-rules 1.0.0"],
+    "C3": ["body-closure-rules 1.0.0", "body-closure-rules 1.1.0"], "C4": ["body-closure-rules 1.1.0"], "C5": ["body-closure-rules 1.1.0"]
   },
   "robots": {
     "F1": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
@@ -17,21 +17,22 @@
     "F4": {"weld-robot1": "not-done", "weld-robot2": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
     "F5": {"weld-robot1": "as-permitted", "weld-robot2": "as-permitted", "weld-robot3": "as-permitted", "weld-robot4": "as-permitted"},
     "C1": {"closure-robot1": "as-permitted", "closure-robot2": "as-permitted", "closure-robot3": "not-done", "closure-robot4": "as-permitted"},
-    "C2": {"closure-robot1": "as-permitted", "closure-robot2": "as-permitted", "closure-robot3": "no-permit", "closure-robot4": "as-permitted"},
-    "C3": {"closure-robot1": "as-permitted", "closure-robot2": "as-permitted", "closure-robot3": "as-permitted", "closure-robot4": "as-permitted"},
-    "C4": {"closure-robot1": "not-done", "closure-robot2": "as-permitted", "closure-robot3": "as-permitted", "closure-robot4": "as-permitted"},
+    "C2": {"closure-robot1": "as-permitted", "closure-robot2": "as-permitted", "closure-robot3": "no-permit", "closure-robot4": "not-done"},
+    "C3": {"closure-robot1": "as-permitted", "closure-robot2": "as-permitted", "closure-robot3": "as-permitted", "closure-robot4": "not-done"},
+    "C4": {"closure-robot1": "not-done", "closure-robot2": "as-permitted", "closure-robot3": "as-permitted", "closure-robot4": "not-done"},
     "C5": {"closure-robot1": "as-permitted", "closure-robot2": "as-permitted", "closure-robot3": "as-permitted", "closure-robot4": "as-permitted"}
   },
   "incidents": {
-    "framing-tip": {"asked": "body-framing-rules 1.0.0", "answer": "accepted", "held": [2, 3, 4], "affected": [2, 3]},
-    "closure-gun": {"asked": "body-closure-rules 1.0.0", "answer": "outside-incident-scope", "held": [1, 2], "affected": null},
-    "closure-tip": {"asked": "body-closure-rules 1.1.0", "answer": "accepted", "held": [3, 4], "affected": [3]},
-    "closure-gun-again": {"asked": "body-closure-rules 1.1.0", "answer": "accepted", "held": [1], "affected": [1]}
+    "framing-tip": {"held": [2, 3, 4], "answers": {"body-framing-rules 1.0.0": "accepted"}, "affected": [2, 3], "spared": [4], "unanswered": []},
+    "closure-gun": {"held": [1, 2], "answers": {"body-closure-rules 1.0.0": "outside-incident-scope"}, "affected": [], "spared": [], "unanswered": [1, 2]},
+    "closure-tip": {"held": [2, 3, 4], "answers": {"body-closure-rules 1.0.0": "accepted", "body-closure-rules 1.1.0": "accepted"}, "affected": [2, 3], "spared": [4], "unanswered": []},
+    "closure-cable": {"held": [2, 3, 4], "answers": {"body-closure-rules 1.0.0": "outside-incident-scope", "body-closure-rules 1.1.0": "accepted"}, "affected": [], "spared": [4], "unanswered": [2, 3]},
+    "closure-gun-again": {"held": [1], "answers": {"body-closure-rules 1.1.0": "accepted"}, "affected": [1], "spared": [], "unanswered": []}
   },
   "cars": {
     "1": ["closure-gun", "closure-gun-again"],
-    "2": ["closure-gun", "framing-tip"],
-    "3": ["closure-tip"],
+    "2": ["closure-cable", "closure-gun", "closure-tip", "framing-tip"],
+    "3": ["closure-cable", "closure-tip"],
     "4": [],
     "5": []
   },

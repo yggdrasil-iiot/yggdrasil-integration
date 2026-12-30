@@ -24,7 +24,7 @@ work/e36-venv/bin/python scripts/lib/e36.py --src work/src --python "$PWD/work/e
   --telemetry-port "${E36_TELEMETRY_PORT:-1901}" --sim-port "${E36_SIM_PORT:-48421}" --kafka-port "${E36_KAFKA_PORT:-9101}" || code=$?
 [ ! -f work/e36/report.json ] || cp work/e36/report.json "reports/$RUN_ID/summary.json"
 [ ! -d work/e36/recording ] || cp -r work/e36/recording "reports/$RUN_ID/"
-for zone in framing closure1 closure2; do
+for zone in framing closure; do
   for log in "work/e36/zones/$zone/run/"*.log; do [ ! -f "$log" ] || cp "$log" "reports/$RUN_ID/$zone-$(basename "$log")"; done
 done
 cp stack-lock.json "reports/$RUN_ID/versions.json"
