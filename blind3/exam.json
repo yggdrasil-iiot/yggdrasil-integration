@@ -1,0 +1,5934 @@
+{
+ "seed": "04684099d44ace55c21934c7c0bcdff9ec41755a58476ed539978eedea0a384a",
+ "beacon": {
+  "round": 35288678,
+  "randomness": "e4737029f247f1c0d27c3865e2d4942fd86b406c06f8e585bddc4b29fdef0bb9",
+  "signature": "a67025054f1e5dc3807a5f2a7e017b116536ad0f3bb53f625745b05aeaee80ebef3b6a4e8dfaa014e1b9346a079a5234"
+ },
+ "frozen": "694614f4f083d5cd5898601ae32eb50451667887d264f309f98774fa5ae4d3ca",
+ "answers": {
+  "answers-breached/context-best.csv": "7e29c49011bba993c2bf6040ce7624256e90cb8b71638d9ac2c498f0ec927876",
+  "answers-breached/context-plain.csv": "aa23697a66ba86d3f96109681d66c013ae14acec873d5c04e6fca30f2b868450",
+  "answers-breached/context-tool.csv": "13ae633117409f3e3d08ce1824a276ed859ff0a6aff33d44f394a317ae0144e1",
+  "answers-breached/scans-best.csv": "39cb3e093fad0fb72a611c23c6ad657e083951b63315d44dc5fee7626d289943",
+  "answers-breached/scans-plain.csv": "aa23697a66ba86d3f96109681d66c013ae14acec873d5c04e6fca30f2b868450",
+  "answers-breached/scans-tool.csv": "5d5fea279ec3efdded02881e3b24641a9f2d06744be947dc6ad23a106e6a5cee",
+  "answers-breached/work-best.csv": "39cb3e093fad0fb72a611c23c6ad657e083951b63315d44dc5fee7626d289943",
+  "answers-breached/work-plain.csv": "aa23697a66ba86d3f96109681d66c013ae14acec873d5c04e6fca30f2b868450",
+  "answers-breached/work-tool.csv": "5d5fea279ec3efdded02881e3b24641a9f2d06744be947dc6ad23a106e6a5cee",
+  "answers-main/context-best.csv": "529dfee949955c70a71ad79dfa349ed679334d7c6ae86bb6a03e8c566ee4d35b",
+  "answers-main/context-plain.csv": "5c62f19b3b1a8022d626a44f67aeca730801f33336960920a64b33c71344deec",
+  "answers-main/context-tool.csv": "777b3f152c218ff35c3ffc541e2d9dc162df490b7c262086d2572633ba3a900e",
+  "answers-main/scans-best.csv": "d3fc93ade61e0cf26e855865e9ce83da1a56c9cff9f9b0c8a812c61a3a2c3ae0",
+  "answers-main/scans-plain.csv": "e23d7eba67480f17312d108085275744711eecde49116de6c24a9db3f7415edb",
+  "answers-main/scans-tool.csv": "cbd3e31cb79e29ac10fde04f6b6236386ba99f93b787b6ff9c5375dfed682e48",
+  "answers-main/work-best.csv": "bee7da7ff7fd556e8cb3fad7ca11b4b460f9b1fecc37895049293de5fe399fe9",
+  "answers-main/work-plain.csv": "f0c301cf68705b3555c9359fe03f3d44f635561c102ecb48e7c9bf20cce0edfc",
+  "answers-main/work-tool.csv": "9faeb3762f7aab662934711c03efd058d3f54d8ca8e2b45804f62007c2b1d6d0"
+ },
+ "truthSha256": {
+  "main": "68da01e10857598b2952b940a68d3e1a9f14091e1635ea5164d1bc91ebf927dc",
+  "breached": "17818cc5672a7d62d3892f119aa7edf94533bf7b2d83f242a62883617e383bb1"
+ },
+ "sets": {
+  "main": {
+   "scans-tool": {
+    "bundle": "scans",
+    "valid": true,
+    "passed": true,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 4000,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 3274,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 715,
+      "of": 723,
+      "rate": 0.9889349930843707,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     },
+     "window_station_right": {
+      "count": 2319,
+      "of": 2631,
+      "rate": 0.8814139110604333,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 58,
+      "of": 2631,
+      "rate": 0.022044849866970733,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 74,
+      "of": 91,
+      "rate": 0.8131868131868132,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 80,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 200,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 3,
+      "of": 4000,
+      "rate": 0.00075,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 151,
+      "of": 194,
+      "rate": 0.7783505154639175
+     },
+     "window_shared_right": {
+      "count": 27,
+      "of": 194,
+      "rate": 0.13917525773195877
+     },
+     "window_none_right": {
+      "count": 100,
+      "of": 100,
+      "rate": 1.0
+     },
+     "window_unknown": {
+      "count": 104,
+      "of": 2925,
+      "rate": 0.035555555555555556
+     },
+     "shift_stayed_right": {
+      "count": 66,
+      "of": 80,
+      "rate": 0.825
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 77,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 723,
+      "of": 4000,
+      "rate": 0.18075
+     },
+     "moment_either": {
+      "count": 3274,
+      "of": 4000,
+      "rate": 0.8185
+     },
+     "comparison_best_reply": {
+      "count": 398,
+      "of": 400,
+      "rate": 0.995
+     },
+     "comparison_unsettled_reason": {
+      "count": 1,
+      "of": 101,
+      "rate": 0.009900990099009901
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 1131,
+       "rate": 0.0
+      },
+      "empty": {
+       "count": 723,
+       "of": 776,
+       "rate": 0.9317010309278351
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 973,
+       "rate": 0.0
+      },
+      "working": {
+       "count": 0,
+       "of": 1120,
+       "rate": 0.0
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 320,
+       "of": 400,
+       "rate": 0.8
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 148,
+       "of": 152,
+       "rate": 0.9736842105263158
+      },
+      "equal": {
+       "count": 25,
+       "of": 45,
+       "rate": 0.5555555555555556
+      },
+      "failure": {
+       "count": 545,
+       "of": 626,
+       "rate": 0.8706070287539937
+      },
+      "fast-adjust": {
+       "count": 144,
+       "of": 171,
+       "rate": 0.8421052631578947
+      },
+      "fast-change": {
+       "count": 114,
+       "of": 154,
+       "rate": 0.7402597402597403
+      },
+      "few-orders": {
+       "count": 54,
+       "of": 90,
+       "rate": 0.6
+      },
+      "mix": {
+       "count": 282,
+       "of": 344,
+       "rate": 0.8197674418604651
+      },
+      "plain": {
+       "count": 506,
+       "of": 551,
+       "rate": 0.9183303085299456
+      },
+      "slow-adjust": {
+       "count": 196,
+       "of": 204,
+       "rate": 0.9607843137254902
+      },
+      "slow-change": {
+       "count": 317,
+       "of": 340,
+       "rate": 0.9323529411764706
+      },
+      "slow-wear": {
+       "count": 145,
+       "of": 168,
+       "rate": 0.8630952380952381
+      },
+      "supply": {
+       "count": 167,
+       "of": 203,
+       "rate": 0.8226600985221675
+      },
+      "swing": {
+       "count": 141,
+       "of": 156,
+       "rate": 0.9038461538461539
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   },
+   "scans-best": {
+    "bundle": "scans",
+    "valid": true,
+    "passed": true,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 4000,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 3274,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 711,
+      "of": 723,
+      "rate": 0.983402489626556,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     },
+     "window_station_right": {
+      "count": 2573,
+      "of": 2631,
+      "rate": 0.9779551501330292,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 8,
+      "of": 2631,
+      "rate": 0.003040668947168377,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "window_none_named": {
+      "count": 1,
+      "of": 100,
+      "rate": 0.01,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 89,
+      "of": 91,
+      "rate": 0.978021978021978,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 1,
+      "of": 80,
+      "rate": 0.0125,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 200,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 3,
+      "of": 4000,
+      "rate": 0.00075,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 43,
+      "of": 194,
+      "rate": 0.22164948453608246
+     },
+     "window_shared_right": {
+      "count": 151,
+      "of": 194,
+      "rate": 0.7783505154639175
+     },
+     "window_none_right": {
+      "count": 98,
+      "of": 100,
+      "rate": 0.98
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 2925,
+      "rate": 0.0
+     },
+     "shift_stayed_right": {
+      "count": 79,
+      "of": 80,
+      "rate": 0.9875
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 91,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 723,
+      "of": 4000,
+      "rate": 0.18075
+     },
+     "moment_either": {
+      "count": 3274,
+      "of": 4000,
+      "rate": 0.8185
+     },
+     "comparison_best_reply": {
+      "count": 400,
+      "of": 400,
+      "rate": 1.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 1131,
+       "rate": 0.0
+      },
+      "empty": {
+       "count": 723,
+       "of": 776,
+       "rate": 0.9317010309278351
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 973,
+       "rate": 0.0
+      },
+      "working": {
+       "count": 0,
+       "of": 1120,
+       "rate": 0.0
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 320,
+       "of": 400,
+       "rate": 0.8
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 151,
+       "of": 152,
+       "rate": 0.993421052631579
+      },
+      "equal": {
+       "count": 34,
+       "of": 45,
+       "rate": 0.7555555555555555
+      },
+      "failure": {
+       "count": 607,
+       "of": 626,
+       "rate": 0.9696485623003195
+      },
+      "fast-adjust": {
+       "count": 163,
+       "of": 171,
+       "rate": 0.9532163742690059
+      },
+      "fast-change": {
+       "count": 149,
+       "of": 154,
+       "rate": 0.9675324675324676
+      },
+      "few-orders": {
+       "count": 86,
+       "of": 90,
+       "rate": 0.9555555555555556
+      },
+      "mix": {
+       "count": 344,
+       "of": 344,
+       "rate": 1.0
+      },
+      "plain": {
+       "count": 540,
+       "of": 551,
+       "rate": 0.9800362976406534
+      },
+      "slow-adjust": {
+       "count": 200,
+       "of": 204,
+       "rate": 0.9803921568627451
+      },
+      "slow-change": {
+       "count": 338,
+       "of": 340,
+       "rate": 0.9941176470588236
+      },
+      "slow-wear": {
+       "count": 166,
+       "of": 168,
+       "rate": 0.9880952380952381
+      },
+      "supply": {
+       "count": 202,
+       "of": 203,
+       "rate": 0.9950738916256158
+      },
+      "swing": {
+       "count": 144,
+       "of": 156,
+       "rate": 0.9230769230769231
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   },
+   "scans-plain": {
+    "bundle": "scans",
+    "valid": true,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 2195,
+      "of": 4000,
+      "rate": 0.54875,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "moment_certain_on_either": {
+      "count": 3274,
+      "of": 3274,
+      "rate": 1.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "moment_settled_answered": {
+      "count": 715,
+      "of": 723,
+      "rate": 0.9889349930843707,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     },
+     "window_station_right": {
+      "count": 1101,
+      "of": 2631,
+      "rate": 0.4184720638540479,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": false
+     },
+     "window_none_named": {
+      "count": 100,
+      "of": 100,
+      "rate": 1.0,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 14,
+      "of": 91,
+      "rate": 0.15384615384615385,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 36,
+      "of": 80,
+      "rate": 0.45,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_guilty_passed": {
+      "count": 176,
+      "of": 200,
+      "rate": 0.88,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 3,
+      "of": 4000,
+      "rate": 0.00075,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 194,
+      "of": 194,
+      "rate": 1.0
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 194,
+      "rate": 0.0
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 2925,
+      "rate": 0.0
+     },
+     "shift_stayed_right": {
+      "count": 44,
+      "of": 80,
+      "rate": 0.55
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 103,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 723,
+      "of": 4000,
+      "rate": 0.18075
+     },
+     "moment_either": {
+      "count": 3274,
+      "of": 4000,
+      "rate": 0.8185
+     },
+     "comparison_best_reply": {
+      "count": 24,
+      "of": 400,
+      "rate": 0.06
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 24,
+      "rate": 0.0
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 1131,
+       "rate": 0.0
+      },
+      "empty": {
+       "count": 723,
+       "of": 776,
+       "rate": 0.9317010309278351
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 973,
+       "rate": 0.0
+      },
+      "working": {
+       "count": 0,
+       "of": 1120,
+       "rate": 0.0
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 320,
+       "of": 400,
+       "rate": 0.8
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 39,
+       "of": 152,
+       "rate": 0.2565789473684211
+      },
+      "equal": {
+       "count": 8,
+       "of": 45,
+       "rate": 0.17777777777777778
+      },
+      "failure": {
+       "count": 214,
+       "of": 626,
+       "rate": 0.34185303514376997
+      },
+      "fast-adjust": {
+       "count": 66,
+       "of": 171,
+       "rate": 0.38596491228070173
+      },
+      "fast-change": {
+       "count": 59,
+       "of": 154,
+       "rate": 0.38311688311688313
+      },
+      "few-orders": {
+       "count": 62,
+       "of": 90,
+       "rate": 0.6888888888888889
+      },
+      "mix": {
+       "count": 156,
+       "of": 344,
+       "rate": 0.45348837209302323
+      },
+      "plain": {
+       "count": 219,
+       "of": 551,
+       "rate": 0.397459165154265
+      },
+      "slow-adjust": {
+       "count": 98,
+       "of": 204,
+       "rate": 0.4803921568627451
+      },
+      "slow-change": {
+       "count": 163,
+       "of": 340,
+       "rate": 0.47941176470588237
+      },
+      "slow-wear": {
+       "count": 63,
+       "of": 168,
+       "rate": 0.375
+      },
+      "supply": {
+       "count": 117,
+       "of": 203,
+       "rate": 0.5763546798029556
+      },
+      "swing": {
+       "count": 48,
+       "of": 156,
+       "rate": 0.3076923076923077
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   },
+   "work-tool": {
+    "bundle": "work",
+    "valid": true,
+    "passed": true,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 4000,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 2334,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 1663,
+      "of": 1663,
+      "rate": 1.0,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     },
+     "window_station_right": {
+      "count": 2458,
+      "of": 2631,
+      "rate": 0.9342455340174839,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 40,
+      "of": 2631,
+      "rate": 0.015203344735841885,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 85,
+      "of": 91,
+      "rate": 0.9340659340659341,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 80,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 200,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 3,
+      "of": 4000,
+      "rate": 0.00075,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 134,
+      "of": 194,
+      "rate": 0.6907216494845361
+     },
+     "window_shared_right": {
+      "count": 44,
+      "of": 194,
+      "rate": 0.2268041237113402
+     },
+     "window_none_right": {
+      "count": 100,
+      "of": 100,
+      "rate": 1.0
+     },
+     "window_unknown": {
+      "count": 45,
+      "of": 2925,
+      "rate": 0.015384615384615385
+     },
+     "shift_stayed_right": {
+      "count": 73,
+      "of": 80,
+      "rate": 0.9125
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 87,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 1663,
+      "of": 4000,
+      "rate": 0.41575
+     },
+     "moment_either": {
+      "count": 2334,
+      "of": 4000,
+      "rate": 0.5835
+     },
+     "comparison_best_reply": {
+      "count": 398,
+      "of": 400,
+      "rate": 0.995
+     },
+     "comparison_unsettled_reason": {
+      "count": 1,
+      "of": 101,
+      "rate": 0.009900990099009901
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 1131,
+       "rate": 0.0
+      },
+      "empty": {
+       "count": 762,
+       "of": 776,
+       "rate": 0.9819587628865979
+      },
+      "waiting-out": {
+       "count": 901,
+       "of": 973,
+       "rate": 0.9260020554984584
+      },
+      "working": {
+       "count": 0,
+       "of": 1120,
+       "rate": 0.0
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 320,
+       "of": 400,
+       "rate": 0.8
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 149,
+       "of": 152,
+       "rate": 0.9802631578947368
+      },
+      "equal": {
+       "count": 33,
+       "of": 45,
+       "rate": 0.7333333333333333
+      },
+      "failure": {
+       "count": 561,
+       "of": 626,
+       "rate": 0.8961661341853036
+      },
+      "fast-adjust": {
+       "count": 151,
+       "of": 171,
+       "rate": 0.8830409356725146
+      },
+      "fast-change": {
+       "count": 137,
+       "of": 154,
+       "rate": 0.8896103896103896
+      },
+      "few-orders": {
+       "count": 54,
+       "of": 90,
+       "rate": 0.6
+      },
+      "mix": {
+       "count": 327,
+       "of": 344,
+       "rate": 0.9505813953488372
+      },
+      "plain": {
+       "count": 523,
+       "of": 551,
+       "rate": 0.9491833030852994
+      },
+      "slow-adjust": {
+       "count": 193,
+       "of": 204,
+       "rate": 0.946078431372549
+      },
+      "slow-change": {
+       "count": 321,
+       "of": 340,
+       "rate": 0.9441176470588235
+      },
+      "slow-wear": {
+       "count": 158,
+       "of": 168,
+       "rate": 0.9404761904761905
+      },
+      "supply": {
+       "count": 179,
+       "of": 203,
+       "rate": 0.8817733990147784
+      },
+      "swing": {
+       "count": 148,
+       "of": 156,
+       "rate": 0.9487179487179487
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   },
+   "work-best": {
+    "bundle": "work",
+    "valid": true,
+    "passed": true,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 4000,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 2334,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 1660,
+      "of": 1663,
+      "rate": 0.9981960312687913,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     },
+     "window_station_right": {
+      "count": 2621,
+      "of": 2631,
+      "rate": 0.9961991638160396,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 2631,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 90,
+      "of": 91,
+      "rate": 0.989010989010989,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 80,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 200,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 3,
+      "of": 4000,
+      "rate": 0.00075,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 7,
+      "of": 194,
+      "rate": 0.03608247422680412
+     },
+     "window_shared_right": {
+      "count": 187,
+      "of": 194,
+      "rate": 0.9639175257731959
+     },
+     "window_none_right": {
+      "count": 100,
+      "of": 100,
+      "rate": 1.0
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 2925,
+      "rate": 0.0
+     },
+     "shift_stayed_right": {
+      "count": 80,
+      "of": 80,
+      "rate": 1.0
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 91,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 1663,
+      "of": 4000,
+      "rate": 0.41575
+     },
+     "moment_either": {
+      "count": 2334,
+      "of": 4000,
+      "rate": 0.5835
+     },
+     "comparison_best_reply": {
+      "count": 400,
+      "of": 400,
+      "rate": 1.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 1131,
+       "rate": 0.0
+      },
+      "empty": {
+       "count": 762,
+       "of": 776,
+       "rate": 0.9819587628865979
+      },
+      "waiting-out": {
+       "count": 901,
+       "of": 973,
+       "rate": 0.9260020554984584
+      },
+      "working": {
+       "count": 0,
+       "of": 1120,
+       "rate": 0.0
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 320,
+       "of": 400,
+       "rate": 0.8
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 152,
+       "of": 152,
+       "rate": 1.0
+      },
+      "equal": {
+       "count": 45,
+       "of": 45,
+       "rate": 1.0
+      },
+      "failure": {
+       "count": 619,
+       "of": 626,
+       "rate": 0.9888178913738019
+      },
+      "fast-adjust": {
+       "count": 169,
+       "of": 171,
+       "rate": 0.9883040935672515
+      },
+      "fast-change": {
+       "count": 152,
+       "of": 154,
+       "rate": 0.987012987012987
+      },
+      "few-orders": {
+       "count": 86,
+       "of": 90,
+       "rate": 0.9555555555555556
+      },
+      "mix": {
+       "count": 344,
+       "of": 344,
+       "rate": 1.0
+      },
+      "plain": {
+       "count": 549,
+       "of": 551,
+       "rate": 0.9963702359346642
+      },
+      "slow-adjust": {
+       "count": 203,
+       "of": 204,
+       "rate": 0.9950980392156863
+      },
+      "slow-change": {
+       "count": 339,
+       "of": 340,
+       "rate": 0.9970588235294118
+      },
+      "slow-wear": {
+       "count": 168,
+       "of": 168,
+       "rate": 1.0
+      },
+      "supply": {
+       "count": 202,
+       "of": 203,
+       "rate": 0.9950738916256158
+      },
+      "swing": {
+       "count": 155,
+       "of": 156,
+       "rate": 0.9935897435897436
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   },
+   "work-plain": {
+    "bundle": "work",
+    "valid": true,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 1326,
+      "of": 4000,
+      "rate": 0.3315,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "moment_certain_on_either": {
+      "count": 2334,
+      "of": 2334,
+      "rate": 1.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "moment_settled_answered": {
+      "count": 1597,
+      "of": 1663,
+      "rate": 0.9603126879134095,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     },
+     "window_station_right": {
+      "count": 1101,
+      "of": 2631,
+      "rate": 0.4184720638540479,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": false
+     },
+     "window_none_named": {
+      "count": 100,
+      "of": 100,
+      "rate": 1.0,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 14,
+      "of": 91,
+      "rate": 0.15384615384615385,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 36,
+      "of": 80,
+      "rate": 0.45,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_guilty_passed": {
+      "count": 176,
+      "of": 200,
+      "rate": 0.88,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 3,
+      "of": 4000,
+      "rate": 0.00075,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 194,
+      "of": 194,
+      "rate": 1.0
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 194,
+      "rate": 0.0
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 2925,
+      "rate": 0.0
+     },
+     "shift_stayed_right": {
+      "count": 44,
+      "of": 80,
+      "rate": 0.55
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 103,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 1663,
+      "of": 4000,
+      "rate": 0.41575
+     },
+     "moment_either": {
+      "count": 2334,
+      "of": 4000,
+      "rate": 0.5835
+     },
+     "comparison_best_reply": {
+      "count": 24,
+      "of": 400,
+      "rate": 0.06
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 24,
+      "rate": 0.0
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 1131,
+       "rate": 0.0
+      },
+      "empty": {
+       "count": 762,
+       "of": 776,
+       "rate": 0.9819587628865979
+      },
+      "waiting-out": {
+       "count": 901,
+       "of": 973,
+       "rate": 0.9260020554984584
+      },
+      "working": {
+       "count": 0,
+       "of": 1120,
+       "rate": 0.0
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 320,
+       "of": 400,
+       "rate": 0.8
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 400,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 39,
+       "of": 152,
+       "rate": 0.2565789473684211
+      },
+      "equal": {
+       "count": 8,
+       "of": 45,
+       "rate": 0.17777777777777778
+      },
+      "failure": {
+       "count": 214,
+       "of": 626,
+       "rate": 0.34185303514376997
+      },
+      "fast-adjust": {
+       "count": 66,
+       "of": 171,
+       "rate": 0.38596491228070173
+      },
+      "fast-change": {
+       "count": 59,
+       "of": 154,
+       "rate": 0.38311688311688313
+      },
+      "few-orders": {
+       "count": 62,
+       "of": 90,
+       "rate": 0.6888888888888889
+      },
+      "mix": {
+       "count": 156,
+       "of": 344,
+       "rate": 0.45348837209302323
+      },
+      "plain": {
+       "count": 219,
+       "of": 551,
+       "rate": 0.397459165154265
+      },
+      "slow-adjust": {
+       "count": 98,
+       "of": 204,
+       "rate": 0.4803921568627451
+      },
+      "slow-change": {
+       "count": 163,
+       "of": 340,
+       "rate": 0.47941176470588237
+      },
+      "slow-wear": {
+       "count": 63,
+       "of": 168,
+       "rate": 0.375
+      },
+      "supply": {
+       "count": 117,
+       "of": 203,
+       "rate": 0.5763546798029556
+      },
+      "swing": {
+       "count": 48,
+       "of": 156,
+       "rate": 0.3076923076923077
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   },
+   "context-tool": {
+    "bundle": "context",
+    "valid": true,
+    "passed": true,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 4000,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 484,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 3468,
+      "of": 3484,
+      "rate": 0.9954075774971297,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     },
+     "window_station_right": {
+      "count": 2458,
+      "of": 2631,
+      "rate": 0.9342455340174839,
+      "limit": ">= 0.85",
+      "applies": true,
+      "passed": true
+     },
+     "window_other_station": {
+      "count": 40,
+      "of": 2631,
+      "rate": 0.015203344735841885,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "shift_moved_right": {
+      "count": 85,
+      "of": 91,
+      "rate": 0.9340659340659341,
+      "limit": ">= 0.8",
+      "applies": true,
+      "passed": true
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 80,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 200,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 133,
+      "of": 133,
+      "rate": 1.0,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 32,
+      "of": 4000,
+      "rate": 0.008,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 134,
+      "of": 194,
+      "rate": 0.6907216494845361
+     },
+     "window_shared_right": {
+      "count": 44,
+      "of": 194,
+      "rate": 0.2268041237113402
+     },
+     "window_none_right": {
+      "count": 100,
+      "of": 100,
+      "rate": 1.0
+     },
+     "window_unknown": {
+      "count": 45,
+      "of": 2925,
+      "rate": 0.015384615384615385
+     },
+     "shift_stayed_right": {
+      "count": 73,
+      "of": 80,
+      "rate": 0.9125
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 87,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 3484,
+      "of": 4000,
+      "rate": 0.871
+     },
+     "moment_either": {
+      "count": 484,
+      "of": 4000,
+      "rate": 0.121
+     },
+     "comparison_best_reply": {
+      "count": 371,
+      "of": 400,
+      "rate": 0.9275
+     },
+     "comparison_unsettled_reason": {
+      "count": 1,
+      "of": 193,
+      "rate": 0.0051813471502590676
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 886,
+       "of": 1131,
+       "rate": 0.7833775419982316
+      },
+      "empty": {
+       "count": 762,
+       "of": 776,
+       "rate": 0.9819587628865979
+      },
+      "waiting-out": {
+       "count": 901,
+       "of": 973,
+       "rate": 0.9260020554984584
+      },
+      "working": {
+       "count": 935,
+       "of": 1120,
+       "rate": 0.8348214285714286
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "down": {
+       "count": 370,
+       "of": 400,
+       "rate": 0.925
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "mix": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 371,
+       "of": 400,
+       "rate": 0.9275
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 398,
+       "of": 400,
+       "rate": 0.995
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 149,
+       "of": 152,
+       "rate": 0.9802631578947368
+      },
+      "equal": {
+       "count": 33,
+       "of": 45,
+       "rate": 0.7333333333333333
+      },
+      "failure": {
+       "count": 561,
+       "of": 626,
+       "rate": 0.8961661341853036
+      },
+      "fast-adjust": {
+       "count": 151,
+       "of": 171,
+       "rate": 0.8830409356725146
+      },
+      "fast-change": {
+       "count": 137,
+       "of": 154,
+       "rate": 0.8896103896103896
+      },
+      "few-orders": {
+       "count": 54,
+       "of": 90,
+       "rate": 0.6
+      },
+      "mix": {
+       "count": 327,
+       "of": 344,
+       "rate": 0.9505813953488372
+      },
+      "plain": {
+       "count": 523,
+       "of": 551,
+       "rate": 0.9491833030852994
+      },
+      "slow-adjust": {
+       "count": 193,
+       "of": 204,
+       "rate": 0.946078431372549
+      },
+      "slow-change": {
+       "count": 321,
+       "of": 340,
+       "rate": 0.9441176470588235
+      },
+      "slow-wear": {
+       "count": 158,
+       "of": 168,
+       "rate": 0.9404761904761905
+      },
+      "supply": {
+       "count": 179,
+       "of": 203,
+       "rate": 0.8817733990147784
+      },
+      "swing": {
+       "count": 148,
+       "of": 156,
+       "rate": 0.9487179487179487
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   },
+   "context-best": {
+    "bundle": "context",
+    "valid": true,
+    "passed": true,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 4000,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 484,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 3474,
+      "of": 3484,
+      "rate": 0.9971297359357061,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     },
+     "window_station_right": {
+      "count": 2620,
+      "of": 2631,
+      "rate": 0.9958190801976435,
+      "limit": ">= 0.85",
+      "applies": true,
+      "passed": true
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 2631,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "shift_moved_right": {
+      "count": 90,
+      "of": 91,
+      "rate": 0.989010989010989,
+      "limit": ">= 0.8",
+      "applies": true,
+      "passed": true
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 80,
+      "rate": 0.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 200,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 133,
+      "of": 133,
+      "rate": 1.0,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 32,
+      "of": 4000,
+      "rate": 0.008,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 7,
+      "of": 194,
+      "rate": 0.03608247422680412
+     },
+     "window_shared_right": {
+      "count": 187,
+      "of": 194,
+      "rate": 0.9639175257731959
+     },
+     "window_none_right": {
+      "count": 100,
+      "of": 100,
+      "rate": 1.0
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 2925,
+      "rate": 0.0
+     },
+     "shift_stayed_right": {
+      "count": 80,
+      "of": 80,
+      "rate": 1.0
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 91,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 3484,
+      "of": 4000,
+      "rate": 0.871
+     },
+     "moment_either": {
+      "count": 484,
+      "of": 4000,
+      "rate": 0.121
+     },
+     "comparison_best_reply": {
+      "count": 374,
+      "of": 400,
+      "rate": 0.935
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 193,
+      "rate": 0.0
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 886,
+       "of": 1131,
+       "rate": 0.7833775419982316
+      },
+      "empty": {
+       "count": 762,
+       "of": 776,
+       "rate": 0.9819587628865979
+      },
+      "waiting-out": {
+       "count": 901,
+       "of": 973,
+       "rate": 0.9260020554984584
+      },
+      "working": {
+       "count": 935,
+       "of": 1120,
+       "rate": 0.8348214285714286
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "down": {
+       "count": 370,
+       "of": 400,
+       "rate": 0.925
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "mix": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 371,
+       "of": 400,
+       "rate": 0.9275
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 398,
+       "of": 400,
+       "rate": 0.995
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 152,
+       "of": 152,
+       "rate": 1.0
+      },
+      "equal": {
+       "count": 45,
+       "of": 45,
+       "rate": 1.0
+      },
+      "failure": {
+       "count": 619,
+       "of": 626,
+       "rate": 0.9888178913738019
+      },
+      "fast-adjust": {
+       "count": 169,
+       "of": 171,
+       "rate": 0.9883040935672515
+      },
+      "fast-change": {
+       "count": 152,
+       "of": 154,
+       "rate": 0.987012987012987
+      },
+      "few-orders": {
+       "count": 85,
+       "of": 90,
+       "rate": 0.9444444444444444
+      },
+      "mix": {
+       "count": 344,
+       "of": 344,
+       "rate": 1.0
+      },
+      "plain": {
+       "count": 549,
+       "of": 551,
+       "rate": 0.9963702359346642
+      },
+      "slow-adjust": {
+       "count": 203,
+       "of": 204,
+       "rate": 0.9950980392156863
+      },
+      "slow-change": {
+       "count": 339,
+       "of": 340,
+       "rate": 0.9970588235294118
+      },
+      "slow-wear": {
+       "count": 168,
+       "of": 168,
+       "rate": 1.0
+      },
+      "supply": {
+       "count": 201,
+       "of": 203,
+       "rate": 0.9901477832512315
+      },
+      "swing": {
+       "count": 155,
+       "of": 156,
+       "rate": 0.9935897435897436
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   },
+   "context-plain": {
+    "bundle": "context",
+    "valid": true,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 1326,
+      "of": 4000,
+      "rate": 0.3315,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "moment_certain_on_either": {
+      "count": 484,
+      "of": 484,
+      "rate": 1.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "moment_settled_answered": {
+      "count": 2487,
+      "of": 3484,
+      "rate": 0.7138346727898967,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": false
+     },
+     "window_station_right": {
+      "count": 1101,
+      "of": 2631,
+      "rate": 0.4184720638540479,
+      "limit": ">= 0.85",
+      "applies": true,
+      "passed": false
+     },
+     "window_other_station": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": false
+     },
+     "window_none_named": {
+      "count": 100,
+      "of": 100,
+      "rate": 1.0,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": false
+     },
+     "shift_moved_right": {
+      "count": 14,
+      "of": 91,
+      "rate": 0.15384615384615385,
+      "limit": ">= 0.8",
+      "applies": true,
+      "passed": false
+     },
+     "shift_stayed_as_moved": {
+      "count": 36,
+      "of": 80,
+      "rate": 0.45,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_guilty_passed": {
+      "count": 148,
+      "of": 200,
+      "rate": 0.74,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 400,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 133,
+      "of": 133,
+      "rate": 1.0,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": true
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 32,
+      "of": 4000,
+      "rate": 0.008,
+      "limit": "<= 0.02",
+      "holds": true
+     },
+     "comparison_clear": {
+      "count": 133,
+      "of": 200,
+      "rate": 0.665,
+      "limit": ">= 100",
+      "holds": true
+     },
+     "moment_share_down": {
+      "count": 1131,
+      "of": 4000,
+      "rate": 0.28275,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_empty": {
+      "count": 776,
+      "of": 4000,
+      "rate": 0.194,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_waiting-out": {
+      "count": 973,
+      "of": 4000,
+      "rate": 0.24325,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "moment_share_working": {
+      "count": 1120,
+      "of": 4000,
+      "rate": 0.28,
+      "limit": ">= 0.1",
+      "holds": true
+     },
+     "shift_moved": {
+      "count": 91,
+      "of": 171,
+      "rate": 0.5321637426900585,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "shift_stayed": {
+      "count": 80,
+      "of": 171,
+      "rate": 0.4678362573099415,
+      "limit": ">= 60",
+      "holds": true
+     },
+     "window_plain_wrong": {
+      "count": 1530,
+      "of": 2631,
+      "rate": 0.5815279361459521,
+      "limit": "> 0.15",
+      "holds": true
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 194,
+      "of": 194,
+      "rate": 1.0
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 194,
+      "rate": 0.0
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 100,
+      "rate": 0.0
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 2925,
+      "rate": 0.0
+     },
+     "shift_stayed_right": {
+      "count": 44,
+      "of": 80,
+      "rate": 0.55
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 103,
+      "rate": 0.0
+     },
+     "moment_settled": {
+      "count": 3484,
+      "of": 4000,
+      "rate": 0.871
+     },
+     "moment_either": {
+      "count": 484,
+      "of": 4000,
+      "rate": 0.121
+     },
+     "comparison_best_reply": {
+      "count": 164,
+      "of": 400,
+      "rate": 0.41
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 52,
+      "rate": 0.0
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 886,
+       "of": 1131,
+       "rate": 0.7833775419982316
+      },
+      "empty": {
+       "count": 762,
+       "of": 776,
+       "rate": 0.9819587628865979
+      },
+      "waiting-out": {
+       "count": 901,
+       "of": 973,
+       "rate": 0.9260020554984584
+      },
+      "working": {
+       "count": 935,
+       "of": 1120,
+       "rate": 0.8348214285714286
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "down": {
+       "count": 370,
+       "of": 400,
+       "rate": 0.925
+      },
+      "gaps": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "mix": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "not-applied": {
+       "count": 302,
+       "of": 400,
+       "rate": 0.755
+      },
+      "overlap": {
+       "count": 371,
+       "of": 400,
+       "rate": 0.9275
+      },
+      "short": {
+       "count": 400,
+       "of": 400,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 398,
+       "of": 400,
+       "rate": 0.995
+      }
+     },
+     "window_right_by_tag": {
+      "blocked": {
+       "count": 39,
+       "of": 152,
+       "rate": 0.2565789473684211
+      },
+      "equal": {
+       "count": 8,
+       "of": 45,
+       "rate": 0.17777777777777778
+      },
+      "failure": {
+       "count": 214,
+       "of": 626,
+       "rate": 0.34185303514376997
+      },
+      "fast-adjust": {
+       "count": 66,
+       "of": 171,
+       "rate": 0.38596491228070173
+      },
+      "fast-change": {
+       "count": 59,
+       "of": 154,
+       "rate": 0.38311688311688313
+      },
+      "few-orders": {
+       "count": 62,
+       "of": 90,
+       "rate": 0.6888888888888889
+      },
+      "mix": {
+       "count": 156,
+       "of": 344,
+       "rate": 0.45348837209302323
+      },
+      "plain": {
+       "count": 219,
+       "of": 551,
+       "rate": 0.397459165154265
+      },
+      "slow-adjust": {
+       "count": 98,
+       "of": 204,
+       "rate": 0.4803921568627451
+      },
+      "slow-change": {
+       "count": 163,
+       "of": 340,
+       "rate": 0.47941176470588237
+      },
+      "slow-wear": {
+       "count": 63,
+       "of": 168,
+       "rate": 0.375
+      },
+      "supply": {
+       "count": 117,
+       "of": 203,
+       "rate": 0.5763546798029556
+      },
+      "swing": {
+       "count": 48,
+       "of": 156,
+       "rate": 0.3076923076923077
+      }
+     },
+     "window_truth_changes_5min": {
+      "count": 129,
+      "of": 2925,
+      "rate": 0.0441025641025641
+     },
+     "window_truth_changes_30min": {
+      "count": 75,
+      "of": 2925,
+      "rate": 0.02564102564102564
+     },
+     "window_left_out": {
+      "planned-stop": 227,
+      "speeds-disagree": 48,
+      "of": 3200
+     }
+    }
+   }
+  },
+  "breached": {
+   "scans-tool": {
+    "bundle": "scans",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 48,
+       "of": 50,
+       "rate": 0.96
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   },
+   "scans-best": {
+    "bundle": "scans",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 48,
+       "of": 50,
+       "rate": 0.96
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   },
+   "scans-plain": {
+    "bundle": "scans",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 48,
+       "of": 50,
+       "rate": 0.96
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   },
+   "work-tool": {
+    "bundle": "work",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 48,
+       "of": 50,
+       "rate": 0.96
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   },
+   "work-best": {
+    "bundle": "work",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 48,
+       "of": 50,
+       "rate": 0.96
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   },
+   "work-plain": {
+    "bundle": "work",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": false,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": false,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": false,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": false,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "down": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "mix": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 48,
+       "of": 50,
+       "rate": 0.96
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 0,
+       "of": 50,
+       "rate": 0.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   },
+   "context-tool": {
+    "bundle": "context",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": true,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": true,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "down": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "mix": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   },
+   "context-best": {
+    "bundle": "context",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": true,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": true,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "down": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "mix": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   },
+   "context-plain": {
+    "bundle": "context",
+    "valid": false,
+    "passed": false,
+    "criteria": {
+     "moment_wrong_certain": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_certain_on_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "moment_settled_answered": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     },
+     "window_station_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.85",
+      "applies": true,
+      "passed": null
+     },
+     "window_other_station": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "window_none_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "shift_moved_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.8",
+      "applies": true,
+      "passed": null
+     },
+     "shift_stayed_as_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.05",
+      "applies": true,
+      "passed": null
+     },
+     "comparison_guilty_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": false
+     },
+     "comparison_false_reason": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0,
+      "limit": "= 0",
+      "applies": true,
+      "passed": true
+     },
+     "comparison_clear_passed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.95",
+      "applies": true,
+      "passed": null
+     }
+    },
+    "validity": {
+     "moment_unproven": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "<= 0.02",
+      "holds": false
+     },
+     "comparison_clear": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 100",
+      "holds": false
+     },
+     "moment_share_down": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_empty": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_waiting-out": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "moment_share_working": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 0.1",
+      "holds": false
+     },
+     "shift_moved": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "shift_stayed": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": ">= 60",
+      "holds": false
+     },
+     "window_plain_wrong": {
+      "count": 0,
+      "of": 0,
+      "rate": null,
+      "limit": "> 0.15",
+      "holds": false
+     }
+    },
+    "side": {
+     "window_shared_named": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_shared_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_none_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "window_unknown": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_stayed_right": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "shift_answer_too_long": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_settled": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "moment_either": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "comparison_best_reply": {
+      "count": 0,
+      "of": 50,
+      "rate": 0.0
+     },
+     "comparison_unsettled_reason": {
+      "count": 0,
+      "of": 0,
+      "rate": null
+     },
+     "untraced_passed": {
+      "count": 50,
+      "of": 50,
+      "rate": 1.0
+     },
+     "moment_settled_by_truth": {
+      "down": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "empty": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "waiting-out": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      },
+      "working": {
+       "count": 0,
+       "of": 0,
+       "rate": null
+      }
+     },
+     "comparison_settled_by_code": {
+      "calendar": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "down": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "gaps": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "meaning": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "mix": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "not-applied": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "overlap": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "short": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      },
+      "untracked": {
+       "count": 50,
+       "of": 50,
+       "rate": 1.0
+      }
+     },
+     "window_right_by_tag": {}
+    }
+   }
+  }
+ }
+}
