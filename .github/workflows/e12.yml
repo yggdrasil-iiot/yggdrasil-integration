@@ -42,6 +42,7 @@ jobs:
             17
             21
           distribution: temurin
+      - uses: ./.github/actions/dependencies
 
       - uses: actions/setup-python@v5
         with:
