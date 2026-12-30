@@ -1,0 +1,122 @@
+{
+  "description": "Coils, paint and models were read off plant.json; the store part was calculated from its rule by scripts/lib/e35.py, not copied from the twin. 'sure' is proven, 'maybe' is one of several. 'store' is what the rule of the store gives: a colour stays in the lane that has it, the shortest one if there are several, and goes to the shortest lane when that is full; the front car that is due leaves first, then the one that suits the colour and the date best. 'waited' counts the steps a car waited in front of the store. 'held' says who was in each lane at the moments of plant.json, the front car first. 'wet' are the cars that were in the lane while water dripped on it.",
+  "models": {
+    "1": "sedan",
+    "2": "suv",
+    "3": "sedan",
+    "4": "suv",
+    "5": "sedan",
+    "6": "suv",
+    "7": "sedan",
+    "8": "suv",
+    "9": "sedan",
+    "10": "suv",
+    "11": "sedan",
+    "12": "suv",
+    "13": "sedan",
+    "14": "suv",
+    "15": "sedan",
+    "16": "suv",
+    "17": "sedan",
+    "18": "suv",
+    "19": "sedan",
+    "20": "suv",
+    "21": "sedan",
+    "22": "suv",
+    "23": "sedan",
+    "24": "suv"
+  },
+  "coils": {
+    "1": {"sure": ["C1"], "maybe": []},
+    "2": {"sure": ["C1"], "maybe": []},
+    "3": {"sure": ["C1"], "maybe": []},
+    "4": {"sure": ["C1"], "maybe": []},
+    "5": {"sure": ["C1"], "maybe": []},
+    "6": {"sure": ["C1"], "maybe": []},
+    "7": {"sure": ["C1"], "maybe": []},
+    "8": {"sure": ["C1"], "maybe": []},
+    "9": {"sure": ["C2"], "maybe": []},
+    "10": {"sure": ["C2"], "maybe": []},
+    "11": {"sure": ["C2"], "maybe": []},
+    "12": {"sure": ["C2"], "maybe": []},
+    "13": {"sure": ["C2"], "maybe": []},
+    "14": {"sure": ["C2"], "maybe": []},
+    "15": {"sure": ["C2"], "maybe": []},
+    "16": {"sure": ["C2"], "maybe": []},
+    "17": {"sure": ["C3"], "maybe": []},
+    "18": {"sure": ["C3"], "maybe": []},
+    "19": {"sure": ["C3"], "maybe": ["C4"]},
+    "20": {"sure": ["C3"], "maybe": ["C4"]},
+    "21": {"sure": ["C3"], "maybe": ["C4"]},
+    "22": {"sure": ["C3"], "maybe": ["C4"]},
+    "23": {"sure": ["C3"], "maybe": ["C4"]},
+    "24": {"sure": ["C3"], "maybe": ["C4"]}
+  },
+  "paint": {
+    "normal": {
+      "1": {"sure": ["R1"], "maybe": []},
+      "2": {"sure": ["R1"], "maybe": []},
+      "3": {"sure": ["R1"], "maybe": []},
+      "4": {"sure": ["W1"], "maybe": []},
+      "5": {"sure": ["W1"], "maybe": []},
+      "6": {"sure": ["R1"], "maybe": []},
+      "7": {"sure": ["R1"], "maybe": []},
+      "8": {"sure": ["B1"], "maybe": []},
+      "9": {"sure": ["B1"], "maybe": []},
+      "10": {"sure": ["R1"], "maybe": []},
+      "11": {"sure": ["R1"], "maybe": []},
+      "12": {"sure": ["R2"], "maybe": []},
+      "13": {"sure": ["W1"], "maybe": []},
+      "14": {"sure": ["W1"], "maybe": []},
+      "15": {"sure": ["R2"], "maybe": []},
+      "16": {"sure": ["R2"], "maybe": []},
+      "17": {"sure": ["B1"], "maybe": []},
+      "18": {"sure": ["W2"], "maybe": []},
+      "19": {"sure": ["R2"], "maybe": []},
+      "20": {"sure": ["R2"], "maybe": []},
+      "21": {"sure": ["W2"], "maybe": []},
+      "22": {"sure": ["B1"], "maybe": []},
+      "23": {"sure": ["B1"], "maybe": []},
+      "24": {"sure": ["W2"], "maybe": []}
+    },
+    "swapped": {
+      "11": {"sure": [], "maybe": ["R1", "R2"]},
+      "12": {"sure": [], "maybe": ["R1", "R2"]}
+    },
+    "corrected": {
+      "11": {"sure": ["R2"], "maybe": []},
+      "12": {"sure": ["R1"], "maybe": []}
+    }
+  },
+  "mismatches": {"normal": [], "swapped": [["SK11", 11, 12], ["SK12", 12, 11]]},
+  "store": {
+    "normal": {
+      "lanes": {"L1": [1, 2, 3, 6, 7, 10, 11, 12, 15, 16], "L2": [4, 5, 13, 14, 18, 21, 24], "L3": [8, 9, 17, 22, 23], "L4": [19, 20]},
+      "departures": [1, 4, 8, 2, 5, 9, 3, 13, 14, 6, 7, 10, 11, 18, 21, 24, 12, 15, 16, 19, 20, 17, 22, 23],
+      "waited": {}
+    },
+    "swapped": {
+      "lanes": {"L1": [1, 2, 3, 6, 7, 10, 12, 11, 15, 16], "L2": [4, 5, 13, 14, 18, 21, 24], "L3": [8, 9, 17, 22, 23], "L4": [19, 20]},
+      "departures": [1, 4, 8, 2, 5, 9, 3, 13, 14, 6, 7, 10, 12, 18, 21, 24, 11, 15, 16, 19, 20, 17, 22, 23],
+      "waited": {}
+    },
+    "narrow": {
+      "lanes": {"L1": [1, 2, 3, 6, 7, 21, 24], "L2": [4, 5, 13, 14, 18, 22], "L3": [8, 9, 17, 19, 20, 23], "L4": [10, 11, 12, 15, 16]},
+      "departures": [1, 4, 8, 2, 5, 9, 3, 13, 14, 6, 7, 10, 11, 18, 21, 24, 22, 17, 12, 15, 16, 19, 20, 23],
+      "waited": {"21": 5, "22": 6, "23": 6, "24": 7}
+    }
+  },
+  "held": {
+    "normal": {
+      "filling": {"L1": [1, 2, 3, 6, 7, 10, 11, 12], "L2": [4, 5], "L3": [8, 9], "L4": []},
+      "full": {"L1": [1, 2, 3, 6, 7, 10, 11, 12, 15, 16], "L2": [4, 5, 13, 14, 18, 21, 24], "L3": [8, 9, 17, 22, 23], "L4": [19, 20]},
+      "emptying": {"L1": [10, 11, 12, 15, 16], "L2": [18, 21, 24], "L3": [17, 22, 23], "L4": [19, 20]}
+    },
+    "swapped": {
+      "filling": {"L1": [1, 2, 3, 6, 7, 10, 12, 11], "L2": [4, 5], "L3": [8, 9], "L4": []},
+      "full": {"L1": [1, 2, 3, 6, 7, 10, 12, 11, 15, 16], "L2": [4, 5, 13, 14, 18, 21, 24], "L3": [8, 9, 17, 22, 23], "L4": [19, 20]},
+      "emptying": {"L1": [10, 12, 11, 15, 16], "L2": [18, 21, 24], "L3": [17, 22, 23], "L4": [19, 20]}
+    }
+  },
+  "wet": [1, 2, 3, 6, 7, 10, 11, 12, 15, 16]
+}
