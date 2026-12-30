@@ -168,15 +168,22 @@ def line(a, name, read=True):
 def corrected(run_):
     """Someone looks at the two skids and tells Sindri which body each has carried since it was loaded."""
     last = max(json.loads(x)["receivedAt"] for x in (run_["here"] / "line.jsonl").read_text(encoding="utf-8").splitlines())
-    fix = Commands("fix")
-    fix.add(later(last, 60), "correct-carriers", happenedAt=moment(PLANT["recorded"]["loadAt"]),
+    fix, at = Commands("fix"), later(last, 60)
+    fix.add(at, "correct-carriers", happenedAt=moment(PLANT["recorded"]["loadAt"]),
             carried=[{"carrier": urn("skid", s), "unit": body(n)} for s, n in PLANT["floor"]["swapped"].items()])
     run_["mes"].apply(fix.write(run_["here"] / "fix.jsonl"))
     now = published(run_["mes"].export(run_["here"] / "corrected"))
     # The readings stay as they were taken. Compared with the corrected loads they agree, so they cast no doubt.
     loads = {(e["parentID"], e["childEPCs"][0]) for e in valid(now) if e["type"] == "AggregationEvent" and e["action"] == "ADD"}
     settled = [e for e in valid(now) if e.get("disposition") != "mismatch_instance" or (e["sindri:identity"]["carrier"], e["sindri:identity"]["unit"]) not in loads]
-    return now, settled, run_["mes"].traces()
+    traces = run_["mes"].traces()
+    return now, settled, traces, {"before": told(last, run_["traces"]), "after": told(at, traces)}
+
+
+def told(at, traces):
+    """What Sindri said of the paint of every body when it was asked."""
+    paint = lambda found: [x.rsplit(":", 1)[1] for x in found if ":paint:" in x]
+    return {"askedAt": at, "paint": {str(n): {"sure": paint(t["madeOf"]["confirmed"]), "maybe": paint(t["madeOf"]["candidate"])} for n, t in traces.items()}}
 
 
 def other_answers(right):
@@ -217,7 +224,7 @@ def main():
         normal, swapped, unread = pool.map(lambda x: line(a, *x), [("normal", True), ("swapped", True), ("swapped", False)])
     runs = {"normal": normal, "swapped": swapped}
     narrow = twin(a.twin, a.out / "narrow", "normal", normal["painted"], PLANT["narrow"])
-    now, settled, corrected_traces = corrected(swapped)
+    now, settled, corrected_traces, asked = corrected(swapped)
 
     schema = Draft202012Validator(json.loads((a.src / "resequence-twin-lab/docs/contracts/buffer-1.1.0.schema.json").read_text(encoding="utf-8")))
     traced = {"normal": e17.faults(ANSWERS, "normal", normal["events"], normal["traces"]),
@@ -264,6 +271,10 @@ def main():
         shutil.copyfile(r["here"] / "buffer/buffer.jsonl", recording / f"{name}-buffer.jsonl")
         for kind in ("occupancy", "genealogy"):
             shutil.copyfile(r["here"] / f"records/{kind}.jsonl", recording / f"{name}-{kind}.jsonl")
+    shutil.copyfile(swapped["here"] / "corrected/genealogy.jsonl", recording / "corrected-genealogy.jsonl")
+    # The questions and what was answered, for a reader of the recording. The cars are the ones that the gate checked above.
+    said = {"wet": {"lane": PLANT["wet"]["lane"], "from": moment(PLANT["wet"]["from"]), "to": moment(PLANT["wet"]["to"]), "cars": wet(swapped["stays"])}, "swapped": asked}
+    (recording / "answers.json").write_text(json.dumps(said, indent=2) + "\n", encoding="utf-8", newline="\n")
     files = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(recording.iterdir())}
     (recording / "recording.json").write_text(json.dumps({"id": "E35", "files": files}, indent=2) + "\n", encoding="utf-8", newline="\n")
     report = {"id": "E35", "outcome": "PASS" if all(cases.values()) else "FAIL", "cases": cases, "traced": traced, "movement": movement, "store": store, "held": held,
