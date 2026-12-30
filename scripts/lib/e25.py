@@ -73,6 +73,7 @@ class E25(e21.E21):
     visit, streams = "V1", ("line2", STREAM)
     results = ((RESULT_EDGE, RESULT_DEVICE),)
     group, stream, rule, result_model = "line2", STREAM, f"line2-attribution@{RULES['line2-attribution']}", RESULTS
+    compared = (0,)  # exit codes of the comparison that are no error: 1 says that something differs
 
     def __init__(self, a):
         super().__init__(a)
@@ -89,8 +90,8 @@ class E25(e21.E21):
         self.intake = self.recording / "joining-intake.json"
         self.live = live.Live(self, ("mfg.occupancy", "quality.incidents"), JOINING_TOPICS["messages"], {TOOL: "samples-torque/tool.jsonl", RESULT_DEVICE: "joining/results.jsonl"})
 
-    def java(self, jar, *argv, name=None):
-        done = self.run("java", "-Xmx2g", "-jar", self.jar[jar], *argv)
+    def java(self, jar, *argv, name=None, ok=(0,)):
+        done = self.run("java", "-Xmx2g", "-jar", self.jar[jar], *argv, ok=ok)
         if name:
             (self.work / f"{name}.log").write_text(done.stdout + done.stderr, encoding="utf-8")
         return done.stdout
@@ -308,20 +309,24 @@ class E25(e21.E21):
         for name in COMMANDS:
             shutil.copyfile(self.work / f"{name}.signed.json", self.recording / f"commands/{name}.json")
 
-    def judge(self, log, capture, *injected):
+    def seal(self, log, capture, *injected):
+        """Records the topics, and pins the release that is the head now. Returns the generation that will judge with it."""
         self.java("loop", "record", "--kafka", self.servers, *self.where, "--scenario", self.scenario, "--drive-log", log, "--out", capture,
                   "--name", type(self).__name__.lower(), "--report", self.recording / "capture-report.json", "--dead-letter", self.recording / "dead-letter.jsonl",
                   *(x for _, d in self.results for x in ("--joining-definition", f"{d}={self.result_definition}")), *injected, name="record")
         lock = self.recording / "capture-lock.json"
         for more in (("--write-lock",), ()):
             self.java("forseti", "recordings", "verify-capture", capture, "--lock", lock, "--registry", self.registry, *more, name="verify-capture")
-        state, trusted = self.work / "state", ("--trusted-keys", self.recording / "trusted-keys.jsonl")
-        made = json.loads(self.java("forseti", "generation", "new", "--state", state, "--mappings", self.registry / "mappings", *trusted, "--stream", self.stream,
-                                    "--rule", self.rule, "--recording", capture))
-        self.java("forseti", "run", "--engine", "core", "--recording", capture, "--registry", self.registry, "--state", state, "--generation", made["generation"],
+        return json.loads(self.java("forseti", "generation", "new", "--state", self.work / "state", "--mappings", self.registry / "mappings", "--trusted-keys",
+                                    self.recording / "trusted-keys.jsonl", "--stream", self.stream, "--rule", self.rule, "--recording", capture))["generation"]
+
+    def judge(self, log, capture, *injected, generation=None):
+        generation = generation or self.seal(log, capture, *injected)
+        self.java("forseti", "run", "--engine", "core", "--recording", capture, "--registry", self.registry, "--state", self.work / "state", "--generation", generation,
                   "--out", self.recording / "judged", "--lineage", self.recording / "lineage.jsonl", "--lineage-kafka", f"kafka://{self.servers}", name="judge")
-        compared = json.loads(self.java("forseti", "recordings", "compare", capture, "--registry", self.registry, *trusted, "--python", self.a.python,
-                                        "--out", self.work / "compare"))
+        compared = json.loads(self.java("forseti", "recordings", "compare", capture, "--registry", self.recording / "registry", "--trusted-keys",
+                                        self.recording / "trusted-keys.jsonl", "--python", self.a.python,
+                                        "--out", self.work / "compare", ok=self.compared))
         write(self.recording / "compare.json", compared)
 
 

@@ -58,7 +58,7 @@ def unit(n):
 
 
 class E33(e25.E25):
-    results = ((RESULT_EDGE, RESULT_DEVICE),)
+    results, station, machines = ((RESULT_EDGE, RESULT_DEVICE),), CELL, ROBOTS
     group, stream, streams, rule, result_model = "body", "line2", ("line2",), f"weld-attribution@{RULES['weld-attribution']}", RESULTS
 
     def __init__(self, a):
@@ -134,7 +134,7 @@ class E33(e25.E25):
                    SIM_REQUIRE_IDENTITY="on", SIM_GOVERNED_THUMBPRINT=self.governed("").strip(","))
         self.publish_rules()
         self.publish_definitions([MODEL, RESULTS])
-        write(self.recording / "deployment.json", {d: {"templateRef": MODEL, "version": "1.0.0"} for d in (CELL, *ROBOTS)})
+        write(self.recording / "deployment.json", {d: {"templateRef": MODEL, "version": "1.0.0"} for d in (self.station, *self.machines)})
         shutil.copyfile(self.scenario, self.recording / "scenario.json")
         shutil.copyfile(ROOT / "scenarios/e33-joining-intake.json", self.intake)
         self.run("java", "-cp", self.jar["loop"], pathlib.Path(__file__).with_name("Routing.java"), self.registry, self.stream, self.routing)
@@ -143,8 +143,8 @@ class E33(e25.E25):
         told = [x.split("\t") for x in self.java("loop", "deployment", *self.where, "--pins-out", self.work / "pins.json").splitlines()]
         self.tail, edges = next(int(x[1]) for x in told if x[0] == "tail-ms"), [x[1:] for x in told if x[0] == "edge"]
         self.result_definition = self.definitions / f"recipe/{RESULTS}/1.0.0/recipe-setpoints.yaml"
-        write(self.work / "pins-bridge.json", {**load(self.work / "pins.json"), RESULT_DEVICE: digest(self.result_definition)})
-        write(self.work / "joining-devices.json", [RESULT_DEVICE])
+        write(self.work / "pins-bridge.json", {**load(self.work / "pins.json"), self.results[0][1]: digest(self.result_definition)})
+        write(self.work / "joining-devices.json", [self.results[0][1]])
         self.kafka_ready()
         self.wait(lambda: "Started HiveMQ in" in self.container_log(self.telemetry_broker), "the broker is not ready", 90)
         self.java("loop", "topics", "--kafka", self.servers, name="topics")
