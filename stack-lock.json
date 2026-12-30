@@ -4,7 +4,7 @@
   "repos": {
     "bifrost": {
       "url": "https://github.com/yggdrasil-iiot/bifrost",
-      "commit": "8240870179461f2cd6999726406357d9d7db8c20"
+      "commit": "25e46b0d2fa8df0ffb36ec391a036aff7e8bfc57"
     },
     "forseti": {
       "url": "https://github.com/yggdrasil-iiot/forseti",
@@ -36,7 +36,7 @@
     },
     "sindri": {
       "url": "https://github.com/yggdrasil-iiot/sindri",
-      "commit": "5998e17a1689a58ab9fedc444bb3624aa3530a60"
+      "commit": "6fc09d638e6a92b7f0d15006cc0d0da2ff42c984"
     },
     "sparkplug-governance-lab": {
       "url": "https://github.com/yggdrasil-iiot/sparkplug-governance-lab",
