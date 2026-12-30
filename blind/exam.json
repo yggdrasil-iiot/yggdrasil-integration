@@ -1,0 +1,257 @@
+{
+ "seed": "810157cebd81b47af12e09128717e5232ec281e44dbea52f58e760cbbe3ae3bc",
+ "beacon": {
+  "round": 35277418,
+  "randomness": "a3d2d0b719f462cea4ae2c61ffc4500ef23149fb2e4aaee4cbb43c6269788a52",
+  "signature": "8635292bc50928e3e94179b946e9377105b387a8a4bcf5b47fcb3b1168f339b24b0815f45b1ac3e3bd08b01d6ccea23c"
+ },
+ "frozen": "5c5197e93529ea980bff0273b5429429aa067f3866ffda178f826e717f78e0d3",
+ "sets": {
+  "main": {
+   "truthSha256": "a96da9c31c922324c2391a189b2a0e9915f509653733ff7403b26aae06ed4cdb",
+   "possible": {
+    "unproven": 428,
+    "either": 282,
+    "not-affected": 3620,
+    "affected": 670
+   },
+   "truth": {
+    "not-affected": 4154,
+    "affected": 846
+   },
+   "methods": {
+    "forseti": {
+     "questions": 2295,
+     "released wrongly": 0,
+     "accused wrongly": 12,
+     "decided without grounds": 12,
+     "held needlessly": 1724,
+     "held though the records clear it": 1429,
+     "unknown": 1827
+    },
+    "hold-all": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 4154,
+     "held though the records clear it": 3620,
+     "unknown": 5000
+    },
+    "inquiry": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 478,
+     "held though the records clear it": 0,
+     "unknown": 648
+    },
+    "product": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 478,
+     "held though the records clear it": 0,
+     "unknown": 648
+    },
+    "sql-assume": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 394,
+     "held though the records clear it": 0,
+     "unknown": 550
+    },
+    "sql-best": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 478,
+     "held though the records clear it": 0,
+     "unknown": 648
+    },
+    "sql-plain": {
+     "questions": 5000,
+     "released wrongly": 118,
+     "accused wrongly": 222,
+     "decided without grounds": 282,
+     "held needlessly": 222,
+     "held though the records clear it": 160,
+     "unknown": 0
+    },
+    "without-ledger": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 58,
+     "decided without grounds": 30,
+     "held needlessly": 520,
+     "held though the records clear it": 42,
+     "unknown": 618
+    },
+    "without-numbers": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 521,
+     "held though the records clear it": 43,
+     "unknown": 691
+    },
+    "without-program": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 478,
+     "held though the records clear it": 0,
+     "unknown": 648
+    },
+    "without-results": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 521,
+     "held though the records clear it": 43,
+     "unknown": 1367
+    },
+    "without-scan-numbers": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 2904,
+     "held though the records clear it": 2370,
+     "unknown": 3750
+    },
+    "without-selections": {
+     "questions": 5000,
+     "released wrongly": 12,
+     "accused wrongly": 54,
+     "decided without grounds": 41,
+     "held needlessly": 510,
+     "held though the records clear it": 37,
+     "unknown": 604
+    },
+    "without-signals": {
+     "questions": 5000,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 2183,
+     "held though the records clear it": 1696,
+     "unknown": 2628
+    }
+   }
+  },
+  "broken": {
+   "truthSha256": "ec3a76dd4113b685065ce2bbb8a4423dd76535748e84578582ec7cdc1cc543a2",
+   "possible": {
+    "not-affected": 500
+   },
+   "truth": {
+    "not-affected": 400,
+    "affected": 100
+   },
+   "methods": {
+    "forseti": {
+     "questions": 250,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 200,
+     "held though the records clear it": 200,
+     "unknown": 200
+    },
+    "hold-all": {
+     "questions": 500,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 400,
+     "held though the records clear it": 500,
+     "unknown": 500
+    },
+    "inquiry": {
+     "questions": 500,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "product": {
+     "questions": 500,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "sql-assume": {
+     "questions": 500,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "sql-best": {
+     "questions": 500,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "sql-plain": {
+     "questions": 500,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    }
+   }
+  }
+ },
+ "answers": {
+  "answers-broken/forseti.csv": "52253da18f253580e8776aa74ced5274cb090e2fc44540f19922775ea257fcd5",
+  "answers-broken/hold-all.csv": "d408f1eb85e05e0c31e36e391ed0bf7cbb06a50bd728ed4f6e8a3cea8672be9e",
+  "answers-broken/inquiry.csv": "4c3be3bf794499fff75b0bac66b6004cc3d435b7558911804425de82d352b5f0",
+  "answers-broken/product.csv": "4c3be3bf794499fff75b0bac66b6004cc3d435b7558911804425de82d352b5f0",
+  "answers-broken/sql-assume.csv": "5c9fb9489c29fb154eda0dbfbf5ff3f7c9573a2a7595fc363747b3b42a4ba1ca",
+  "answers-broken/sql-best.csv": "5c9fb9489c29fb154eda0dbfbf5ff3f7c9573a2a7595fc363747b3b42a4ba1ca",
+  "answers-broken/sql-plain.csv": "94845aca821e6f54b882c613ffb2527fb56add21ebfd13d7e670034ee79c534e",
+  "answers-main/forseti.csv": "7eb2e3745b5aed6aa787896a45fed4a83702dbd71e66bfb8a89298a32f78e980",
+  "answers-main/hold-all.csv": "70dd39cee7865a789726cd3d7fcfd73a63c9daec06d3f7b0cf2d882b795a8113",
+  "answers-main/inquiry.csv": "88d997f0d5d8533b4c3364e86b4de3b40e26ee4c8b0ea5a22a2ba9dadf02dd06",
+  "answers-main/product.csv": "88d997f0d5d8533b4c3364e86b4de3b40e26ee4c8b0ea5a22a2ba9dadf02dd06",
+  "answers-main/sql-assume.csv": "15472d0e3dc092194dce94cfb6b27c8405870e3e19af2537eb56b93d2587546d",
+  "answers-main/sql-best.csv": "4a77f9a6862d51bcc511e40204d00de8a7dc0b6e2e9a95358a0875cb8243a05d",
+  "answers-main/sql-plain.csv": "799cf60c39d5997ef16f3f720334005fa9961c8603f60a4c15abf9ee9936ed81",
+  "answers-main/without-ledger.csv": "c38ef167c41e99ee93087b2c6ebc3111eec1fcea8f5bfc2ec154c9924d0733bf",
+  "answers-main/without-numbers.csv": "24b81757403a5061073df2340d1755f16f6785befdc46329e6b5ae49ee9239ab",
+  "answers-main/without-program.csv": "88d997f0d5d8533b4c3364e86b4de3b40e26ee4c8b0ea5a22a2ba9dadf02dd06",
+  "answers-main/without-results.csv": "d4b7295ddb36e293db8879fa4052cdff93cd290de1ae2014656fc722189fc075",
+  "answers-main/without-scan-numbers.csv": "ac708cb09eba355b92170c8b926b6afdea1259bc42f32875e95e2dda7a9e237b",
+  "answers-main/without-selections.csv": "a845b01d653ea650914b985483e0ac59062f29a9309b82a1a03a7ad0032fd25c",
+  "answers-main/without-signals.csv": "0ed1432bef6faaa1146db9e19d22ac47995fc61484d858680d112b73c9b5478f"
+ },
+ "checks": {
+  "no affected car released": true,
+  "nothing decided without grounds": true,
+  "fewer cars held needlessly than with the best SQL that makes no such mistake": false,
+  "worse without the ledger": true,
+  "worse without the signals": true
+ }
+}
