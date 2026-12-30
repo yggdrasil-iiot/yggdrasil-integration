@@ -1,0 +1,16 @@
+{
+  "liveScenarioVersion": 1,
+  "name": "e41",
+  "scanMs": 500,
+  "muninnPeriodMs": 250,
+  "seed": 20261231,
+  "occupancy": {"emit": true, "source": "mes-line2"},
+  "toolActivity": {"startAfterEnter": 5000, "endBeforeLeave": 5000, "torque": {"min": 10.0, "max": 45.0}},
+  "visits": [
+    {"visitId": "V1", "unit": "UNIT0000000000001", "station": "line2:station1", "enter": 10000, "leave": 27000, "tools": ["nutrunner1"], "visitSeq": 1},
+    {"visitId": "V2", "unit": "UNIT0000000000002", "station": "line2:station1", "enter": 37000, "leave": 50000, "tools": ["nutrunner1"], "visitSeq": 2},
+    {"visitId": "V3", "unit": "UNIT0000000000003", "station": "line2:station1", "enter": 60000, "leave": 72000, "tools": [], "visitSeq": 3},
+    {"visitId": "V4", "unit": "UNIT0000000000004", "station": "line2:station1", "enter": 82000, "leave": 99000, "tools": ["nutrunner1"], "visitSeq": 4}
+  ],
+  "incidents": []
+}

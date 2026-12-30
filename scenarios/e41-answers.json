@@ -1,0 +1,20 @@
+{
+  "cycles": 3,
+  "runs": [
+    {"units": ["UNIT0000000000001"], "results": 1},
+    {"units": ["UNIT0000000000002"], "results": 0},
+    {"units": ["UNIT0000000000004"], "results": 1}
+  ],
+  "unexplained": 1,
+  "stages": {
+    "reported": ["no failed check is linked", null],
+    "linked": [null, 3],
+    "revised": ["it was made for another revision of the incident", null],
+    "linked-again": [null, 3],
+    "tool-exchanged": ["another check is the last good one now", null],
+    "exchanged-and-linked": ["no good check of this tool is known before it", null],
+    "exchange-withdrawn": ["another check is the last good one now", null],
+    "back-to-the-good-check": [null, 3],
+    "good-check-withdrawn": ["another check is the last good one now", null]
+  }
+}

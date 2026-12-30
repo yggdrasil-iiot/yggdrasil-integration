@@ -17,6 +17,7 @@ one thing changed that a named check has to refuse.
 
 import argparse
 import concurrent.futures
+import datetime
 import json
 import pathlib
 import re
@@ -30,7 +31,7 @@ import urllib.request
 import cluster
 import e27
 import e29_e27
-from e15 import now, read_lines
+from e15 import instant, now, read_lines
 from e27 import RPM, edit, edit_lines, millis, write
 
 RUNS = ("several-1", "several-2", "several-3")
@@ -315,6 +316,9 @@ def controls(recording, out):
     steps = json.loads((recording / "steps.json").read_text(encoding="utf-8"))
     held, stopped = steps[RUNS[0]]["held"], steps[RUNS[1]]["held"]
 
+    def later(at, seconds):
+        return (instant(at) + datetime.timedelta(seconds=seconds)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
     def put(table, match, **values):
         return edit("hermod.json", lambda h: [x.update(values) for x in h[table] if match(x)])
 
@@ -336,7 +340,7 @@ def controls(recording, out):
         "an-event-was-lost": (edit_lines("events.log", without("NDATA")), every_event_went_out_once),
         "a-leader-was-born-twice": (edit_lines("events.log", lambda x: x + [x[last(x, "NBIRTH")]]), one_leader_after_the_other),
         "the-one-that-stopped-said-nothing": (edit_lines("events.log", without("NDEATH")), one_leader_after_the_other),
-        "the-place-was-not-given-up": (edit("steps.json", lambda s: s["at"].update(leaderFollowed=now())), the_one_that_stopped_gave_its_place_up),
+        "the-place-was-not-given-up": (edit("steps.json", lambda s: s["at"].update(leaderFollowed=later(s["at"]["leaderAskedToStop"], 12))), the_one_that_stopped_gave_its_place_up),
     }
     found = {}
     for name, (damage, against) in cases.items():
