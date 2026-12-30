@@ -98,6 +98,19 @@ class E25(e21.E21):
 
     # -- what is published before anything runs --------------------------------------------------------
 
+    def joining_bundle(self, certificate):
+        """The release of the commands, without its rule for incidents: one stream judges a tool, and here that is STREAM."""
+        super().joining_bundle(certificate)
+        bundle = self.work / "bundle"
+        proposal = load(bundle / "proposal.json")
+        for f in [f for f in proposal["files"] if f["kind"] == "impact-rule"]:
+            (bundle / f["path"]).unlink()
+            proposal["files"].remove(f)
+        write(bundle / "proposal.json", proposal)
+        submission = load(bundle / "submission.json")
+        submission.update(proposalSha256=digest(bundle / "proposal.json"), workspaceSha256=digest(bundle / "proposal.json"))
+        write(bundle / "submission.json", submission)
+
     def publish_rules(self):
         """Forseti's rule set for line 2 with this line's waiting times, approved and published by two people."""
         bundle = self.work / "bundle-rules"

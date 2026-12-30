@@ -3,7 +3,7 @@
   "split": {
     "first": ["closure-robot4: judged by nobody"],
     "then": [],
-    "overlap": ["body-rework: hierarchy 1.7.1 is not the plant's 1.7.0", "weld-robot1: attributed by body-framing and body-rework", "weld-robot1: judged by body-framing and body-rework"]
+    "overlap": ["body-rework: hierarchy 1.7.1 is not the plant's 1.7.0", "weld-robot1: attributed by body-framing and body-rework"]
   },
   "judgedWith": {
     "F1": ["body-framing-rules 1.0.0"], "F2": ["body-framing-rules 1.0.0"], "F3": ["body-framing-rules 1.0.0"], "F4": ["body-framing-rules 1.0.0"], "F5": ["body-framing-rules 1.0.0"],

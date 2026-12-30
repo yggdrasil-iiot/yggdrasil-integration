@@ -17,7 +17,8 @@ each. Both simulators call their robots Robot1 to Robot4, and one Sindri permits
      go if every release that judges its visit says that the robot did not work on it. A release that refuses the incident gives no
      answer, so that car stays, even if the other version would clear it. Car 3 is suspect in both zones. Somebody checks the framing
      weld, and it stays held for the other.
-  5. Another stream claims framing robot 1 as well, with another version of the plant. Bifrost publishes it. The audit here names it.
+  5. Another stream asks for the incidents of framing robot 1 as well. Bifrost refuses to approve it and names the stream that has them.
+     Without them it is published. It still attributes that robot, with another version of the plant, and the audit here names both.
   6. A shop of 210 robots in six zones and a release for the whole are approved and published, and its audit has to come out empty.
 
 The answers are written by hand in scenarios/e36-answers.json. They are worked out again from the recording, and each wrong way to do
@@ -253,7 +254,9 @@ def story(a, recording):
         for folder in ("sindri", "registry"):
             shutil.rmtree(recording / folder)
         plant.sindri("export", "--out", recording / "sindri")
-        plant.publish(plant.shop_of("1.7.1"), REWORK, "1.0.0", cells=["weld-cell"], judged=ROBOTS["framing"][:1], only=ROBOTS["framing"][:1])
+        rework = {"cells": ["weld-cell"], "only": ROBOTS["framing"][:1]}
+        steps["refusedClaim"] = plant.publish(plant.shop_of("1.7.1"), REWORK, "1.0.0", judged=ROBOTS["framing"][:1], **rework)
+        steps["withoutTheClaim"] = plant.publish(plant.shop_of("1.7.1"), REWORK, "1.0.1", judged=(), **rework)
         shutil.copytree(plant.registry, recording / "registry")
         steps["ended"] = now()
         write(recording / "steps.json", steps)
@@ -483,6 +486,8 @@ def check(a, folder):
             and {str(n): sorted(i for i in holds if n in holds[i]["left"]) for n in CARS} == ANSWERS["cars"],
         "only-the-cars-nobody-holds-left": said == {n: ["held"] if x else [] for n, x in ANSWERS["cars"].items()},
         "another-zones-approver-was-refused": "mapping.approve-denied" in (steps["refusedApproval"] or ""),
+        "a-second-judge-was-refused": f"mapping.incident-scope-taken:{zones.path_of('weld-cell', 'weld-robot1')} is judged by stream body-framing" in (steps["refusedClaim"] or "")
+            and steps["withoutTheClaim"] is None,
         "the-zones-give-out-the-same-numbers": bool(numbers["framing"] & numbers["closure1"]),
         "both-zones-worked-at-the-same-time": any(x["start"] < y["end"] and y["start"] < x["end"] for x in stood.values() if x["zone"] == "framing" for y in stood.values() if y["zone"] == "closure"),
         "the-release-changed-while-a-car-stood-there": [k for k, v in stood.items() if v["zone"] == "closure" and v["start"] < changed < v["end"]] == [CHANGE]
