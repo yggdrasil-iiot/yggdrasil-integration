@@ -1,0 +1,8 @@
+{
+ "answers-broken/sql-assume.csv": "ef82853135d4d708f0b577b5141ae22cc4dbde875c2ee46d859b95920ecb24a3",
+ "answers-broken/sql-best.csv": "ef82853135d4d708f0b577b5141ae22cc4dbde875c2ee46d859b95920ecb24a3",
+ "answers-broken/sql-plain.csv": "ef82853135d4d708f0b577b5141ae22cc4dbde875c2ee46d859b95920ecb24a3",
+ "answers-main/sql-assume.csv": "300c491521fdac4b2eafea201c22dc6e161e71cffc0d8b3b0ff2accb1752d498",
+ "answers-main/sql-best.csv": "294aafa4b8dee24a1e03a9030aeb258345d7f755b21291cb4025056c88c9d327",
+ "answers-main/sql-plain.csv": "02b463ef7c0b4e5d36bc45f6f5e43cbe625de097ba1af995db898da1db3750b7"
+}

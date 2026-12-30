@@ -20,7 +20,8 @@ for job in $(jobs -p); do wait "$job"; done
 work/e38-venv/bin/python scripts/lib/line4.py work/src/bifrost/gates/target/bifrost-gates.jar \
   work/src/forseti/fixtures/registry/mappings/releases/line2-rules/1.0.0/payload work/e38/rules
 work/e38-venv/bin/python scripts/blind_exam.py again work/e38/exam --forseti work/src/forseti/cli/target/forseti.jar \
-  --registry work/e38/rules/registry --jobs "${E38_JOBS:-4}" || code=$?
+  --registry work/e38/rules/registry --jobs "${E38_JOBS:-4}" || true  # it also compares the wording of the reasons, which the SQL may order in another way
+work/e38-venv/bin/python scripts/blind_same.py work/e38/exam || code=$?
 for f in report.json answers.sha256.json; do [ ! -f "work/e38/exam/$f" ] || cp "work/e38/exam/$f" "reports/$RUN_ID/"; done
 for d in answers-main answers-broken; do [ ! -d "work/e38/exam/$d" ] || cp -r "work/e38/exam/$d" "reports/$RUN_ID/"; done
 cp stack-lock.json "reports/$RUN_ID/versions.json"
