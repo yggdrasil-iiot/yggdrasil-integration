@@ -1,0 +1,102 @@
+{
+  "description": "Written by hand from scenarios/e37.json and the changes that e37.py records. Car 1 stands at the tool while TP-17 is selected and gets the rest of its tightenings with it. Car 2 stands there under TP-17 and the tool does not run. Somebody selects TP-10 at the panel before car 3 comes, so car 3, also ordered with TP-17, gets TP-10.",
+  "decided": {
+    "origin": "planned",
+    "options": [
+      "keep-and-torque-again",
+      "longer-second-stage",
+      "new-bit"
+    ],
+    "adopted": "longer-second-stage",
+    "notAdopted": [
+      "keep-and-torque-again",
+      "new-bit"
+    ],
+    "revision": 2,
+    "orders": [
+      "UNIT0000000000001",
+      "UNIT0000000000002",
+      "UNIT0000000000003"
+    ],
+    "commands": [
+      [
+        "UNIT0000000000001",
+        "reserved",
+        "applied"
+      ]
+    ],
+    "observed": [
+      [
+        "SelectedJoiningProcessId",
+        "TP-10",
+        "TP-17",
+        "explained"
+      ],
+      [
+        "SelectionCount",
+        "0",
+        "1",
+        "explained"
+      ]
+    ],
+    "cars": {
+      "UNIT0000000000001": "worked",
+      "UNIT0000000000002": "no-work"
+    },
+    "orderedWithoutIt": [
+      "UNIT0000000000002",
+      "UNIT0000000000003"
+    ],
+    "incidents": {}
+  },
+  "found": {
+    "origin": "found at the machine",
+    "approved": false,
+    "why": null,
+    "observed": [
+      [
+        "SelectedJoiningProcessId",
+        "TP-17",
+        "TP-10",
+        "not-in-ledger"
+      ],
+      [
+        "SelectionCount",
+        "1",
+        "2",
+        "not-in-ledger"
+      ]
+    ],
+    "cars": {
+      "UNIT0000000000003": "worked"
+    },
+    "incidents": {
+      "inc-tool-check": {
+        "UNIT0000000000001": [
+          "revision 1: affected-candidate, equipment-activity",
+          "revision 2: not-affected-within-scope, interval-narrowed"
+        ],
+        "UNIT0000000000002": [
+          "revision 1: insufficient-evidence, basis-provisional",
+          "revision 1: not-affected-within-scope, no-equipment-activity",
+          "revision 2: not-affected-within-scope, interval-narrowed"
+        ],
+        "UNIT0000000000003": [
+          "revision 1: insufficient-evidence, basis-provisional",
+          "revision 2: insufficient-evidence, basis-provisional",
+          "revision 2: affected-candidate, equipment-activity"
+        ]
+      }
+    }
+  },
+  "byTimeAlone": {
+    "decided": [
+      "UNIT0000000000001",
+      "UNIT0000000000002",
+      "UNIT0000000000003"
+    ],
+    "found": [
+      "UNIT0000000000003"
+    ]
+  }
+}
