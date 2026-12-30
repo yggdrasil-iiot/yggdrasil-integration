@@ -36,7 +36,7 @@
     },
     "sindri": {
       "url": "https://github.com/yggdrasil-iiot/sindri",
-      "commit": "7010ca486f6e2fb7b4a666768063247873a0b2e5"
+      "commit": "5998e17a1689a58ab9fedc444bb3624aa3530a60"
     },
     "sparkplug-governance-lab": {
       "url": "https://github.com/yggdrasil-iiot/sparkplug-governance-lab",

@@ -225,10 +225,13 @@ class Stack:
                           "--valid-for", self.valid_for, "--out", out)
         return out, made["cmdId"]
 
-    def orders(self, *units):
-        """Two models with a joining process each, and a released order for every unit, all of them SUVs."""
+    def models(self):
         for model, process in (("sedan", BEFORE), ("suv", ORDERED)):
             self.tell("define-product", f"-{model}", model=model, operations=[{"equipment": DEVICE, "joiningProcessId": process}])
+
+    def orders(self, *units):
+        """Two models with a joining process each, and a released order for every unit, all of them SUVs."""
+        self.models()
         panels = [f"urn:sindri:panel:A{n}" for n in range(1, len(units) + 1)]
         self.tell("receive-coils", happenedAt=now(), epcList=["urn:sindri:coil:C1"])
         self.tell("transform", "-press", happenedAt=now(), inputEPCList=["urn:sindri:coil:C1"], inputQuantityList=[], outputEPCList=panels, outputQuantityList=[])
