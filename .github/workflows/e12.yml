@@ -1,5 +1,5 @@
 # E12 (plan section 10): release-candidate acceptance under one integration test id (the run id).
-# scripts/run-e12.sh checks out all ten repositories at the commits stack-lock.json names, builds them there and
+# scripts/run-e12.sh checks out every repository at the commits stack-lock.json names, builds them there and
 # runs steps 1-5: preflight, the signed profile with its negative controls, the paths (product gates of
 # sparkplug-governance-lab, Vor and Forseti, then the Hermod -> Heimdall -> device -> twin path on the E12 stack),
 # failure injection with the E07 subset and the E11 repeat, and convergence within 60 s after a DB and broker

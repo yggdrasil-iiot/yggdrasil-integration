@@ -8,7 +8,7 @@
   "excluded": "passes of product gates run with --unsigned-exception, HERMOD_REQUIRE_ATTESTATION=0, HERMOD_APPLY_MODE=direct or a Heimdall signing setting off are not counted",
   "cases": [
     {"id": "S1/tools", "step": 1, "expected": "docker (daemon and compose), java, jps, mvn, git, curl, sha256sum and python 3.8+ available"},
-    {"id": "S1/lock", "step": 1, "expected": "all 10 repositories checked out at the commits stack-lock.json names; images pinned by digest"},
+    {"id": "S1/lock", "step": 1, "expected": "every repository checked out at the commits stack-lock.json names; images pinned by digest"},
     {"id": "S1/build", "step": 1, "expected": "Bifrost gates, sim and Heimdall, Muninn, Hermod API, OPC UA and worker, the twin and Huginn built from the locked commits"},
     {"id": "S1/inputs-signing", "step": 1, "expected": "the signing tools and every fixture the signed material is made from are present; key generation works in an empty directory"},
     {"id": "S1/inputs-e09", "step": 1, "expected": "E09: Forseti's Flink provided modules (engine-flink/target/engine), forseti.jar and the oracle ready on a Linux runner"},
