@@ -1,0 +1,25 @@
+{
+  "id": "nutrunner-acceptance",
+  "version": "1.0.0",
+  "stream": "line5",
+  "signers": {"virtual": ["integrator"], "installed": ["integrator", "owner"]},
+  "record": {"site": "new-site", "keeper": "keeper"},
+  "programs": [["TP-10", "TP-17"], ["TP-20", "TP-27"]],
+  "questions": [
+    {"id": "which-car", "text": "Which car did this tool work on at this time?", "decision": "NB-1", "tests": ["time-as-approved", "car-at-the-tool"]},
+    {"id": "before-or-after-the-change", "text": "Was this car worked on before or after the program was changed?", "decision": "NB-1",
+     "tests": ["time-as-approved", "car-at-the-tool", "program-change-counted"]},
+    {"id": "no-work-or-lost-record", "text": "The connection was down: did the tool stand still, or are records missing?", "decision": "NB-4", "tests": ["runs-counted"]},
+    {"id": "cars-since-the-last-good-check", "text": "The tool failed its check: which cars has it worked on since it last passed?", "decision": "NB-4",
+     "tests": ["car-at-the-tool", "runs-counted"]},
+    {"id": "why-the-line-waited", "text": "Did this station work, wait or stand out of service?", "decision": "NB-3", "tests": ["time-as-approved", "states-known"]}
+  ],
+  "tests": {
+    "signals-as-approved": {"members": []},
+    "time-as-approved": {"members": []},
+    "car-at-the-tool": {"members": ["unit", "visit", "present"]},
+    "program-change-counted": {"members": ["selected-process", "selection-count"]},
+    "runs-counted": {"members": ["running", "cycles"]},
+    "states-known": {"members": ["running", "state"]}
+  }
+}
