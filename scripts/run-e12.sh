@@ -40,7 +40,7 @@
 #   # expect: [E12] report reports/<run-id>: N PASS, ... ; reports/<run-id>/ holds summary.json, junit.xml,
 #   # versions.json, policy-check.json, event-diff.json, steps.json, ids.json
 #
-# Inputs from the environment: E12_AWARE_ZIP (the HiveMQ Sparkplug Aware Extension 4.33.4 zip; its SHA-256 is
+# Inputs from the environment: E12_AWARE_ZIP (the HiveMQ Sparkplug Aware Extension 4.33.16 zip; its SHA-256 is
 # checked) or E12_AWARE_EXT (an extracted copy), E12_VOR_PYTHON (a Python with Vor's gate extra), E12_COMPOSE_PROJECT
 # (an existing Compose project whose network to reuse), E12_FORSETI_SHARD (default inj-baseline), E12_SKIP (space-
 # separated: bridge vor forseti e11 e07full; a skipped case is BLOCKED, never PASS), E12_HERMOD_COMPOSE_PROJECT (the
@@ -73,7 +73,7 @@ COMPOSE_PROJECT="${E12_COMPOSE_PROJECT:-yggdrasil-e12}"
 COMPOSE_FILE="$ROOT/scripts/compose/e12-stack.yaml"
 E12_SKIP=" ${E12_SKIP:-} "
 FORSETI_SHARD="${E12_FORSETI_SHARD:-inj-baseline}"
-AWARE_SHA256="e70014e239b41f896fb5f179f37dfbb1b92ff3933ffbf9e3b7ab8f404876ad39"   # 4.33.4, as sparkplug-governance-lab's CI pins it
+AWARE_SHA256="140372e7f450f60b1060623c35627025fdeaea1205bcad2fefd295c834df2100"   # 4.33.16, as sparkplug-governance-lab's CI pins it
 CONVERGE_S=60
 
 VER="1.0.0"
@@ -389,7 +389,7 @@ c_inputs_bridge() {
     "$PY" -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$(jp "$E12_AWARE_ZIP")" "$(jp "$E/aware")" \
       || { blk "could not extract E12_AWARE_ZIP"; return 3; }
   else
-    blk "the HiveMQ Sparkplug Aware Extension is not provided (set E12_AWARE_ZIP to the 4.33.4 zip, sha256 $AWARE_SHA256)"; return 3
+    blk "the HiveMQ Sparkplug Aware Extension is not provided (set E12_AWARE_ZIP to the 4.33.16 zip, sha256 $AWARE_SHA256)"; return 3
   fi
   ls "$AWARE_DIR"/hivemq-sparkplug-aware-extension-*.jar >/dev/null 2>&1 || { blk "the aware extension has no jar"; return 3; }
   VOR_PY="${E12_VOR_PYTHON:-$PY}"
@@ -405,7 +405,7 @@ c_inputs_bridge() {
     || { blk "hivemq/hivemq-ce:latest is $(cat "$E/out/vor-latest.txt"), not the locked digest; vor's compose names the tag only"; return 3; }
   EXTRA_IMAGES="${EXTRA_IMAGES/see S1\/inputs-bridge/$(tr -d '\r\n' <"$E/out/vor-latest.txt") (= the locked hivemq-ce digest)}"
   case_inputs "$AWARE_DIR"
-  ACTUAL="JSON bridge gate, Vor gate, aware extension 4.33.4 (sha256 pinned), Vor Python, hivemq-ce:latest = locked digest"
+  ACTUAL="JSON bridge gate, Vor gate, aware extension 4.33.16 (sha256 pinned), Vor Python, hivemq-ce:latest = locked digest"
 }
 run_case S1/inputs-bridge S1/build -- c_inputs_bridge
 
