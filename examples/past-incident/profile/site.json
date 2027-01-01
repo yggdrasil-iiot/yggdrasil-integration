@@ -1,0 +1,113 @@
+{
+ "timezone": "Asia/Seoul",
+ "tables": {
+  "equipment": {
+   "files": [
+    "설비대장.csv"
+   ]
+  },
+  "visits": {
+   "files": [
+    "차량이력.csv"
+   ],
+   "words": {
+    "step": {
+     "입고": "arrive",
+     "출고": "depart",
+     "취소": "cancel"
+    }
+   }
+  },
+  "scanTotals": {
+   "files": [
+    "마감.csv"
+   ]
+  },
+  "tightenings": {
+   "files": [
+    "체결실적.csv"
+   ]
+  },
+  "incidents": {
+   "files": [
+    "품질사고.csv"
+   ],
+   "words": {
+    "kind": {
+     "점검불합격": "tool-check",
+     "프로그램오류": "wrong-program"
+    },
+    "status": {
+     "완료": "closed",
+     "철회": "withdrawn"
+    }
+   }
+  },
+  "scope": {
+   "files": [
+    "대상차량.csv"
+   ]
+  }
+ },
+ "sameWhen": {
+  "unit": [
+   "trim",
+   "upper"
+  ]
+ },
+ "claims": [
+  {
+   "id": "visits-numbered",
+   "from": "2026-11-03T08:30:00+09:00",
+   "to": "2026-11-03T10:00:00+09:00",
+   "saidBy": "설비 보전",
+   "basis": "판독기 설명서: 입고와 출고마다 순번이 1씩 는다"
+  },
+  {
+   "id": "visits-corrected",
+   "saidBy": "설비 보전",
+   "basis": "정정과 취소는 모두 새 줄로 남긴다"
+  },
+  {
+   "id": "one-car",
+   "saidBy": "설비 보전",
+   "basis": "공정에 차 한 대만 들어간다"
+  },
+  {
+   "id": "tool-stays",
+   "saidBy": "설비 보전",
+   "basis": "공구를 공정에 고정했다"
+  },
+  {
+   "id": "incident-final",
+   "saidBy": "설비 보전",
+   "basis": "품질 회의에서 마감한 개정이다"
+  },
+  {
+   "id": "results-real",
+   "saidBy": "설비 보전",
+   "basis": "공구 제어기가 체결할 때만 결과를 남긴다"
+  },
+  {
+   "id": "clock-error",
+   "of": "visits",
+   "seconds": 5,
+   "saidBy": "설비 보전",
+   "basis": "판독기 시계 점검표"
+  },
+  {
+   "id": "clock-error",
+   "of": "tightenings",
+   "seconds": 5,
+   "saidBy": "설비 보전",
+   "basis": "공구 제어기 시계 점검표"
+  },
+  {
+   "id": "clock-error",
+   "of": "incidents",
+   "seconds": 60,
+   "saidBy": "설비 보전",
+   "basis": "점검 시각을 손으로 적는다"
+  }
+ ]
+}

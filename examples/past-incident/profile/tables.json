@@ -1,0 +1,170 @@
+{
+ "@context": "http://www.w3.org/ns/csvw",
+ "tables": [
+  {
+   "url": "설비대장.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공정",
+      "name": "station"
+     },
+     {
+      "titles": "공구",
+      "name": "tool"
+     },
+     {
+      "titles": "비고",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "차량이력.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "이력번호",
+      "name": "eventId"
+     },
+     {
+      "titles": "차대번호",
+      "name": "unit"
+     },
+     {
+      "titles": "공정",
+      "name": "station"
+     },
+     {
+      "titles": "구분",
+      "name": "step"
+     },
+     {
+      "titles": "일시",
+      "name": "scannedAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "정정대상",
+      "name": "replaces"
+     },
+     {
+      "titles": "판독순번",
+      "name": "scanNumber",
+      "datatype": "integer"
+     },
+     {
+      "titles": "작업자",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "마감.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공정",
+      "name": "station"
+     },
+     {
+      "titles": "최종순번",
+      "name": "last",
+      "datatype": "integer"
+     }
+    ]
+   }
+  },
+  {
+   "url": "체결실적.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공구",
+      "name": "tool"
+     },
+     {
+      "titles": "체결시작",
+      "name": "startedAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "토크",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "품질사고.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "사고번호",
+      "name": "incidentId"
+     },
+     {
+      "titles": "유형",
+      "name": "kind"
+     },
+     {
+      "titles": "공구",
+      "name": "tool"
+     },
+     {
+      "titles": "직전합격",
+      "name": "suspectFrom",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "불합격",
+      "name": "suspectTo",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "개정",
+      "name": "revision",
+      "datatype": "integer"
+     },
+     {
+      "titles": "상태",
+      "name": "status"
+     },
+     {
+      "titles": "담당자",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "대상차량.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "사고번호",
+      "name": "incidentId"
+     },
+     {
+      "titles": "차대번호",
+      "name": "unit"
+     }
+    ]
+   }
+  }
+ ]
+}

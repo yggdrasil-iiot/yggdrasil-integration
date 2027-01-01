@@ -1,0 +1,178 @@
+{
+  "seeds": ["e45-one", "e45-two"],
+  "incidentsPerSeed": 100,
+  "plantsMadeUp": 4000,
+  "whole": {"A": "not-affected", "B": "affected", "C": "not-affected", "D": "not-affected", "E": "not-affected", "N": "unknown", "*": "not-affected"},
+  "withoutClaim": {
+    "visits-numbered": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "*": "unknown"},
+    "visits-corrected": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "*": "unknown"},
+    "one-car": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "*": "unknown"},
+    "tool-stays": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "*": "unknown"},
+    "incident-final": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "*": "unknown"},
+    "clock-error/visits": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "*": "unknown"},
+    "clock-error/incidents": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "*": "unknown"},
+    "results-real": {"B": "unknown"},
+    "clock-error/tightenings": {"B": "unknown"},
+    "running-read": {"C": "unknown"},
+    "clock-error/signals": {"C": "unknown"}
+  },
+  "brokenGuarantees": {
+    "scanner clock a minute ahead": {
+      "car": "D",
+      "truth": "affected",
+      "withdraw": ["clock-error/visits"],
+      "ifWarranted": "not seen"
+    },
+    "check time written a minute late": {
+      "car": "A",
+      "truth": "affected",
+      "withdraw": ["clock-error/incidents"],
+      "ifWarranted": "not seen"
+    },
+    "controller clock 150 seconds ahead": {
+      "car": "C",
+      "truth": "affected",
+      "withdraw": ["clock-error/signals"],
+      "ifWarranted": "a tightening while the tool stood still"
+    },
+    "a visit without a scan and without a number": {
+      "car": "X",
+      "truth": "affected",
+      "withdraw": ["visits-numbered"],
+      "ifWarranted": "not seen"
+    },
+    "a correction left out of the export": {
+      "car": "X",
+      "truth": "affected",
+      "withdraw": ["visits-corrected"],
+      "ifWarranted": "not seen"
+    },
+    "two cars at the station": {
+      "car": "X",
+      "truth": "affected",
+      "withdraw": ["one-car"],
+      "ifWarranted": "a car comes while another one stands there, or leaves without having come"
+    },
+    "the tool lent to the next station": {
+      "car": "E",
+      "truth": "affected",
+      "withdraw": ["tool-stays"],
+      "ifWarranted": "not seen"
+    },
+    "read every five seconds, not every second": {
+      "car": "C",
+      "truth": "affected",
+      "withdraw": ["running-read"],
+      "ifWarranted": "the readings are further apart than warranted"
+    },
+    "a run shorter than warranted": {
+      "car": "C",
+      "truth": "affected",
+      "withdraw": ["running-read"],
+      "ifWarranted": "not seen"
+    },
+    "the last number made up from the rows": {
+      "car": "X",
+      "truth": "affected",
+      "withdraw": ["scanTotals"],
+      "ifWarranted": "not seen"
+    },
+    "a result of a tightening that never was": {
+      "car": "C",
+      "truth": "not-affected",
+      "withdraw": ["results-real"],
+      "ifWarranted": "not seen"
+    },
+    "the last revision left out": {
+      "car": "A",
+      "truth": "affected",
+      "withdraw": ["incident-final"],
+      "ifWarranted": "not seen"
+    }
+  },
+  "checklist": {
+    "without scanTotals": ["missing scanTotals"],
+    "without tightenings": ["missing tightenings"],
+    "without signals": ["missing signals"],
+    "without scope": ["missing scope"],
+    "without visits.scanNumber": ["missing visits.scanNumber"],
+    "without visits.replaces": ["missing visits.replaces"],
+    "without signals.readNumber": ["missing signals.readNumber"],
+    "without signals.session": ["missing signals.session"],
+    "without signals.quality": ["missing signals.quality"],
+    "without incidents.revision": ["missing incidents.revision"],
+    "without incidents.suspectFrom": ["missing incidents.suspectFrom"],
+    "without incidents.suspectTo": ["missing incidents.suspectTo"],
+    "two scans lost": ["partial visits-numbered"],
+    "ten minutes of readings lost": ["partial signals"],
+    "no reading of one tool": ["partial signals"],
+    "no result of one tool": ["partial tightenings"],
+    "a result without a time": ["partial tightenings"],
+    "the total of one station lost": ["partial scanTotals"],
+    "an incident without its first check": ["partial incidents.suspectFrom"],
+    "an incident without cars": ["partial scope"],
+    "an incident of a wrong program": ["missing wrong-program"]
+  },
+  "contradictions": {
+    "cars that came without a number": "a scan without a number where no number is missing",
+    "one car at two stations": "one car at two stations at a time",
+    "one scan number twice": "two scans with one number",
+    "one scan id twice": "one id, two different scans",
+    "a number above the last one": "a number above the last one or below the first",
+    "a later scan with an earlier time": "a later number with an earlier time",
+    "a correction with another number": "a correction has another number than the scan it stands for",
+    "one reading twice": "one number, two different readings",
+    "a tightening in an empty station": "a tightening while no car was there",
+    "checks the wrong way round": "the failed check comes before the good one",
+    "a tool at two stations": "the tool has two stations",
+    "a lost scan and then an earlier time": "a later number with an earlier time",
+    "corrections in a circle": "two corrections of one scan, or corrections in a circle",
+    "two corrections of one scan": "two corrections of one scan, or corrections in a circle"
+  },
+  "refused": {
+    "a word nobody explained": "is not among the words",
+    "true and false for 1 and 0": "is none of 0, 1",
+    "one car in two spellings": "may be one unit",
+    "an hour that came twice": "happened twice or never",
+    "a time in another format": "does not have the format said",
+    "no time zone": "says the time zone",
+    "a column nobody described": "its columns are",
+    "the wrong encoding": "codec can't decode",
+    "a part of CSVW that is not read": "not supported: aboutUrl",
+    "a claim nobody stands behind": "needs basis, saidBy",
+    "a claim of an unknown kind": "unknown: 'trust-me'",
+    "numbers without from and to": "say from when to when",
+    "two rows of one revision": "no revision tells which one stands",
+    "a file outside the folder": "not a file of the folder",
+    "an exported file that was changed": "changed after the export",
+    "a claim that ends before it begins": "ends before it begins",
+    "two rows of an old revision": "no revision tells which one stands",
+    "a station called like a tool": "is a station and a tool",
+    "a file described twice": "described twice",
+    "false in quotes": "suppressOutput is true or false",
+    "minutes left out of the format": "nothing between them",
+    "one text where a list belongs": "are lists",
+    "other numbers for cars": "not supported: unit",
+    "another manifest": "not the one that the plant exported"
+  },
+  "edges": {
+    "a clock that is worse from 650 on": {"C": "unknown", "D": "unknown"},
+    "results from before and after the scans": {},
+    "nobody was ever scanned at the station": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "X": "unknown", "*": "unknown"},
+    "only a cancelled scan at the station": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "X": "unknown", "*": "unknown"},
+    "a cancelled scan while the tool worked on B": {},
+    "the reader counts on from another day": {},
+    "readings warranted only until before C": {"C": "unknown"},
+    "scans warranted only between two scans": {"A": "unknown", "B": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "X": "unknown", "*": "unknown"},
+    "a reading lost while C was there": {"C": "unknown"},
+    "a bad reading while C was there": {"C": "unknown"},
+    "a tightening as B leaves": {"B": "unknown"},
+    "checks the wrong way round within their error": {"B": "unknown"},
+    "a car that was asked about without its number": {"*": "unknown"},
+    "a scan moved to the other station": {"A": "unknown", "C": "unknown", "D": "unknown", "E": "unknown", "X": "unknown", "*": "unknown"}
+  },
+  "example": {
+    "answers": {"KX-000101": "not-affected", "KX-000102": "affected", "KX-000103": "unknown", "*": "not-affected"},
+    "checklist": ["missing clock-error/signals", "missing running-read", "missing signals"]
+  }
+}
