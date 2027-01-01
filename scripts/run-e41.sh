@@ -19,6 +19,8 @@ work/e41-venv/bin/python -m pip install -q work/src/sindri &
 (cd work/src/muninn && mvn -q -B -ntp package -DskipTests && mvn -q -B -ntp -f confirm/pom.xml package -DskipTests) &
 (cd work/src/forseti && mvn -q -B -ntp -pl cli,bridge,loop -am package -DskipTests) &
 for job in $(jobs -p); do wait "$job"; done
+cmp scenarios/counter-cases.json work/src/sindri/tests/counter-cases.json  # both answer the same cases, each with its own code
+python3 scripts/lib/tool_checks_test.py
 work/e41-venv/bin/python scripts/lib/e41.py --src work/src --out work/e41 \
   --broker-port "${E41_BROKER_PORT:-1917}" --telemetry-port "${E41_TELEMETRY_PORT:-1918}" --sim-port "${E41_SIM_PORT:-48437}" --kafka-port "${E41_KAFKA_PORT:-9118}" || code=$?
 [ ! -f work/e41/report.json ] || cp work/e41/report.json "reports/$RUN_ID/summary.json"
