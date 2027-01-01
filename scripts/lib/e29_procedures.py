@@ -242,6 +242,14 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
                     print(f"[E29] {name} was started again {s['restartCount']} time(s), its last words:\n{words[-1500:]}", flush=True)
                     self.again.setdefault(name, []).append(words)
 
+    def every_word(self, out):
+        """What each pod says and said before it was started again, into the report: a step that was not done needs its reason."""
+        for name in cluster.kubectl("get", "pods", "-o", "name", ok=False).stdout.split():
+            for which in ([], ["--previous"]):
+                words = cluster.kubectl("logs", name, "--all-containers", *which, ok=False).stdout
+                if words:
+                    (out / f"{name.replace('/', '-')}{'-before' if which else ''}.log").write_text(words, encoding="utf-8")
+
     # -- the four procedures ----------------------------------------------------------------------------
 
     def replaced(self):
@@ -372,6 +380,9 @@ def main():
     try:
         stack.up()
         stack.story()
+    except BaseException:
+        stack.every_word(a.out)
+        raise
     finally:
         print(json.dumps(stack.cases, indent=2), flush=True)  # also when a step could not be done
         stack.down()
