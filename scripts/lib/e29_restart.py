@@ -10,6 +10,8 @@ Line 2 stands as in E25, with one car at the tool and only the Muninn that takes
      head, or the command is older than the seal.
   3. The broker of the devices goes away. The tool goes on, and Muninn keeps its results on the volume. The tool stops, and the
      pod is killed. The broker comes back. Every result arrives in Kafka.
+  4. The volume of Muninn says which head it trusted. It is made to say a newer one, which is how things stand when a site has gone
+     back to an older copy of its registry. Muninn refuses to start. With its own record back, it starts.
 
 The controls take away what this rests on. A Heimdall with a new volume that asks for no head carries the command out a second
 time. A Muninn with a new volume loses results.
@@ -132,6 +134,43 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         time.sleep(3)
         return begun, ended
 
+    def older_registry(self):
+        """Returns what the volume of Muninn remembers, what Muninn says when that is newer than its registry and how it ends, and what it says with its own record back."""
+        overlay, workload, pod = self.started["muninn-results"]
+        pod, floor = pod["metadata"]["name"], "/data/head-floor.json"
+
+        def while_it_is_down(name, script):
+            """Muninn is stopped as a person does it, and nobody else has the volume."""
+            follower = self.processes.pop("muninn-results", None)
+            cluster.kubectl("scale", f"statefulset/{workload}", "--replicas=0")
+            self.wait(lambda: not cluster.items(cluster.kubectl("get", "pods", "-l", overlay.label(workload), "-o", "json").stdout), "Muninn did not stop", 120)
+            if follower:
+                follower.wait(timeout=60)
+            told = cluster.once(name, "yggdrasil/muninn:locked", [script], mounts={"/data": {"persistentVolumeClaim": {"claimName": f"data-{pod}"}}}, command=["sh", "-ec"])
+            cluster.kubectl("scale", f"statefulset/{workload}", "--replicas=1")
+            return told
+
+        def says(text):
+            """What the pod said, or the container before this one: the cluster starts one that refuses again and again."""
+            found = []
+
+            def said():
+                found[:] = [x for more in ((), ("--previous",)) for x in (cluster.kubectl("logs", pod, *more, ok=False).stdout,) if text in x]
+                return found
+            self.wait(said, f"Muninn did not say {text}", 120)
+            return found[0]
+
+        def ended():
+            status = json.loads(cluster.kubectl("get", "pod", pod, "-o", "json").stdout)["status"]["containerStatuses"][0]
+            return [s["terminated"]["exitCode"] for s in (status["state"], status["lastState"]) if "terminated" in s]
+
+        remembered = json.loads(while_it_is_down("newer", f"cat {floor}; cp {floor} /data/kept.json; sed -i -E 's/(\"headVersion\" *: *[0-9]+)/\\19/' {floor}"))
+        refused = says("[MUNINN] refuse")
+        self.wait(ended, "Muninn refused and did not end", 60)
+        code = ended()[0]
+        while_it_is_down("kept", f"mv /data/kept.json {floor}")
+        return remembered, refused, code, says(f"waiting for host host-{RESULT_EDGE}")
+
     def story(self):
         self.steps = {}
         self.orders(UNITS[0])
@@ -157,7 +196,8 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         with_volume = self.arrived()
         lost = self.outage(cluster.lose)
         everything = self.arrived()
-        write(self.recording / "steps.json", {"command": command, "first": [first, once], "after": after, "kept": kept, "lost": lost, "results": everything})
+        remembered, refused, code, again = self.older_registry()
+        write(self.recording / "steps.json", {"command": command, "first": [first, once], "after": after, "kept": kept, "lost": lost, "remembered": remembered, "refused": [code, *refused.splitlines()], "results": everything})
 
         old, new = ([x for p in sorted((self.recording / f"ledger-{n}/commands").rglob("*.jsonl")) for x in read_lines(p)] for n in ("before", "after"))
         behind = [m for m in with_volume if kept[0] <= max(x["sourceTs"] for x in m["members"]) <= kept[1]]
@@ -176,6 +216,9 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
             "the-results-of-the-outage-came-later-and-say-so": len(behind) >= 3 and all(m.get("isHistorical") for m in behind),
             "no-result-is-missing-after-the-restart": numbers == list(range(1, len(numbers) + 1)),
             "control-without-its-volume-the-results-are-lost": len(missing) >= 3,
+            "the-volume-says-which-head-muninn-trusted": {k: v["headSha256"] for k, v in remembered.items()} == {self.stream: digest(self.registry / f"mappings/heads/{self.stream}.json")},
+            "with-an-older-registry-muninn-refuses-to-start": "head rollback" in refused and "waiting for host" not in refused and code == 1,
+            "control-with-its-own-record-muninn-starts": "refuse" not in again,
         })
 
 

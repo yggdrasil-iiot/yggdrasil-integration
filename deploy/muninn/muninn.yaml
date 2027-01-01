@@ -1,4 +1,7 @@
 # A StatefulSet, because an edge node name belongs to one session: a second pod of the same name would throw the first one off.
+# Its volume has what a new pod must know of the ones before it: the newest head that was trusted (--hierarchy-floor), so that an
+# older copy of the registry is refused, and the number of the last session. Muninn keeps that number below the home directory if
+# it is told no other place. A Muninn older than those numbers keeps none.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -32,13 +35,19 @@ spec:
           image: yggdrasil/muninn:locked
           args: []
           envFrom: [{configMapRef: {name: site}}]
+          env:
+            - {name: JAVA_TOOL_OPTIONS, value: -Duser.home=/data}
           resources: {requests: {cpu: 50m, memory: 200Mi}, limits: {memory: 448Mi}}
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
           volumeMounts:
             - {name: site, mountPath: /site, readOnly: true}
             - {name: release, mountPath: /release, readOnly: true}
             - {name: tmp, mountPath: /tmp}
+            - {name: data, mountPath: /data}
       volumes:
         - {name: site, emptyDir: {sizeLimit: 64Mi}}
         - {name: tmp, emptyDir: {}}
         - {name: release, configMap: {name: release}}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 64Mi}}}

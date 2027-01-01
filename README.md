@@ -592,6 +592,7 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, several
   | 사람이 새 볼륨을 봉인했다 (봉인하기 전에 만든 명령) | `command.ledger.before-seal` |
 
 - 브로커가 끊긴 동안 Muninn이 볼륨에 둔 체결 결과가 파드를 죽인 뒤에도 빠짐없이 Kafka에 닿는다.
+- Muninn의 볼륨에 적힌 head를 레지스트리보다 새로운 것으로 바꾸면 Muninn이 시작을 거부하고, 원래 기록을 돌려놓으면 시작한다. 레지스트리를 옛 사본으로 되돌린 상황과 같다.
 - 대조: 새 볼륨에 서명된 헤드를 요구하지 않는 Heimdall을 띄우면 같은 명령이 두 번 실행된다. Muninn의 볼륨을 비우면 결과가 빠진다.
 
 `several`은 라인 1에 Hermod 워커 둘과 제어 화면 둘을 띄워 아래 항목을 검사한다.
@@ -651,6 +652,16 @@ kubectl -n yggdrasil scale statefulset/heimdall --replicas=1
 - 봉인하기 전에 만든 명령은 거절된다. 새로 만들어 보낸다.
 - 볼륨을 잃었으면 같은 순서로 다시 봉인한다.
 - 원장의 일부만 사라졌고 되찾을 수 없으면 사이트 파일의 `commandGate.acceptLoss`에 이유를 적고 폴더를 다시 만들어 봉인한다. 이유는 원장에 남는다. 봉인한 뒤에는 이 항목을 지운다.
+
+#### Muninn의 볼륨
+
+Muninn 파드마다 64Mi 볼륨이 하나 붙는다. 체결 결과를 받는 Muninn의 볼륨은 1Gi이다.
+
+- 볼륨에는 두 가지가 남는다. 그 Muninn이 믿은 가장 새로운 head 기록(`--hierarchy-floor`)과 마지막 세션 번호이다.
+- head 기록이 있으므로 레지스트리를 옛 사본으로 되돌린 폴더를 적용하면 Muninn은 `head rollback`이라고 알리고 시작하지 않는다. 옛 내용으로 돌아가려면 그 내용을 새 발행본으로 발행한다.
+- 세션 번호는 [Muninn #35](https://github.com/yggdrasil-iiot/muninn/pull/35)부터 저장한다. 지금 `stack-lock.json`이 고정한 Muninn은 번호를 저장하지 않는다. 새 버전으로 올리면 이 볼륨에 저장된다.
+- 볼륨을 지우지 않는다. 지우면 Muninn은 새 설치로 알고 옛 head도 받아들인다. 볼륨을 잃었으면 레지스트리가 최신 발행본인지 확인한 뒤 적용한다.
+- 이 볼륨이 생기기 전에 만든 폴더로 띄운 Muninn이 있으면, 새 폴더를 적용하기 전에 `kubectl -n yggdrasil delete statefulset <이름>`으로 그 StatefulSet을 지운다. Kubernetes는 이미 있는 StatefulSet에 볼륨을 더하지 못한다. 체결 결과를 받는 Muninn은 볼륨이 원래 있었으므로 지우지 않아도 된다.
 
 ### Hermod를 둘 이상 띄우기
 

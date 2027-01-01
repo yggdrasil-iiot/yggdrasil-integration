@@ -15,8 +15,9 @@ class E25(cluster.Services, e25.E25):
                      "line2-station1", "line2-station1-nutrunner1", "line2-station1-nutrunner2", "line2-station2", "line2-station3", "joining-management", "results")}}
     # A bridge stops on SIGTERM here, and one that lives for months has to find its broker again.
     dropped = {n: ("--stop-file", "--run-record") for n in ("bridge", "bridge-joining")}
-    added = {n: ["--reconnect", "true"] for n in ("bridge", "bridge-joining")}
-    settings = {"heimdall": cluster.Services.sealed}
+    added = {**{n: ["--reconnect", "true"] for n in ("bridge", "bridge-joining")},
+             **{n: ["--hierarchy-floor", "/data/head-floor.json"] for n in manifests if n.startswith("muninn-")}}  # a pod forgets, its volume does not
+    settings = {"heimdall": cluster.Services.sealed, **{n: {"JAVA_TOOL_OPTIONS": "-Duser.home=/data"} for n in manifests if n.startswith("muninn-")}}
     part = "20000"  # small enough to cut the release, which a pod has to put together again
     cases = {}
 

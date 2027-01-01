@@ -167,6 +167,18 @@ class SiteTest(unittest.TestCase):
         self.assertIn("secretName: heimdall-identity\n", gate)
         self.assertEqual(7, sum(f"image: registry.plant.example/muninn@sha256:{'a' * 64}" in o for o in objects))
 
+    def test_every_muninn_has_a_volume_for_what_a_new_pod_must_know(self):
+        self.make()
+        readers = [o for o in self.rendered() if "\nkind: StatefulSet" in o and "\n  name: muninn-" in o]
+        self.assertEqual(7, len(readers))
+        for o in readers:
+            self.assertIn("        - --hierarchy-floor\n        - /data/head-floor.json\n", o)
+            self.assertIn("        - name: JAVA_TOOL_OPTIONS\n          value: -Duser.home=/data\n", o)
+            self.assertEqual((1, 1), (o.count("mountPath: /data\n"), o.partition("volumeClaimTemplates:")[2].count("name: data\n")), o)
+        sizes = {next(x.split()[1] for x in o.splitlines() if x.startswith("  name: muninn-")): o.partition("storage: ")[2].split()[0] for o in readers}
+        self.assertEqual("1Gi", sizes.pop("muninn-results"))  # the one that keeps results
+        self.assertEqual({"64Mi"}, set(sizes.values()))
+
     def test_the_ledger_is_sealed_by_a_person(self):
         report = self.make()
         self.assertEqual("ledger:Plant:Line/gate", report["ledgerKey"])
