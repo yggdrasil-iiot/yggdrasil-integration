@@ -606,7 +606,7 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, several
 
 ### 사이트 배포 폴더 만들기
 
-`scripts/site_deployment.py`는 Bifrost가 발행한 발행본과 사이트 파일 하나로 한 라인의 Kubernetes 배포 폴더(kustomize 폴더)를 만든다.
+`scripts/site_deployment.py`는 Bifrost가 발행한 발행본과 사이트 파일 하나로 한 라인의 Kubernetes 배포 폴더(kustomize 폴더)를 만든다. 설치, 변경 반영, 프로젝트 연동, 장애 대응의 절차와 사람이 지킬 규칙은 [운영 절차서](docs/OPERATIONS.md)에 있다.
 
 ```bash
 python scripts/site_deployment.py site.json line2-site
