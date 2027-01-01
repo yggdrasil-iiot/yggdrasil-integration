@@ -203,6 +203,7 @@ class Services:
     """
 
     plant_host = plant()
+    tool = ROOT / "scripts/site_deployment.py"  # what makes the folder of a site
     manifests = {}  # what the gate calls a service: (its line in deploy/, the name of the workload)
     dropped = {}    # what the gate calls a service: the options, each with a value, that only a process on this host needs
     added = {}      # what the gate calls a service: the arguments a service in a cluster has besides
@@ -270,7 +271,7 @@ class Services:
         """Runs scripts/site_deployment.py. part: the size at which it cuts the release."""
         site = out.with_name(f"{out.name}.json")
         site.write_text(json.dumps(given, indent=2) + "\n", encoding="utf-8", newline="\n")
-        done = subprocess.run([sys.executable, str(ROOT / "scripts/site_deployment.py"), str(site), str(out)], capture_output=True, text=True, encoding="utf-8",
+        done = subprocess.run([sys.executable, str(self.tool), str(site), str(out)], capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, **({"SITE_PART_BYTES": part} if part else {})})
         out.with_name(f"{out.name}.log").write_text(done.stdout + done.stderr, encoding="utf-8")
         if done.returncode != 0:

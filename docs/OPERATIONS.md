@@ -13,7 +13,7 @@
 
 실제 공장 장비에서 확인한 것은 없다. 게이트는 시뮬레이터를 쓴다.
 
-기준 버전은 이 저장소의 [`stack-lock.json`](../stack-lock.json)이다(2027-01-02, 커밋 `88df50a`). 이 파일에 적힌 조합만 함께 시험했다. 각 저장소의 최신 병합본은 이보다 새롭고, 함께 시험한 조합이 아니다.
+기준 버전은 이 저장소의 [`stack-lock.json`](../stack-lock.json)이다(2027-01-02). 이 파일에 적힌 조합만 함께 시험했다. 각 저장소의 최신 병합본은 이보다 새롭고, 함께 시험한 조합이 아니다.
 
 | 제품 | 기준 버전 | 최신 병합본 | 최신에서 더해진 것 |
 | --- | --- | --- | --- |
@@ -106,13 +106,14 @@
 5. 브리지가 먼저 듣고 있는지 본다. 브리지는 구독하기 전에 나간 birth를 받지 못한다.
    확인: 브리지 로그에 `[BRIDGE] subscribed`가 나온다.
 6. [게이트] 엣지마다 호스트 상태를 online으로 발행한다: `java -jar muninn.jar host <mqttUrl> state host-<edge> true <지금 시각 밀리초>`. 배포 폴더의 설비 신호용 Muninn과 체결 결과용 Muninn은 이 메시지를 받을 때까지 birth를 보내지 않는다. 배포 폴더에는 이 메시지를 보내는 서비스가 없으므로 사람이나 현장의 호스트 프로그램이 보낸다. 메시지는 브로커에 보관된다(retained).
-7. 체결 프로세스용 Muninn은 호스트를 기다리지 않고 바로 birth를 보낸다. 브리지가 늦게 떴으면 Rebirth를 요청한다: `java -jar muninn.jar host <mqttUrl> rebirth <group> <edge>` [미실행: 이 상황에서의 순서]
-8. 확인: 브리지 로그에 디바이스마다 `[BRIDGE] session session-up <edge> <device>`가 나온다. Heimdall의 `/healthz`가 200이다. 서비스가 한 번도 재시작하지 않았다.
+7. 체결 프로세스용 Muninn은 호스트를 기다리지 않고 바로 birth를 보낸다. 브리지가 늦게 떴으면 브리지 로그에 `[BRIDGE] subscribed`가 나온 뒤 `java -jar muninn.jar host <mqttUrl> rebirth <group> <edge>`로 Rebirth를 요청한다. 그 전에 브리지가 받은 데이터는 dead-letter로 간다. [게이트]
+8. 브리지 로그에 디바이스마다 `[BRIDGE] session session-up <edge> <device>`가 나오고, Heimdall의 `/healthz`가 200인지 확인한다. 파드의 재시작 횟수가 더 늘지 않는지도 확인한다.
 9. Hermod 제어 화면에는 로그인이 없다. Service를 만들지 말고 `kubectl -n yggdrasil port-forward deployment/hermod-api 18090`으로 접속한다.
 
 ### 1.6 설치할 때 주의할 점
 
 - 처음에는 네트워크 정책이 모든 통신을 막는다. 주소가 이름이면 `site.json`의 `network`에 CIDR을 적어야 한다.
+- 여러 서비스가 한꺼번에 뜨면 OPC UA 서버가 접속 일부를 받지 않을 수 있다. 시험에 쓴 시뮬레이터는 같은 주소에서 1초에 네 번까지만 접속을 받았고, 클러스터의 파드는 모두 노드 주소로 보인다. 설비에 처음 연결하지 못한 Muninn은 종료 코드 2로 끝나고 Kubernetes가 다시 띄우며, Heimdall은 끝나지 않고 5초마다 다시 시도한다. 적용 직후 재시작 한두 번은 정해진 동작이고, 재시작이 계속 늘면 로그의 `[MUNINN] error`를 읽는다.
 - 같은 엣지 이름으로 Muninn 둘을 띄우면 서로 연결을 끊는다. Heimdall도 엣지 하나에 하나만 둔다. 브리지를 둘 띄우면 Kafka에 모든 메시지가 두 번 들어간다.
 - OPC UA 서버가 Heimdall의 인증서만 쓰기를 허락하도록 현장이 서버를 설정해야 한다. 그러기 전에는 다른 클라이언트가 Heimdall을 거치지 않고 쓸 수 있다.
 - Hermod를 노드 둘 이상에서 돌리려면 볼륨 `hermod-plugins`를 `ReadWriteMany`로 바꾼다.
@@ -125,7 +126,7 @@
 - Muninn을 레지스트리 폴더에 직접 붙여 실행하면 다르다. 최신 Muninn은 60초마다 원본을 다시 확인한다. 기준 버전은 시작할 때와 Rebirth 요청을 받을 때만 확인한다.
 - Heimdall은 시작할 때 읽은 정책을 쓴다. 정책을 바꾸면 다시 시작한다. [문서]
 
-### 2.2 새 발행본 반영 [미실행: 전체 순서]
+### 2.2 새 발행본 반영 [게이트]
 
 1. Bifrost에서 새 발행본을 승인하고 발행한다. 확인: `gates mapping verify-head <registry> <stream>`이 종료 코드 0으로 끝난다.
 2. 같은 `site.json`으로 배포 폴더를 다시 만든다.
@@ -144,7 +145,7 @@
 - 옛 내용으로 돌아가려면 옛 내용을 새 발행본으로 승인하고 발행한다. head 번호는 줄지 않고 늘어난다.
 - 레지스트리 파일이나 head를 옛 복사본으로 되돌리지 않는다. Bifrost는 `mapping.head-rollback`으로, Vor는 `head-rollback`으로 거부한다. 배포 폴더로 띄운 Muninn은 볼륨에 적힌 head보다 옛 것이면 `head rollback`이라고 알리고 시작하지 않는다. [게이트]
 - Muninn의 볼륨(PVC)을 지우지 않는다. 지우면 Muninn은 새 설치로 알고 옛 head도 받아들인다. 볼륨을 잃었으면 레지스트리가 최신 발행본인지 확인한 뒤 적용한다.
-- 이 저장소의 `88df50a`(2027-01-02)보다 전에 만든 폴더로 띄운 Muninn이 있으면, 새 폴더를 적용하기 전에 `kubectl -n yggdrasil delete statefulset <이름>`으로 그 StatefulSet을 지운다. Kubernetes는 이미 있는 StatefulSet에 볼륨을 더하지 못한다. 체결 결과를 받는 Muninn은 지우지 않아도 된다. [미실행]
+- 이 저장소의 `88df50a`(2027-01-02)보다 전에 만든 폴더로 띄운 Muninn이 있으면, 새 폴더를 적용하기 전에 `kubectl -n yggdrasil delete statefulset <이름>`으로 그 StatefulSet을 지운다. Kubernetes는 이미 있는 StatefulSet에 볼륨을 더하지 못한다. 체결 결과를 받는 Muninn은 지우지 않아도 된다. [게이트]
 
 ### 2.4 head 만료 갱신
 
@@ -254,13 +255,14 @@ head가 만료되면 제품마다 다르게 움직인다.
 
 ### 3.3 설비를 더할 때
 
-[미실행: 전체 순서]
+[게이트] 게이트는 명령을 받지 않는 설비 하나를 더해 이 순서를 실행했다. 4번의 Heimdall 정책 규칙은 이 순서에서 실행한 적이 없다.
 
 1. 발행본에 설비를 넣어 승인하고 발행한다.
 2. `site.json`의 `telemetry.definitions`에 그 설비가 쓰는 정의가 있는지 본다. 없으면 도구가 설비 이름과 함께 거부한다.
 3. `telemetry.routing`을 쓰면 그 파일에도 넣는다. 파일과 발행본의 디바이스가 다르면 도구가 거부한다.
-4. 명령을 받는 설비면 Heimdall 정책에 규칙을 더한다.
-5. 배포 폴더를 다시 만들어 적용하고, 새 엣지에 호스트 상태를 online으로 발행한다.
+4. 명령을 받는 설비면 Heimdall 정책에 규칙을 더한다. [미실행]
+5. 배포 폴더를 다시 만들어 2.2의 3번부터 5번까지를 그대로 실행한다. 기존 엣지에도 Rebirth를 요청한다.
+6. 새 엣지에 호스트 상태를 online으로 발행하며, 새 Muninn은 그때까지 `waiting for host`를 남기고 기다린다. 브리지 로그에 새 디바이스의 `session-up`이 나오는지 확인한다.
 
 - 엣지 하나에는 디바이스 하나만 둔다.
 
