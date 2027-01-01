@@ -545,7 +545,7 @@ bash scripts/run-e28.sh   # exit 0 PASS, 1 FAIL 또는 오류
 
 ## E29 쿠버네티스에서 다시 도는 게이트
 
-E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만 쿠버네티스 클러스터(kind)에서 띄운다. E23(보관장의 트윈), E25(라인 2), E27(라인 1)을 돌린다. `restart`와 `several`은 E29에만 있다.
+E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만 쿠버네티스 클러스터(kind)에서 띄운다. E23(보관장의 트윈), E25(라인 2), E27(라인 1)을 돌린다. `restart`, `procedures`, `several`은 E29에만 있다.
 
 설비를 대신하는 프로그램, Sindri, 서명하는 사람, Forseti의 판정은 클러스터 밖 호스트에서 돈다. 브로커, Kafka, Postgres, Temporal은 클러스터 안에서 시험용 컨테이너로 돈다.
 
@@ -564,7 +564,7 @@ Heimdall과 Muninn은 레지스트리를 압축 파일로 받아 스스로 서�
 실행하려면 원래 게이트에 필요한 것과 Docker, kind, kubectl, Linux가 필요하다. 클러스터는 실행할 때 만들고 끝나면 지운다.
 
 ```bash
-bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, several
+bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, procedures, several
 ```
 
 검사하는 항목은 다음과 같다.
@@ -594,6 +594,13 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, several
 - 브로커가 끊긴 동안 Muninn이 볼륨에 둔 체결 결과가 파드를 죽인 뒤에도 빠짐없이 Kafka에 닿는다.
 - Muninn의 볼륨에 적힌 head를 레지스트리보다 새로운 것으로 바꾸면 Muninn이 시작을 거부하고, 원래 기록을 돌려놓으면 시작한다. 레지스트리를 옛 사본으로 되돌린 상황과 같다.
 - 대조: 새 볼륨에 서명된 헤드를 요구하지 않는 Heimdall을 띄우면 같은 명령이 두 번 실행된다. Muninn의 볼륨을 비우면 결과가 빠진다.
+
+`procedures`는 [운영 절차서](docs/OPERATIONS.md)의 절차 네 개를 라인 2에서 차례로 실행하고 아래 항목을 검사한다.
+
+- 볼륨이 없던 이전 폴더의 Muninn을 새 폴더로 바꾼다. StatefulSet을 지우지 않으면 Kubernetes가 거부하고, 지우면 모든 디바이스가 다시 올라오며 체결 결과를 받는 Muninn의 볼륨은 그대로 남는다.
+- 체결 프로세스의 브리지를 Muninn보다 늦게 띄운다. birth를 받지 못한 데이터는 dead-letter로 가고, Rebirth를 요청하면 데이터가 들어온다.
+- 새 발행본을 승인하고 발행해 적용한다. 발행본을 쓰는 파드가 모두 새로 뜨고, 모든 디바이스가 올라오며, 모든 Muninn이 새 head를 기록한다.
+- 설비 하나를 더할 때 routing 파일에 없으면 도구가 거부한다. 새 Muninn은 호스트가 online이 될 때까지 기다리고, 그 뒤 값이 Kafka에 들어온다.
 
 `several`은 라인 1에 Hermod 워커 둘과 제어 화면 둘을 띄워 아래 항목을 검사한다.
 
