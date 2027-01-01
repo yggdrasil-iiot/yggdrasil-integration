@@ -332,7 +332,7 @@ class Site:
     def reader(self, name, definition, namespace, node, broker, group, edge, stream, equipment, period, *more, **container):
         ref, version = self.definition(name, definition)
         self.add(name, "muninn", "StatefulSet", "muninn", name, {"args": ["feed", "/site/definitions", ref, version, self.address("plant", "PLANT_URL"), namespace, node,
-                 broker, group, edge, "--hierarchy", "/site/registry/mappings", stream, equipment, "--session", str(period), *more], **container.pop("container", {})}, **container)
+                 broker, group, edge, "--hierarchy", "/site/registry/mappings", stream, equipment, "--session", str(period), *more, "--hierarchy-floor", "/data/head-floor.json"]}, **container)
 
     def bridge(self, name, suffix, arguments, **container):
         self.add(name, "bridge", "Deployment", "bridge", suffix, {"args": ["--mqtt", *arguments, "--reconnect", "true"], **container})
@@ -407,7 +407,6 @@ class Site:
         self.reader(given["name"], given["definition"], "-", "-", self.address("telemetry", "TELEMETRY_URL"), self.given["telemetry"]["group"], edge, stream, given["equipment"],
                     given["periodMs"], "--reconnect", "--primary-host", f"host-{edge}", "--store", "/data/store", "--store-max-bytes", str(given["storeMaxBytes"]),
                     "--store-max-age", str(given["storeMaxAge"]), "--confirm", "--joining-results", "/release/joining-intake.json",
-                    container={"volumeMounts": [{"name": "data", "mountPath": "/data"}]},
                     spec={"volumeClaimTemplates": [{"metadata": {"name": "data"}, "spec": {"accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "1Gi"}}}}]})
         self.pins[device], self.result_device = self.definitions[given["definition"]], device
         self.add("confirm", "confirm", "Deployment", "confirm", None, None)
