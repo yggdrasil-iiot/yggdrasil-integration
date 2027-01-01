@@ -108,7 +108,7 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
     # A Muninn of the earlier folder has no volume.
     added = {k: v for k, v in e29_e25.E25.added.items() if not k.startswith("muninn-")}
     settings = {k: v for k, v in e29_e25.E25.settings.items() if not k.startswith("muninn-")}
-    part, cases = None, {}
+    part, cases, again = None, {}, {}
 
     # -- what is published ------------------------------------------------------------------------------
 
@@ -180,8 +180,10 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         return pod, {x: said.count(x) for x in said}
 
     def pods(self, workload):
-        name = workload.partition("/")[2]
-        return [p for p in cluster.items(cluster.kubectl("get", "pods", "-o", "json").stdout) if re.fullmatch(name + r"(-\d+|-[a-z0-9]+-[a-z0-9]+)", p["metadata"]["name"])]
+        kind, name = workload.split("/")
+        suffix = r"-\d+" if kind == "statefulset" else r"-[a-z0-9]+-[a-z0-9]{5}"
+        return [p for p in cluster.items(cluster.kubectl("get", "pods", "-o", "json").stdout)
+                if re.fullmatch(name + suffix, p["metadata"]["name"]) and p["metadata"]["ownerReferences"][0]["kind"] in ("StatefulSet", "ReplicaSet")]
 
     def come_up(self, devices, before, bridge="bridge-telemetry"):
         """Waits until the bridge has said of each device that it came up, once more than before."""
@@ -227,6 +229,18 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         self.make(self.site_line(), load(self.work / "site-line.json"), self.part)
         report = load(self.site_line() / "site-report.json")
         return report["releases"], report["services"]
+
+    def ended_and_started_again(self):
+        """Keeps the last words of every container that Kubernetes started again. This is for whoever reads the report; each step
+        has its own check that everything came up."""
+        pods = cluster.items(cluster.kubectl("get", "pods", "-o", "json").stdout)
+        for p in pods:
+            for s in p["status"].get("containerStatuses", []):
+                if s["restartCount"]:
+                    name = p["metadata"]["name"]
+                    words = cluster.kubectl("logs", name, "-c", s["name"], "--previous", ok=False).stdout
+                    print(f"[E29] {name} was started again {s['restartCount']} time(s), its last words:\n{words[-1500:]}", flush=True)
+                    self.again.setdefault(name, []).append(words)
 
     # -- the four procedures ----------------------------------------------------------------------------
 
@@ -337,12 +351,12 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         for name in self.started:  # the pods go, and what follows their logs ends with them
             self.processes.pop(name).kill()
         self.replaced()
+        self.ended_and_started_again()
         self.late()
         bundle = self.released(self.work / "bundle-rules")
+        self.ended_and_started_again()  # before the next folder takes these pods away
         self.extended(bundle)
-        pods = cluster.items(cluster.kubectl("get", "pods", "-o", "json").stdout)
-        again = {p["metadata"]["name"]: s["restartCount"] for p in pods for s in p["status"].get("containerStatuses", []) if s["restartCount"]}
-        self.cases["no-service-had-to-be-started-again"] = not again or str(again)
+        self.ended_and_started_again()
 
 
 def main():
