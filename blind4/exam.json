@@ -1,0 +1,2153 @@
+{
+ "seed": "fb4bde8fcb8e81122708b0f7cbfcf99ddab1f84edaa5c77ebba5240cc6fbcf76",
+ "beacon": {
+  "round": 35350534,
+  "randomness": "193026f09ba67c0fb324fad00ce905cc2c32adf94962edd156a9eb3ba424b216",
+  "signature": "806155e7f564e54ff78604e3039eefba36cc3f345d261cb19e6a152eabd7c81f9ad9ec6f8a5411e7b1d53c8ad93ec709"
+ },
+ "frozen": "a08a8ae2194bd8236ef9d23c352d4f4d62ae216d1bd27b993148f4616bc06b61",
+ "sets": {
+  "main": {
+   "truth": {
+    "not-affected": 3593,
+    "affected": 3233
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 6826,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 285,
+     "held needlessly": 184,
+     "held though the records clear it": 3,
+     "unknown": 336
+    },
+    "collected.sql-plain": {
+     "questions": 6826,
+     "released wrongly": 149,
+     "accused wrongly": 77,
+     "decided without grounds": 265,
+     "decided though unproven": 353,
+     "held needlessly": 77,
+     "held though the records clear it": 6,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 6826,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 257,
+     "held needlessly": 193,
+     "held though the records clear it": 11,
+     "unknown": 372
+    },
+    "counted.sql-best": {
+     "questions": 6826,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 274,
+     "held needlessly": 195,
+     "held though the records clear it": 3,
+     "unknown": 347
+    },
+    "counted.sql-plain": {
+     "questions": 6826,
+     "released wrongly": 149,
+     "accused wrongly": 77,
+     "decided without grounds": 265,
+     "decided though unproven": 353,
+     "held needlessly": 77,
+     "held though the records clear it": 6,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 6826,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 257,
+     "held needlessly": 194,
+     "held though the records clear it": 12,
+     "unknown": 373
+    },
+    "hand.sql-best": {
+     "questions": 6826,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 309,
+     "held needlessly": 229,
+     "held though the records clear it": 1,
+     "unknown": 381
+    },
+    "hand.sql-plain": {
+     "questions": 6826,
+     "released wrongly": 149,
+     "accused wrongly": 77,
+     "decided without grounds": 323,
+     "decided though unproven": 366,
+     "held needlessly": 77,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 6826,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 286,
+     "held needlessly": 237,
+     "held though the records clear it": 13,
+     "unknown": 416
+    },
+    "stamped.sql-best": {
+     "questions": 6826,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 274,
+     "held needlessly": 228,
+     "held though the records clear it": 1,
+     "unknown": 380
+    },
+    "stamped.sql-plain": {
+     "questions": 6826,
+     "released wrongly": 149,
+     "accused wrongly": 77,
+     "decided without grounds": 323,
+     "decided though unproven": 330,
+     "held needlessly": 77,
+     "held though the records clear it": 3,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 6826,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 251,
+     "held needlessly": 236,
+     "held though the records clear it": 13,
+     "unknown": 415
+    }
+   },
+   "possible": {
+    "hand": {
+     "not-affected": 3164,
+     "affected": 2973,
+     "unproven": 366,
+     "either": 323
+    },
+    "stamped": {
+     "not-affected": 3200,
+     "affected": 2973,
+     "unproven": 330,
+     "either": 323
+    },
+    "counted": {
+     "not-affected": 3235,
+     "affected": 2973,
+     "unproven": 353,
+     "either": 265
+    },
+    "collected": {
+     "not-affected": 3235,
+     "affected": 2973,
+     "unproven": 353,
+     "either": 265
+    }
+   },
+   "truthSha256": "3128f6713267f25cda9c8188cfb0f0da35ce36c5b8b0ea07b082ef5a01cba95f"
+  },
+  "gap": {
+   "truth": {
+    "not-affected": 1055,
+    "affected": 905
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 1960,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 101,
+     "held needlessly": 68,
+     "held though the records clear it": 0,
+     "unknown": 120
+    },
+    "collected.sql-plain": {
+     "questions": 1960,
+     "released wrongly": 46,
+     "accused wrongly": 22,
+     "decided without grounds": 85,
+     "decided though unproven": 136,
+     "held needlessly": 22,
+     "held though the records clear it": 1,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 1960,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 91,
+     "held needlessly": 76,
+     "held though the records clear it": 5,
+     "unknown": 135
+    },
+    "counted.sql-best": {
+     "questions": 1960,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 90,
+     "held needlessly": 79,
+     "held though the records clear it": 0,
+     "unknown": 131
+    },
+    "counted.sql-plain": {
+     "questions": 1960,
+     "released wrongly": 46,
+     "accused wrongly": 22,
+     "decided without grounds": 85,
+     "decided though unproven": 136,
+     "held needlessly": 22,
+     "held though the records clear it": 1,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 1960,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 91,
+     "held needlessly": 77,
+     "held though the records clear it": 6,
+     "unknown": 136
+    },
+    "hand.sql-best": {
+     "questions": 1960,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 91,
+     "held needlessly": 113,
+     "held though the records clear it": 0,
+     "unknown": 165
+    },
+    "hand.sql-plain": {
+     "questions": 1960,
+     "released wrongly": 46,
+     "accused wrongly": 22,
+     "decided without grounds": 143,
+     "decided though unproven": 113,
+     "held needlessly": 22,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 1960,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 84,
+     "held needlessly": 120,
+     "held though the records clear it": 7,
+     "unknown": 179
+    },
+    "stamped.sql-best": {
+     "questions": 1960,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 85,
+     "held needlessly": 112,
+     "held though the records clear it": 0,
+     "unknown": 164
+    },
+    "stamped.sql-plain": {
+     "questions": 1960,
+     "released wrongly": 46,
+     "accused wrongly": 22,
+     "decided without grounds": 143,
+     "decided though unproven": 106,
+     "held needlessly": 22,
+     "held though the records clear it": 1,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 1960,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 78,
+     "held needlessly": 119,
+     "held though the records clear it": 7,
+     "unknown": 178
+    }
+   },
+   "possible": {
+    "hand": {
+     "not-affected": 884,
+     "unproven": 113,
+     "affected": 820,
+     "either": 143
+    },
+    "stamped": {
+     "not-affected": 891,
+     "unproven": 106,
+     "affected": 820,
+     "either": 143
+    },
+    "counted": {
+     "not-affected": 919,
+     "unproven": 136,
+     "affected": 820,
+     "either": 85
+    },
+    "collected": {
+     "not-affected": 919,
+     "unproven": 136,
+     "affected": 820,
+     "either": 85
+    }
+   }
+  },
+  "no gap": {
+   "truth": {
+    "not-affected": 2538,
+    "affected": 2328
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 4866,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 184,
+     "held needlessly": 116,
+     "held though the records clear it": 3,
+     "unknown": 216
+    },
+    "collected.sql-plain": {
+     "questions": 4866,
+     "released wrongly": 103,
+     "accused wrongly": 55,
+     "decided without grounds": 180,
+     "decided though unproven": 217,
+     "held needlessly": 55,
+     "held though the records clear it": 5,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 4866,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 166,
+     "held needlessly": 117,
+     "held though the records clear it": 6,
+     "unknown": 237
+    },
+    "counted.sql-best": {
+     "questions": 4866,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 184,
+     "held needlessly": 116,
+     "held though the records clear it": 3,
+     "unknown": 216
+    },
+    "counted.sql-plain": {
+     "questions": 4866,
+     "released wrongly": 103,
+     "accused wrongly": 55,
+     "decided without grounds": 180,
+     "decided though unproven": 217,
+     "held needlessly": 55,
+     "held though the records clear it": 5,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 4866,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 166,
+     "held needlessly": 117,
+     "held though the records clear it": 6,
+     "unknown": 237
+    },
+    "hand.sql-best": {
+     "questions": 4866,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 218,
+     "held needlessly": 116,
+     "held though the records clear it": 1,
+     "unknown": 216
+    },
+    "hand.sql-plain": {
+     "questions": 4866,
+     "released wrongly": 103,
+     "accused wrongly": 55,
+     "decided without grounds": 180,
+     "decided though unproven": 253,
+     "held needlessly": 55,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 4866,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 202,
+     "held needlessly": 117,
+     "held though the records clear it": 6,
+     "unknown": 237
+    },
+    "stamped.sql-best": {
+     "questions": 4866,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 189,
+     "held needlessly": 116,
+     "held though the records clear it": 1,
+     "unknown": 216
+    },
+    "stamped.sql-plain": {
+     "questions": 4866,
+     "released wrongly": 103,
+     "accused wrongly": 55,
+     "decided without grounds": 180,
+     "decided though unproven": 224,
+     "held needlessly": 55,
+     "held though the records clear it": 2,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 4866,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 173,
+     "held needlessly": 117,
+     "held though the records clear it": 6,
+     "unknown": 237
+    }
+   },
+   "possible": {
+    "hand": {
+     "not-affected": 2280,
+     "affected": 2153,
+     "unproven": 253,
+     "either": 180
+    },
+    "stamped": {
+     "not-affected": 2309,
+     "affected": 2153,
+     "unproven": 224,
+     "either": 180
+    },
+    "counted": {
+     "not-affected": 2316,
+     "affected": 2153,
+     "unproven": 217,
+     "either": 180
+    },
+    "collected": {
+     "not-affected": 2316,
+     "affected": 2153,
+     "unproven": 217,
+     "either": 180
+    }
+   }
+  },
+  "vanish-near": {
+   "truth": {
+    "affected": 514,
+    "not-affected": 546
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 1060,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 15,
+     "held though the records clear it": 0,
+     "unknown": 37
+    },
+    "collected.sql-plain": {
+     "questions": 1060,
+     "released wrongly": 122,
+     "accused wrongly": 0,
+     "decided without grounds": 37,
+     "decided though unproven": 7,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 1060,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 15,
+     "held though the records clear it": 0,
+     "unknown": 37
+    },
+    "counted.sql-best": {
+     "questions": 1060,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 15,
+     "held though the records clear it": 0,
+     "unknown": 37
+    },
+    "counted.sql-plain": {
+     "questions": 1060,
+     "released wrongly": 122,
+     "accused wrongly": 0,
+     "decided without grounds": 37,
+     "decided though unproven": 7,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 1060,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 15,
+     "held though the records clear it": 0,
+     "unknown": 37
+    },
+    "hand.sql-best": {
+     "questions": 1060,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 15,
+     "held though the records clear it": 0,
+     "unknown": 37
+    },
+    "hand.sql-plain": {
+     "questions": 1060,
+     "released wrongly": 122,
+     "accused wrongly": 0,
+     "decided without grounds": 37,
+     "decided though unproven": 7,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 1060,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 15,
+     "held though the records clear it": 0,
+     "unknown": 37
+    },
+    "stamped.sql-best": {
+     "questions": 1060,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 15,
+     "held though the records clear it": 0,
+     "unknown": 37
+    },
+    "stamped.sql-plain": {
+     "questions": 1060,
+     "released wrongly": 122,
+     "accused wrongly": 0,
+     "decided without grounds": 37,
+     "decided though unproven": 7,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 1060,
+     "released wrongly": 100,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 15,
+     "held though the records clear it": 0,
+     "unknown": 37
+    }
+   },
+   "possible": {
+    "hand": {
+     "affected": 385,
+     "not-affected": 631,
+     "either": 37,
+     "unproven": 7
+    },
+    "stamped": {
+     "affected": 385,
+     "not-affected": 631,
+     "either": 37,
+     "unproven": 7
+    },
+    "counted": {
+     "affected": 385,
+     "not-affected": 631,
+     "either": 37,
+     "unproven": 7
+    },
+    "collected": {
+     "affected": 385,
+     "not-affected": 631,
+     "either": 37,
+     "unproven": 7
+    }
+   },
+   "truthSha256": "d5b386acae13d58d0d4e85bc3681be323747347c17c33ddaf69be26f8a551314"
+  },
+  "reset-far": {
+   "truth": {
+    "affected": 260,
+    "not-affected": 284
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 544,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 284,
+     "held though the records clear it": 0,
+     "unknown": 544
+    },
+    "collected.sql-plain": {
+     "questions": 544,
+     "released wrongly": 59,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 544,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 544,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 284,
+     "held though the records clear it": 0,
+     "unknown": 544
+    },
+    "counted.sql-best": {
+     "questions": 544,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 284,
+     "held though the records clear it": 0,
+     "unknown": 544
+    },
+    "counted.sql-plain": {
+     "questions": 544,
+     "released wrongly": 59,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 544,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 544,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 284,
+     "held though the records clear it": 0,
+     "unknown": 544
+    },
+    "hand.sql-best": {
+     "questions": 544,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 7,
+     "held though the records clear it": 0,
+     "unknown": 66
+    },
+    "hand.sql-plain": {
+     "questions": 544,
+     "released wrongly": 59,
+     "accused wrongly": 0,
+     "decided without grounds": 66,
+     "decided though unproven": 5,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 544,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 9,
+     "held though the records clear it": 2,
+     "unknown": 68
+    },
+    "stamped.sql-best": {
+     "questions": 544,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 7,
+     "held though the records clear it": 0,
+     "unknown": 66
+    },
+    "stamped.sql-plain": {
+     "questions": 544,
+     "released wrongly": 59,
+     "accused wrongly": 0,
+     "decided without grounds": 66,
+     "decided though unproven": 5,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 544,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 9,
+     "held though the records clear it": 2,
+     "unknown": 68
+    }
+   },
+   "possible": {
+    "hand": {
+     "affected": 196,
+     "either": 66,
+     "not-affected": 277,
+     "unproven": 5
+    },
+    "stamped": {
+     "affected": 196,
+     "either": 66,
+     "not-affected": 277,
+     "unproven": 5
+    },
+    "counted": {
+     "unproven": 544
+    },
+    "collected": {
+     "unproven": 544
+    }
+   }
+  },
+  "reset-near": {
+   "truth": {
+    "affected": 293,
+    "not-affected": 283
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 576,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 8,
+     "held needlessly": 14,
+     "held though the records clear it": 0,
+     "unknown": 29
+    },
+    "collected.sql-plain": {
+     "questions": 576,
+     "released wrongly": 66,
+     "accused wrongly": 0,
+     "decided without grounds": 28,
+     "decided though unproven": 9,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 576,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 9,
+     "held needlessly": 13,
+     "held though the records clear it": 0,
+     "unknown": 28
+    },
+    "counted.sql-best": {
+     "questions": 576,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 8,
+     "held needlessly": 14,
+     "held though the records clear it": 0,
+     "unknown": 29
+    },
+    "counted.sql-plain": {
+     "questions": 576,
+     "released wrongly": 66,
+     "accused wrongly": 0,
+     "decided without grounds": 28,
+     "decided though unproven": 9,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 576,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 9,
+     "held needlessly": 13,
+     "held though the records clear it": 0,
+     "unknown": 28
+    },
+    "hand.sql-best": {
+     "questions": 576,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 8,
+     "held needlessly": 14,
+     "held though the records clear it": 0,
+     "unknown": 79
+    },
+    "hand.sql-plain": {
+     "questions": 576,
+     "released wrongly": 66,
+     "accused wrongly": 0,
+     "decided without grounds": 78,
+     "decided though unproven": 9,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 576,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 9,
+     "held needlessly": 13,
+     "held though the records clear it": 0,
+     "unknown": 78
+    },
+    "stamped.sql-best": {
+     "questions": 576,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 8,
+     "held needlessly": 14,
+     "held though the records clear it": 0,
+     "unknown": 79
+    },
+    "stamped.sql-plain": {
+     "questions": 576,
+     "released wrongly": 66,
+     "accused wrongly": 0,
+     "decided without grounds": 78,
+     "decided though unproven": 9,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 576,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 9,
+     "held needlessly": 13,
+     "held though the records clear it": 0,
+     "unknown": 78
+    }
+   },
+   "possible": {
+    "hand": {
+     "affected": 220,
+     "either": 78,
+     "not-affected": 269,
+     "unproven": 9
+    },
+    "stamped": {
+     "affected": 220,
+     "either": 78,
+     "not-affected": 269,
+     "unproven": 9
+    },
+    "counted": {
+     "affected": 220,
+     "either": 28,
+     "not-affected": 319,
+     "unproven": 9
+    },
+    "collected": {
+     "affected": 220,
+     "either": 28,
+     "not-affected": 319,
+     "unproven": 9
+    }
+   },
+   "truthSha256": "6a46d74bd1c3c1b384c3e9b7d2ee8365b3eb6631d4de7624809733eea02691c0"
+  },
+  "order-far": {
+   "truth": {
+    "not-affected": 286,
+    "affected": 262
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 548,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 286,
+     "held though the records clear it": 0,
+     "unknown": 548
+    },
+    "collected.sql-plain": {
+     "questions": 548,
+     "released wrongly": 58,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 548,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 548,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 286,
+     "held though the records clear it": 0,
+     "unknown": 548
+    },
+    "counted.sql-best": {
+     "questions": 548,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 286,
+     "held though the records clear it": 0,
+     "unknown": 548
+    },
+    "counted.sql-plain": {
+     "questions": 548,
+     "released wrongly": 58,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 548,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 548,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 286,
+     "held though the records clear it": 0,
+     "unknown": 548
+    },
+    "hand.sql-best": {
+     "questions": 548,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 25,
+     "held though the records clear it": 0,
+     "unknown": 83
+    },
+    "hand.sql-plain": {
+     "questions": 548,
+     "released wrongly": 58,
+     "accused wrongly": 0,
+     "decided without grounds": 83,
+     "decided though unproven": 4,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 548,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 26,
+     "held though the records clear it": 1,
+     "unknown": 84
+    },
+    "stamped.sql-best": {
+     "questions": 548,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 286,
+     "held though the records clear it": 0,
+     "unknown": 548
+    },
+    "stamped.sql-plain": {
+     "questions": 548,
+     "released wrongly": 58,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 548,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 548,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 286,
+     "held though the records clear it": 0,
+     "unknown": 548
+    }
+   },
+   "possible": {
+    "hand": {
+     "not-affected": 261,
+     "affected": 200,
+     "either": 83,
+     "unproven": 4
+    },
+    "stamped": {
+     "unproven": 548
+    },
+    "counted": {
+     "unproven": 548
+    },
+    "collected": {
+     "unproven": 548
+    }
+   }
+  },
+  "order-near": {
+   "truth": {
+    "not-affected": 285,
+    "affected": 231
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 516,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 7,
+     "held though the records clear it": 50,
+     "unknown": 66
+    },
+    "collected.sql-plain": {
+     "questions": 516,
+     "released wrongly": 61,
+     "accused wrongly": 0,
+     "decided without grounds": 16,
+     "decided though unproven": 5,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 516,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 7,
+     "held though the records clear it": 50,
+     "unknown": 66
+    },
+    "counted.sql-best": {
+     "questions": 516,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 7,
+     "held though the records clear it": 50,
+     "unknown": 66
+    },
+    "counted.sql-plain": {
+     "questions": 516,
+     "released wrongly": 61,
+     "accused wrongly": 0,
+     "decided without grounds": 16,
+     "decided though unproven": 5,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 516,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 7,
+     "held though the records clear it": 50,
+     "unknown": 66
+    },
+    "hand.sql-best": {
+     "questions": 516,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 14,
+     "held though the records clear it": 0,
+     "unknown": 73
+    },
+    "hand.sql-plain": {
+     "questions": 516,
+     "released wrongly": 61,
+     "accused wrongly": 0,
+     "decided without grounds": 66,
+     "decided though unproven": 12,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 516,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 14,
+     "held though the records clear it": 0,
+     "unknown": 73
+    },
+    "stamped.sql-best": {
+     "questions": 516,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 7,
+     "held though the records clear it": 0,
+     "unknown": 66
+    },
+    "stamped.sql-plain": {
+     "questions": 516,
+     "released wrongly": 61,
+     "accused wrongly": 0,
+     "decided without grounds": 66,
+     "decided though unproven": 5,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 516,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 5,
+     "held needlessly": 7,
+     "held though the records clear it": 0,
+     "unknown": 66
+    }
+   },
+   "possible": {
+    "hand": {
+     "not-affected": 271,
+     "affected": 167,
+     "unproven": 12,
+     "either": 66
+    },
+    "stamped": {
+     "not-affected": 278,
+     "affected": 167,
+     "either": 66,
+     "unproven": 5
+    },
+    "counted": {
+     "not-affected": 328,
+     "affected": 167,
+     "either": 16,
+     "unproven": 5
+    },
+    "collected": {
+     "not-affected": 328,
+     "affected": 167,
+     "either": 16,
+     "unproven": 5
+    }
+   },
+   "truthSha256": "fa62c263272f4ed05365c38946425d16559cadeb319f21afe62d1f73db56d519"
+  },
+  "swap-back-far": {
+   "truth": {
+    "affected": 295,
+    "not-affected": 271
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 566,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 271,
+     "held though the records clear it": 0,
+     "unknown": 566
+    },
+    "collected.sql-plain": {
+     "questions": 566,
+     "released wrongly": 58,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 566,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 566,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 271,
+     "held though the records clear it": 0,
+     "unknown": 566
+    },
+    "counted.sql-best": {
+     "questions": 566,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 271,
+     "held though the records clear it": 0,
+     "unknown": 566
+    },
+    "counted.sql-plain": {
+     "questions": 566,
+     "released wrongly": 58,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 566,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 566,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 0,
+     "held needlessly": 271,
+     "held though the records clear it": 0,
+     "unknown": 566
+    },
+    "hand.sql-best": {
+     "questions": 566,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 6,
+     "held though the records clear it": 0,
+     "unknown": 63
+    },
+    "hand.sql-plain": {
+     "questions": 566,
+     "released wrongly": 58,
+     "accused wrongly": 0,
+     "decided without grounds": 63,
+     "decided though unproven": 7,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 566,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 11,
+     "held though the records clear it": 5,
+     "unknown": 68
+    },
+    "stamped.sql-best": {
+     "questions": 566,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 6,
+     "held though the records clear it": 0,
+     "unknown": 63
+    },
+    "stamped.sql-plain": {
+     "questions": 566,
+     "released wrongly": 58,
+     "accused wrongly": 0,
+     "decided without grounds": 63,
+     "decided though unproven": 7,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 566,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 7,
+     "held needlessly": 11,
+     "held though the records clear it": 5,
+     "unknown": 68
+    }
+   },
+   "possible": {
+    "hand": {
+     "either": 63,
+     "affected": 232,
+     "not-affected": 264,
+     "unproven": 7
+    },
+    "stamped": {
+     "either": 63,
+     "affected": 232,
+     "not-affected": 264,
+     "unproven": 7
+    },
+    "counted": {
+     "unproven": 566
+    },
+    "collected": {
+     "unproven": 566
+    }
+   }
+  },
+  "swap-back-near": {
+   "truth": {
+    "not-affected": 276,
+    "affected": 317
+   },
+   "methods": {
+    "collected.sql-best": {
+     "questions": 593,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 10,
+     "held though the records clear it": 0,
+     "unknown": 24
+    },
+    "collected.sql-plain": {
+     "questions": 593,
+     "released wrongly": 64,
+     "accused wrongly": 0,
+     "decided without grounds": 24,
+     "decided though unproven": 4,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "collected.tool": {
+     "questions": 593,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 10,
+     "held though the records clear it": 0,
+     "unknown": 24
+    },
+    "counted.sql-best": {
+     "questions": 593,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 10,
+     "held though the records clear it": 0,
+     "unknown": 24
+    },
+    "counted.sql-plain": {
+     "questions": 593,
+     "released wrongly": 64,
+     "accused wrongly": 0,
+     "decided without grounds": 24,
+     "decided though unproven": 4,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "counted.tool": {
+     "questions": 593,
+     "released wrongly": 50,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 10,
+     "held though the records clear it": 0,
+     "unknown": 24
+    },
+    "hand.sql-best": {
+     "questions": 593,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 10,
+     "held though the records clear it": 0,
+     "unknown": 74
+    },
+    "hand.sql-plain": {
+     "questions": 593,
+     "released wrongly": 64,
+     "accused wrongly": 0,
+     "decided without grounds": 74,
+     "decided though unproven": 4,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "hand.tool": {
+     "questions": 593,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 11,
+     "held though the records clear it": 1,
+     "unknown": 75
+    },
+    "stamped.sql-best": {
+     "questions": 593,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 10,
+     "held though the records clear it": 0,
+     "unknown": 74
+    },
+    "stamped.sql-plain": {
+     "questions": 593,
+     "released wrongly": 64,
+     "accused wrongly": 0,
+     "decided without grounds": 74,
+     "decided though unproven": 4,
+     "held needlessly": 0,
+     "held though the records clear it": 0,
+     "unknown": 0
+    },
+    "stamped.tool": {
+     "questions": 593,
+     "released wrongly": 0,
+     "accused wrongly": 0,
+     "decided without grounds": 0,
+     "decided though unproven": 4,
+     "held needlessly": 11,
+     "held though the records clear it": 1,
+     "unknown": 75
+    }
+   },
+   "possible": {
+    "hand": {
+     "either": 74,
+     "not-affected": 264,
+     "affected": 251,
+     "unproven": 4
+    },
+    "stamped": {
+     "either": 74,
+     "not-affected": 264,
+     "affected": 251,
+     "unproven": 4
+    },
+    "counted": {
+     "either": 24,
+     "not-affected": 314,
+     "affected": 251,
+     "unproven": 4
+    },
+    "collected": {
+     "either": 24,
+     "not-affected": 314,
+     "affected": 251,
+     "unproven": 4
+    }
+   },
+   "truthSha256": "581b1d70cd9ed3486a575fb6e917c273edb770a9f9c91d9c309a635fcc4d05ab"
+  }
+ },
+ "answers": {
+  "answers-main/collected.sql-best.csv": "8959347fb975d9d54aa1ee02e047caf893ac94e92214ee0677484eb50e867aee",
+  "answers-main/collected.sql-plain.csv": "7a72c6da089fc0aee2f3eb207b02880178fca0a5b906f84991ad86a32bf8d115",
+  "answers-main/collected.tool.csv": "7093912526f81f6bde9dd2af6d932b131d9c191ca7dabf07f85a59c30f00d5d2",
+  "answers-main/counted.sql-best.csv": "63e41bb9f02811695dc922ec164038c676f1ee1b784811bb3b06b12653e3340b",
+  "answers-main/counted.sql-plain.csv": "7a72c6da089fc0aee2f3eb207b02880178fca0a5b906f84991ad86a32bf8d115",
+  "answers-main/counted.tool.csv": "6ce8129361ed3b437ff571a9846323264db6b7ba09603599d35cc8085e532777",
+  "answers-main/hand.sql-best.csv": "fe2829badc8d521ebb0eab32087fca33eb0cf907d329df0d9b6673cdf1d8ff40",
+  "answers-main/hand.sql-plain.csv": "7a72c6da089fc0aee2f3eb207b02880178fca0a5b906f84991ad86a32bf8d115",
+  "answers-main/hand.tool.csv": "8cce6eb25757c4657712107a158939b11a5e57707fce98138111581d169bc3e2",
+  "answers-main/stamped.sql-best.csv": "0bb4eb3ac978d8b024127ed56a8a1e57c8b21af966fbb4d4f587258480e992c9",
+  "answers-main/stamped.sql-plain.csv": "7a72c6da089fc0aee2f3eb207b02880178fca0a5b906f84991ad86a32bf8d115",
+  "answers-main/stamped.tool.csv": "3ce2f039e16e1d031a03e4a72556e825b0c26b272ee5d4ab1cfe9d7742d0a69a",
+  "answers-order/collected.sql-best.csv": "a98d6cbf1cdc06e11b0017dc14eca539558a5a1ec5a8afa434ae635125cf628b",
+  "answers-order/collected.sql-plain.csv": "08432eb99acfc8692723ae2e39a8c9950f9fee132ccc4960518f4066b322c20d",
+  "answers-order/collected.tool.csv": "b11fa60d4e7bc49c8ecb80c07c66420c33f392e80d11ce576831889b133c5d5d",
+  "answers-order/counted.sql-best.csv": "a98d6cbf1cdc06e11b0017dc14eca539558a5a1ec5a8afa434ae635125cf628b",
+  "answers-order/counted.sql-plain.csv": "08432eb99acfc8692723ae2e39a8c9950f9fee132ccc4960518f4066b322c20d",
+  "answers-order/counted.tool.csv": "b11fa60d4e7bc49c8ecb80c07c66420c33f392e80d11ce576831889b133c5d5d",
+  "answers-order/hand.sql-best.csv": "33dfa56206b89e19edb7ade751e3148cbeb8f384045583ceac7617f946c22a6b",
+  "answers-order/hand.sql-plain.csv": "08432eb99acfc8692723ae2e39a8c9950f9fee132ccc4960518f4066b322c20d",
+  "answers-order/hand.tool.csv": "bcb93924bff6c0f6c4e67b9051f79afbed4ef8f09dd9c3c35750a9a032adf50f",
+  "answers-order/stamped.sql-best.csv": "a98d6cbf1cdc06e11b0017dc14eca539558a5a1ec5a8afa434ae635125cf628b",
+  "answers-order/stamped.sql-plain.csv": "08432eb99acfc8692723ae2e39a8c9950f9fee132ccc4960518f4066b322c20d",
+  "answers-order/stamped.tool.csv": "b11fa60d4e7bc49c8ecb80c07c66420c33f392e80d11ce576831889b133c5d5d",
+  "answers-reset/collected.sql-best.csv": "e577d81e5aa9f523fd214a67ba0926d95cfb34e9fe348491c9d4835bf215ebf6",
+  "answers-reset/collected.sql-plain.csv": "c580a305f1708811f07b0cb8c62bdfa417cf6a686a74872fa3e66ff0aa24f4c1",
+  "answers-reset/collected.tool.csv": "b7a016dfd11f24b501380952daef568d04e9aa4c239dd5cb5d38d7d84af6ae13",
+  "answers-reset/counted.sql-best.csv": "83c6b4e6a4f0b55ba3fd9984099ee66e3db647863d8df5485667c190dfb5363c",
+  "answers-reset/counted.sql-plain.csv": "c580a305f1708811f07b0cb8c62bdfa417cf6a686a74872fa3e66ff0aa24f4c1",
+  "answers-reset/counted.tool.csv": "b7a016dfd11f24b501380952daef568d04e9aa4c239dd5cb5d38d7d84af6ae13",
+  "answers-reset/hand.sql-best.csv": "31317d3623f1c2a1ab13d278d132785339f31cf7b63329ba4289ce0da7562e32",
+  "answers-reset/hand.sql-plain.csv": "c580a305f1708811f07b0cb8c62bdfa417cf6a686a74872fa3e66ff0aa24f4c1",
+  "answers-reset/hand.tool.csv": "5cb6bebc8a726dc345748fe16bae71a5a8593cdac88bf0ca56daede3e0942abd",
+  "answers-reset/stamped.sql-best.csv": "31317d3623f1c2a1ab13d278d132785339f31cf7b63329ba4289ce0da7562e32",
+  "answers-reset/stamped.sql-plain.csv": "c580a305f1708811f07b0cb8c62bdfa417cf6a686a74872fa3e66ff0aa24f4c1",
+  "answers-reset/stamped.tool.csv": "5cb6bebc8a726dc345748fe16bae71a5a8593cdac88bf0ca56daede3e0942abd",
+  "answers-swap-back/collected.sql-best.csv": "de638c51afc9479702e61f6585b5de463b58bba64b35639595980436719dab13",
+  "answers-swap-back/collected.sql-plain.csv": "4aa88dac1183a8676d662fbd4147a79e07c4de9c49b2e37a881d6343d14f561b",
+  "answers-swap-back/collected.tool.csv": "97776b5da29377a60610af517687e2fdcbb975261a469992c0de765291ed6a5c",
+  "answers-swap-back/counted.sql-best.csv": "3b2a1787c40d7d2b5342eab547d016019e5d7a5d831934b4c4702763c632af5a",
+  "answers-swap-back/counted.sql-plain.csv": "4aa88dac1183a8676d662fbd4147a79e07c4de9c49b2e37a881d6343d14f561b",
+  "answers-swap-back/counted.tool.csv": "97776b5da29377a60610af517687e2fdcbb975261a469992c0de765291ed6a5c",
+  "answers-swap-back/hand.sql-best.csv": "60fc8573aba51813a0b83418d3f670c93a62435582cdeca95ca9f1bbcc41121d",
+  "answers-swap-back/hand.sql-plain.csv": "4aa88dac1183a8676d662fbd4147a79e07c4de9c49b2e37a881d6343d14f561b",
+  "answers-swap-back/hand.tool.csv": "b396d2a1b04cb5c1868de6f2dc5773b0c95860b9ffafaba8020b7a0382eb416b",
+  "answers-swap-back/stamped.sql-best.csv": "60fc8573aba51813a0b83418d3f670c93a62435582cdeca95ca9f1bbcc41121d",
+  "answers-swap-back/stamped.sql-plain.csv": "4aa88dac1183a8676d662fbd4147a79e07c4de9c49b2e37a881d6343d14f561b",
+  "answers-swap-back/stamped.tool.csv": "b396d2a1b04cb5c1868de6f2dc5773b0c95860b9ffafaba8020b7a0382eb416b",
+  "answers-vanish/collected.sql-best.csv": "9fa959a5b591026aeec0875ad537b298287c39b4a9f731c25f7e31b94b3f965b",
+  "answers-vanish/collected.sql-plain.csv": "eec9d7429a33c26abf3318701a5548dd6d900c603fb580fb5ecb026e532a26f4",
+  "answers-vanish/collected.tool.csv": "581aa970c7b045add4ed287891b08aead46d1435e4b899d51aeea9afa8a87430",
+  "answers-vanish/counted.sql-best.csv": "9fa959a5b591026aeec0875ad537b298287c39b4a9f731c25f7e31b94b3f965b",
+  "answers-vanish/counted.sql-plain.csv": "eec9d7429a33c26abf3318701a5548dd6d900c603fb580fb5ecb026e532a26f4",
+  "answers-vanish/counted.tool.csv": "581aa970c7b045add4ed287891b08aead46d1435e4b899d51aeea9afa8a87430",
+  "answers-vanish/hand.sql-best.csv": "9fa959a5b591026aeec0875ad537b298287c39b4a9f731c25f7e31b94b3f965b",
+  "answers-vanish/hand.sql-plain.csv": "eec9d7429a33c26abf3318701a5548dd6d900c603fb580fb5ecb026e532a26f4",
+  "answers-vanish/hand.tool.csv": "581aa970c7b045add4ed287891b08aead46d1435e4b899d51aeea9afa8a87430",
+  "answers-vanish/stamped.sql-best.csv": "9fa959a5b591026aeec0875ad537b298287c39b4a9f731c25f7e31b94b3f965b",
+  "answers-vanish/stamped.sql-plain.csv": "eec9d7429a33c26abf3318701a5548dd6d900c603fb580fb5ecb026e532a26f4",
+  "answers-vanish/stamped.tool.csv": "581aa970c7b045add4ed287891b08aead46d1435e4b899d51aeea9afa8a87430"
+ },
+ "unproven": {
+  "hand": {
+   "affected affected": 81,
+   "affected unknown": 35,
+   "not-affected not-affected": 205,
+   "not-affected unknown": 45
+  },
+  "stamped": {
+   "affected affected": 81,
+   "affected unknown": 35,
+   "not-affected not-affected": 170,
+   "not-affected unknown": 44
+  },
+  "counted": {
+   "affected affected": 81,
+   "affected unknown": 35,
+   "not-affected not-affected": 176,
+   "not-affected unknown": 61
+  },
+  "collected": {
+   "affected affected": 81,
+   "affected unknown": 35,
+   "not-affected not-affected": 176,
+   "not-affected unknown": 61
+  }
+ },
+ "difficulties": {
+  "asset-swap": {
+   "questions": 265,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 12
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 12
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 12
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 12
+   }
+  },
+  "between": {
+   "questions": 2591,
+   "incidents": 226,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 112
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 112
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 96
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 95
+   }
+  },
+  "break": {
+   "questions": 268,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 6
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 6
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 6
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 6
+   }
+  },
+  "clock-flip": {
+   "questions": 148,
+   "incidents": 12,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 6
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 6
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 5
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 5
+   }
+  },
+  "edge": {
+   "questions": 204,
+   "incidents": 20,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 11
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 11
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   }
+  },
+  "failed-between": {
+   "questions": 244,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 18
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 18
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 17
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 17
+   }
+  },
+  "gap": {
+   "questions": 1960,
+   "incidents": 180,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 120
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 119
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 77
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 76
+   }
+  },
+  "gap-work": {
+   "questions": 219,
+   "incidents": 23,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 12
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 12
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   }
+  },
+  "idle-run": {
+   "questions": 4017,
+   "incidents": 321,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 172
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 171
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 154
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 153
+   }
+  },
+  "late-original": {
+   "questions": 110,
+   "incidents": 12,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 4
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 4
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 2
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 2
+   }
+  },
+  "late-result": {
+   "questions": 753,
+   "incidents": 68,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 26
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 26
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 23
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 23
+   }
+  },
+  "lost-part": {
+   "questions": 1908,
+   "incidents": 153,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 61
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 61
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 46
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 46
+   }
+  },
+  "lost-scan": {
+   "questions": 250,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 5
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 5
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 5
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 5
+   }
+  },
+  "lost-whole": {
+   "questions": 2478,
+   "incidents": 199,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 63
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 63
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 56
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 56
+   }
+  },
+  "no-count": {
+   "questions": 279,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 9
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 9
+   }
+  },
+  "no-identity": {
+   "questions": 250,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 11
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 11
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   }
+  },
+  "part-swap": {
+   "questions": 352,
+   "incidents": 29,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   }
+  },
+  "plain": {
+   "questions": 548,
+   "incidents": 56,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 1
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 1
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 1
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 1
+   }
+  },
+  "restart": {
+   "questions": 387,
+   "incidents": 36,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 30
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 29
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 20
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 19
+   }
+  },
+  "revision": {
+   "questions": 527,
+   "incidents": 48,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 18
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 18
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 17
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 17
+   }
+  },
+  "same-stamp": {
+   "questions": 132,
+   "incidents": 12,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 6
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 6
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 5
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 5
+   }
+  },
+  "split-run": {
+   "questions": 131,
+   "incidents": 12,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 10
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 9
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 7
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 7
+   }
+  },
+  "stale-count": {
+   "questions": 266,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 18
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 18
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 13
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 13
+   }
+  },
+  "unsynced": {
+   "questions": 525,
+   "incidents": 44,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 27
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 26
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 23
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 23
+   }
+  },
+  "withdrawn": {
+   "questions": 283,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 0
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 0
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 0
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 0
+   }
+  },
+  "withdrawn-check": {
+   "questions": 267,
+   "incidents": 24,
+   "hand": {
+    "released wrongly": 0,
+    "held needlessly": 16
+   },
+   "stamped": {
+    "released wrongly": 0,
+    "held needlessly": 16
+   },
+   "counted": {
+    "released wrongly": 0,
+    "held needlessly": 15
+   },
+   "collected": {
+    "released wrongly": 0,
+    "held needlessly": 15
+   }
+  }
+ },
+ "checks": {
+  "no car released or accused wrongly with any set of records": true,
+  "nothing decided without grounds with any set of records": true,
+  "the plain query releases affected cars": true,
+  "the time and the identity that were read lower needless holds": true,
+  "the counts take away a fifth of the needless holds of gap incidents": true,
+  "a broken guarantee that shows releases nobody": true
+ }
+}
