@@ -1,0 +1,225 @@
+{
+ "timezone": "Asia/Seoul",
+ "tables": {
+  "visits": {
+   "files": [
+    "차량이력.csv"
+   ],
+   "words": {
+    "step": {
+     "입고": "arrive",
+     "출고": "depart",
+     "취소": "cancel"
+    }
+   }
+  },
+  "totals": {
+   "files": [
+    "마감.csv"
+   ],
+   "words": {
+    "series": {
+     "판독": "visits",
+     "적용": "applications",
+     "상태": "states",
+     "작업": "work"
+    }
+   }
+  },
+  "orders": {
+   "files": [
+    "생산지시.csv"
+   ]
+  },
+  "applications": {
+   "files": [
+    "변경이력.csv"
+   ]
+  },
+  "settings": {
+   "files": [
+    "설정횟수.csv"
+   ]
+  },
+  "states": {
+   "files": [
+    "설비상태.csv"
+   ],
+   "words": {
+    "quality": {
+     "정상": "good",
+     "불량": "bad"
+    }
+   }
+  },
+  "stations": {
+   "files": [
+    "라인.csv"
+   ]
+  },
+  "changes": {
+   "files": [
+    "변경요청.csv"
+   ],
+   "words": {
+    "expects": {
+     "생산대수": "output",
+     "체류시간": "stay",
+     "작업시간": "work",
+     "기타": "other"
+    },
+    "direction": {
+     "증가": "more",
+     "감소": "less"
+    }
+   }
+  },
+  "codes": {
+   "files": [
+    "상태코드.csv"
+   ],
+   "words": {
+    "state": {
+     "정지": "OutOfService",
+     "대기": "NotExecuting",
+     "가동": "Executing",
+     "비가동": "NotAvailable"
+    }
+   }
+  },
+  "calendar": {
+   "files": [
+    "계획정지.csv"
+   ]
+  },
+  "comparisons": {
+   "files": [
+    "비교구간.csv"
+   ]
+  }
+ },
+ "claims": [
+  {
+   "id": "visits-numbered",
+   "from": "2026-03-02T05:00:00+09:00",
+   "to": "2026-03-02T18:00:00+09:00",
+   "saidBy": "설비 보전",
+   "basis": "판독기 설명서: 입고와 출고마다 순번이 1씩 는다"
+  },
+  {
+   "id": "visits-corrected",
+   "saidBy": "설비 보전",
+   "basis": "정정과 취소는 모두 새 줄로 남긴다"
+  },
+  {
+   "id": "line-complete",
+   "saidBy": "생산 기술",
+   "basis": "라인 배치도: 두 공정이 전부이고 차는 유리 장착에서만 나간다"
+  },
+  {
+   "id": "models-right",
+   "saidBy": "생산 관리",
+   "basis": "생산 지시에서 그대로 옮겼다"
+  },
+  {
+   "id": "applications-numbered",
+   "from": "2026-03-02T05:00:00+09:00",
+   "to": "2026-03-02T18:00:00+09:00",
+   "saidBy": "설비 보전",
+   "basis": "변경 이력은 적용할 때마다 순번이 1씩 는다"
+  },
+  {
+   "id": "applied-once",
+   "saidBy": "생산 기술",
+   "basis": "다시 적용하거나 되돌리면 새 변경 번호를 받는다"
+  },
+  {
+   "id": "changes-listed",
+   "saidBy": "생산 기술",
+   "basis": "변경 요청서를 모두 옮겼다"
+  },
+  {
+   "id": "settings-counted",
+   "from": "2026-03-02T05:00:00+09:00",
+   "to": "2026-03-02T18:00:00+09:00",
+   "saidBy": "설비 보전",
+   "basis": "제어기 설명서: 설정을 바꿀 때마다 횟수가 1씩 늘고 초기화되지 않는다"
+  },
+  {
+   "id": "states-numbered",
+   "from": "2026-03-02T05:00:00+09:00",
+   "to": "2026-03-02T18:00:00+09:00",
+   "saidBy": "설비 보전",
+   "basis": "제어기 설명서: 상태가 바뀌거나 연결이 끊길 때마다 순번이 1씩 는다"
+  },
+  {
+   "id": "down-told",
+   "saidBy": "설비 보전",
+   "basis": "고장과 정비 동안 FAULT를 낸다"
+  },
+  {
+   "id": "codes-complete",
+   "saidBy": "설비 보전",
+   "basis": "상태 코드표와 개정 이력"
+  },
+  {
+   "id": "calendar-kept",
+   "saidBy": "생산 관리",
+   "basis": "실제로 멈춘 시각을 적었다"
+  },
+  {
+   "id": "written-then",
+   "saidBy": "생산 기술",
+   "basis": "변경 요청서는 낸 뒤에 고칠 수 없다"
+  },
+  {
+   "id": "clock-error",
+   "of": "visits",
+   "seconds": 1,
+   "saidBy": "설비 보전",
+   "basis": "판독기 시계 점검표"
+  },
+  {
+   "id": "clock-error",
+   "of": "applications",
+   "seconds": 5,
+   "saidBy": "설비 보전",
+   "basis": "적용 버튼을 누른 시각이다. 길어도 5초 안에 적용된다"
+  },
+  {
+   "id": "clock-error",
+   "of": "changes",
+   "seconds": 60,
+   "saidBy": "설비 보전",
+   "basis": "요청서 시스템의 시계"
+  },
+  {
+   "id": "clock-error",
+   "of": "settings",
+   "seconds": 1,
+   "saidBy": "설비 보전",
+   "basis": "제어기 시계 점검표"
+  },
+  {
+   "id": "clock-error",
+   "of": "states",
+   "seconds": 1,
+   "saidBy": "설비 보전",
+   "basis": "제어기 시계 점검표"
+  },
+  {
+   "id": "clock-error",
+   "of": "codes",
+   "seconds": 60,
+   "saidBy": "설비 보전",
+   "basis": "코드표 개정일"
+  },
+  {
+   "id": "clock-error",
+   "of": "calendar",
+   "seconds": 30,
+   "saidBy": "설비 보전",
+   "basis": "반장이 적은 시각"
+  }
+ ]
+}

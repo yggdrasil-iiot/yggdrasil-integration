@@ -1,0 +1,346 @@
+{
+ "@context": "http://www.w3.org/ns/csvw",
+ "tables": [
+  {
+   "url": "차량이력.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "이력번호",
+      "name": "eventId",
+      "datatype": "string"
+     },
+     {
+      "titles": "차대번호",
+      "name": "unit",
+      "datatype": "string"
+     },
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "구분",
+      "name": "step",
+      "datatype": "string"
+     },
+     {
+      "titles": "일시",
+      "name": "scannedAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "정정대상",
+      "name": "replaces",
+      "datatype": "string"
+     },
+     {
+      "titles": "판독순번",
+      "name": "scanNumber",
+      "datatype": "integer"
+     }
+    ]
+   }
+  },
+  {
+   "url": "마감.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "계열",
+      "name": "series",
+      "datatype": "string"
+     },
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "최종순번",
+      "name": "last",
+      "datatype": "integer"
+     }
+    ]
+   }
+  },
+  {
+   "url": "생산지시.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "차대번호",
+      "name": "unit",
+      "datatype": "string"
+     },
+     {
+      "titles": "차종",
+      "name": "model",
+      "datatype": "string"
+     }
+    ]
+   }
+  },
+  {
+   "url": "변경이력.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "변경번호",
+      "name": "changeId",
+      "datatype": "string"
+     },
+     {
+      "titles": "일시",
+      "name": "appliedAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "이력순번",
+      "name": "applicationNumber",
+      "datatype": "integer"
+     }
+    ]
+   }
+  },
+  {
+   "url": "설정횟수.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "횟수",
+      "name": "count",
+      "datatype": "integer"
+     },
+     {
+      "titles": "수집일시",
+      "name": "readAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "url": "설비상태.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "상태코드",
+      "name": "code",
+      "datatype": "string"
+     },
+     {
+      "titles": "일시",
+      "name": "at",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "상태순번",
+      "name": "stateNumber",
+      "datatype": "integer"
+     },
+     {
+      "titles": "품질",
+      "name": "quality",
+      "datatype": "string"
+     }
+    ]
+   }
+  },
+  {
+   "url": "라인.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "순서",
+      "name": "position",
+      "datatype": "integer"
+     }
+    ]
+   }
+  },
+  {
+   "url": "변경요청.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "변경번호",
+      "name": "changeId",
+      "datatype": "string"
+     },
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "변경내용",
+      "name": "what",
+      "datatype": "string"
+     },
+     {
+      "titles": "변경사유",
+      "name": "why",
+      "datatype": "string"
+     },
+     {
+      "titles": "사유작성일시",
+      "name": "whyAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "기대효과",
+      "name": "expected",
+      "datatype": "string"
+     },
+     {
+      "titles": "기대항목",
+      "name": "expects",
+      "datatype": "string"
+     },
+     {
+      "titles": "기대방향",
+      "name": "direction",
+      "datatype": "string"
+     },
+     {
+      "titles": "기대작성일시",
+      "name": "expectedAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "url": "상태코드.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "상태코드",
+      "name": "code",
+      "datatype": "string"
+     },
+     {
+      "titles": "의미",
+      "name": "state",
+      "datatype": "string"
+     },
+     {
+      "titles": "적용일시",
+      "name": "from",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "url": "계획정지.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "시작",
+      "name": "from",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "종료",
+      "name": "to",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "url": "비교구간.csv",
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "비교번호",
+      "name": "comparisonId",
+      "datatype": "string"
+     },
+     {
+      "titles": "변경번호",
+      "name": "changeId",
+      "datatype": "string"
+     },
+     {
+      "titles": "전시작",
+      "name": "beforeFrom",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "전종료",
+      "name": "beforeTo",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "후시작",
+      "name": "afterFrom",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     },
+     {
+      "titles": "후종료",
+      "name": "afterTo",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy-MM-dd HH:mm:ss"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
