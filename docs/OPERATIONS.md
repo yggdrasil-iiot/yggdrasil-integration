@@ -20,7 +20,7 @@
 | Muninn | `a71c45d` | `3c1a775` | 실행 중 60초마다 승인 재검증, `bdSeq` 저장, birth 번호, 회수 확인 |
 | JSON 브리지(`sparkplug-governance-lab`) | `caaece7` | `bf29d36` | 세션 구별과 값 복구 수정 |
 | Forseti | `40ccb13` | `0ffd13c` | birth 번호 처리, `--session-store`, birth 없는 엣지 알림 |
-| Vor | `61c849d` | `eb6b308` | 세션 계약, DDEATH 처리 |
+| Vor | `eb6b308` | `eb6b308` | 없음 |
 
 본문에서 "최신"이라고 적은 기능은 기준 버전에 없다.
 
