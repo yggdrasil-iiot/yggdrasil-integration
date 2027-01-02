@@ -1,0 +1,141 @@
+{
+ "timezone": "Asia/Seoul",
+ "tables": {
+  "equipment": {
+   "files": [
+    "설비대장.csv"
+   ]
+  },
+  "visits": {
+   "files": [
+    "차량이력.csv"
+   ],
+   "words": {
+    "step": {
+     "입고": "arrive",
+     "출고": "depart",
+     "취소": "cancel"
+    }
+   }
+  },
+  "scanTotals": {
+   "files": [
+    "마감.csv"
+   ]
+  },
+  "tightenings": {
+   "files": [
+    "체결실적.csv"
+   ]
+  },
+  "programs": {
+   "files": [
+    "프로그램수집.csv"
+   ],
+   "words": {
+    "quality": {
+     "정상": "good",
+     "불량": "bad"
+    }
+   }
+  },
+  "incidents": {
+   "files": [
+    "품질사고.csv"
+   ],
+   "words": {
+    "kind": {
+     "점검불합격": "tool-check",
+     "프로그램오류": "wrong-program"
+    }
+   }
+  },
+  "scope": {
+   "files": [
+    "대상차량.csv"
+   ]
+  }
+ },
+ "claims": [
+  {
+   "id": "visits-numbered",
+   "from": "2026-03-02T06:00:00.000Z",
+   "to": "2026-03-02T06:20:00.000Z",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "visits-corrected",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "one-car",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "tool-stays",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "incident-final",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "results-real",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "clock-error",
+   "of": "visits",
+   "seconds": 1,
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "clock-error",
+   "of": "tightenings",
+   "seconds": 1,
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "clock-error",
+   "of": "incidents",
+   "seconds": 30,
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "program-names",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "program-read",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "selections-counted",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "results-program",
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  },
+  {
+   "id": "clock-error",
+   "of": "programs",
+   "seconds": 1,
+   "saidBy": "생산기술 담당",
+   "basis": "설비 사양서"
+  }
+ ]
+}

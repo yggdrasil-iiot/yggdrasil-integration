@@ -1,0 +1,267 @@
+{
+ "@context": "http://www.w3.org/ns/csvw",
+ "tables": [
+  {
+   "url": "설비대장.csv",
+   "dialect": {
+    "encoding": "utf-8",
+    "delimiter": ","
+   },
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "공구",
+      "name": "tool",
+      "datatype": "string"
+     },
+     {
+      "titles": "비고",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "차량이력.csv",
+   "dialect": {
+    "encoding": "utf-8",
+    "delimiter": ","
+   },
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "이력번호",
+      "name": "eventId",
+      "datatype": "string"
+     },
+     {
+      "titles": "차대번호",
+      "name": "unit",
+      "datatype": "string"
+     },
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "구분",
+      "name": "step",
+      "datatype": "string"
+     },
+     {
+      "titles": "일시",
+      "name": "scannedAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy.MM.dd HH:mm:ss.SSS"
+      }
+     },
+     {
+      "titles": "정정대상",
+      "name": "replaces",
+      "datatype": "string"
+     },
+     {
+      "titles": "판독순번",
+      "name": "scanNumber",
+      "datatype": "integer"
+     },
+     {
+      "titles": "작업자",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "마감.csv",
+   "dialect": {
+    "encoding": "utf-8",
+    "delimiter": ","
+   },
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공정",
+      "name": "station",
+      "datatype": "string"
+     },
+     {
+      "titles": "최종순번",
+      "name": "last",
+      "datatype": "integer"
+     },
+     {
+      "titles": "작업자",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "체결실적.csv",
+   "dialect": {
+    "encoding": "utf-8",
+    "delimiter": ","
+   },
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공구",
+      "name": "tool",
+      "datatype": "string"
+     },
+     {
+      "titles": "체결시작",
+      "name": "startedAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy.MM.dd HH:mm:ss.SSS"
+      }
+     },
+     {
+      "titles": "사용프로그램",
+      "name": "program",
+      "datatype": "string"
+     },
+     {
+      "titles": "토크",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "프로그램수집.csv",
+   "dialect": {
+    "encoding": "utf-8",
+    "delimiter": ","
+   },
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "공구",
+      "name": "tool",
+      "datatype": "string"
+     },
+     {
+      "titles": "선택프로그램",
+      "name": "program",
+      "datatype": "string"
+     },
+     {
+      "titles": "수집일시",
+      "name": "readAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy.MM.dd HH:mm:ss.SSS"
+      }
+     },
+     {
+      "titles": "수집순번",
+      "name": "readNumber",
+      "datatype": "integer"
+     },
+     {
+      "titles": "기동번호",
+      "name": "session",
+      "datatype": "string"
+     },
+     {
+      "titles": "품질",
+      "name": "quality",
+      "datatype": "string"
+     },
+     {
+      "titles": "선택횟수",
+      "name": "selectionCount",
+      "datatype": "integer"
+     },
+     {
+      "titles": "비고",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "품질사고.csv",
+   "dialect": {
+    "encoding": "utf-8",
+    "delimiter": ","
+   },
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "사고번호",
+      "name": "incidentId",
+      "datatype": "string"
+     },
+     {
+      "titles": "유형",
+      "name": "kind",
+      "datatype": "string"
+     },
+     {
+      "titles": "공구",
+      "name": "tool",
+      "datatype": "string"
+     },
+     {
+      "titles": "개정",
+      "name": "revision",
+      "datatype": "integer"
+     },
+     {
+      "titles": "문제프로그램",
+      "name": "program",
+      "datatype": "string"
+     },
+     {
+      "titles": "발견일시",
+      "name": "noticedAt",
+      "datatype": {
+       "base": "dateTime",
+       "format": "yyyy.MM.dd HH:mm:ss.SSS"
+      }
+     },
+     {
+      "titles": "작업자",
+      "suppressOutput": true
+     }
+    ]
+   }
+  },
+  {
+   "url": "대상차량.csv",
+   "dialect": {
+    "encoding": "utf-8",
+    "delimiter": ","
+   },
+   "tableSchema": {
+    "columns": [
+     {
+      "titles": "사고번호",
+      "name": "incidentId",
+      "datatype": "string"
+     },
+     {
+      "titles": "차대번호",
+      "name": "unit",
+      "datatype": "string"
+     },
+     {
+      "titles": "비고",
+      "suppressOutput": true
+     }
+    ]
+   }
+  }
+ ]
+}

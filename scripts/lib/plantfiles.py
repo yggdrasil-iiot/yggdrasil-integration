@@ -21,18 +21,22 @@ TABLES = {
     "visits": {"eventId": ("EVENT", True), "station": ("STATION", True), "unit": ("UNIT", True), "step": (("arrive", "depart", "cancel"), True),
                "scannedAt": ("time", True), "replaces": ("EVENT", False), "scanNumber": ("number", False)},
     "scanTotals": {"station": ("STATION", True), "first": ("number", False), "last": ("number", True)},
-    "tightenings": {"tool": ("TOOL", True), "startedAt": ("time", True)},
+    "tightenings": {"tool": ("TOOL", True), "startedAt": ("time", True), "program": ("PROGRAM", False)},
     "signals": {"tool": ("TOOL", True), "running": (("0", "1"), True), "readAt": ("time", True), "readNumber": ("number", False), "session": ("SESSION", False),
                 "quality": (("good", "bad"), False)},
+    "programs": {"tool": ("TOOL", True), "program": ("PROGRAM", True), "readAt": ("time", True), "readNumber": ("number", False), "session": ("SESSION", False),
+                 "quality": (("good", "bad"), False), "selectionCount": ("number", False)},
+    "applications": {"changeId": ("CHANGE", True), "tool": ("TOOL", True), "appliedAt": ("time", True), "program": ("PROGRAM", False)},
     "incidents": {"incidentId": ("INCIDENT", True), "kind": (("tool-check", "wrong-program"), True), "tool": ("TOOL", True), "suspectFrom": ("time", False),
-                  "suspectTo": ("time", False), "revision": ("number", False), "status": (("closed", "withdrawn"), False)},
+                  "suspectTo": ("time", False), "revision": ("number", False), "status": (("closed", "withdrawn"), False),
+                  "program": ("PROGRAM", False), "noticedAt": ("time", False), "changeId": ("CHANGE", False)},
     "scope": {"incidentId": ("INCIDENT", True), "unit": ("UNIT", True)},
 }
 NEVER_EMPTY = {"station", "tool", "incidentId", "eventId", "step", "kind", "last", "revision", "status"}  # without them a row speaks of nothing
 STAYS = {"status"}  # read at the plant, never handed out: part of what the plant concluded
 CLAIMS = {"clock-error": {"of", "seconds"}, "visits-numbered": set(), "visits-corrected": set(), "one-car": set(), "tool-stays": set(), "incident-final": set(),
-          "results-real": set(), "running-read": {"periodSeconds", "minRunSeconds"}}
-CLOCKS = ("visits", "tightenings", "signals", "incidents")
+          "results-real": set(), "running-read": {"periodSeconds", "minRunSeconds"}, "program-read": set(), "selections-counted": set(), "results-program": set(), "program-names": set(), "applied-within": {"seconds"}}
+CLOCKS = ("visits", "tightenings", "signals", "incidents", "programs", "applications")
 # What an inquiry reads: a name for the exported format, its tables, the columns that are never empty and those that stay, the claims with what each
 # needs, the tables with a clock, the tables it cannot do without, the one that lists the equipment, and the claims that need from and to.
 # A column of kind "text" stays too: only whether there is one leaves. never_empty holds columns, or one column of one table as table.column.

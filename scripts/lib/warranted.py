@@ -1,4 +1,4 @@
-"""Did the suspect tool work on this car between its last good check and the failed one? Answers from the records of a plant and from what the
+"""Did the suspect tool work on this car between its last good check and the failed one, or while it had the wrong program? Answers from the records of a plant and from what the
 plant warrants about them, and from nothing else: affected, not-affected or unknown.
 
 What nobody warrants does not hold. A tightening may always have left no result, so a car is let go only when it cannot have stood at the
@@ -6,13 +6,15 @@ station while the tool may have run. Records that contradict each other do not s
 
 import collections
 
-EVER = 1 << 60
+from selected import EVER, Selected, without
+
 ANYONE = None
 OTHERS = "*"  # in an answer: every car that a scan shows and that is not listed
 ALWAYS = (("visits-numbered", None), ("visits-corrected", None), ("one-car", None), ("tool-stays", None), ("incident-final", None), ("clock-error", "visits"), ("clock-error", "incidents"))
 SCANS = ("visits-numbered", "visits-corrected", "one-car")  # together they say who stood at a station from one scan to the next
 TO_CONFIRM = (("results-real", None), ("clock-error", "tightenings"))
 TO_NARROW = (("running-read", None), ("clock-error", "signals"))
+PROGRAM = (("program-read", None), ("selections-counted", None), ("clock-error", "programs"), ("results-program", None))  # what an incident of a wrong program needs besides
 # what goes unanswered without it, and what to keep from now on
 WHY = {
     "visits-numbered": ("no car can be let go or confirmed", "a number that the reader raises with every arrival and departure, and its last value when the file is closed"),
@@ -38,7 +40,22 @@ WHY = {
     "incidents.revision": ("which row of an incident stands is not recorded", "a revision number of every incident"),
     "incidents.suspectFrom": ("the incident cannot be answered", "when the tool last passed a check"),
     "incidents.suspectTo": ("the incident cannot be answered", "when the tool failed the check"),
-    "wrong-program": ("incidents of a wrong program are not judged", "every selection of a program with its number, the commands that the tool confirmed, and whether a restart keeps the selection"),
+    "wrong-program": ("incidents of a wrong program are not judged", "which program was wrong, a time at which the tool had it or the change that brought it, and readings of the program that the tool has selected"),
+    "applications": ("the incident cannot be answered", "every application of a change, with the time it took effect"),
+    "applied-within": ("the incident cannot be answered", "how long after its effect an application is written down, and every application of a change that was applied again"),
+    "clock-error/applications": ("the incident cannot be answered", "how far the clock of the applications was off"),
+    "program-names": ("readings and results do not tell when the wrong program began and ended, and an incident at a time without it cannot be answered", "one name for a program in every table"),
+    "program-read": ("readings do not tell when the wrong program began and ended", "the program that the tool has selected and its count of selections, read from the tool at one moment"),
+    "selections-counted": ("cars that were there while another program was surely selected may stay held, and no car can be confirmed as affected", "a count that rises whenever the program changes, by whoever, and never goes back, and a new id for every start of the controller"),
+    "clock-error/programs": ("readings do not tell when the wrong program began and ended", "how far the clock of these readings was off"),
+    "results-program": ("results do not tell when the wrong program began and ended", "the program that was selected when a tightening started, on its result"),
+    "programs": ("when the wrong program began and ended may stay open", "the program that the tool has selected, read again and again"),
+    "programs.quality": ("readings do not tell when the wrong program began and ended", "the quality of every reading"),
+    "programs.session": ("cars that were there while another program was surely selected may stay held, and no car can be confirmed as affected", "an id for every start of the controller"),
+    "programs.readNumber": ("cars that were there while another program was surely selected may stay held, and no car can be confirmed as affected", "a number for every reading"),
+    "programs.selectionCount": ("cars that were there while another program was surely selected may stay held, and no car can be confirmed as affected", "a count that rises whenever the program changes"),
+    "tightenings.program": ("results do not tell when the wrong program began and ended", "the program that was selected when a tightening started, on its result"),
+    "another-time": ("the answers are about the time around the incident only", "an incident of its own for every other time at which the program was wrong"),
 }
 State = collections.namedtuple("State", "who since until surely_since surely_until")  # the widest span and the one that is certain
 
@@ -54,6 +71,7 @@ class Warranted:
     def __init__(self, records):
         self.t, self.columns, self.resolution, self.claims = records["tables"], records["columns"], records["resolution"], records["claims"]
         self.broken, self.items, self.found = collections.defaultdict(list), {}, {}
+        self.odd = collections.defaultdict(list)  # what contradicts itself about the programs of a tool only
 
     # ---------------------------------------------------------------------------------------------- what is warranted
 
@@ -144,6 +162,9 @@ class Inquiry(Warranted):
         self.states = {s: self.read_visits(s) for s in set(self.at.values()) | set(self.seen)}
         self.stops = {tool: self.read_signals(tool) for tool in self.at}
         self.works = {tool: self.read_tightenings(tool) for tool in self.at}
+        self.selected = {tool: Selected(self, tool) for tool in {r["tool"] for r in self.t["incidents"] if r["kind"] == "wrong-program" and r.get("program")} & set(self.at)}
+        for tool, of in self.selected.items():
+            self.odd[tool] += of.wrong
 
     # ---------------------------------------------------------------------------------------------- cars
 
@@ -294,9 +315,12 @@ class Inquiry(Warranted):
                         for where in (station, other):
                             self.broken[where].append(("visits", "one car at two stations at a time", []))
         for r in self.t["incidents"]:
+            if r["kind"] != "tool-check":
+                continue
             good, failed = (self.span("incidents", (r["tool"], self.at.get(r["tool"])), r.get(k)) for k in ("suspectFrom", "suspectTo"))
             if good and failed and good[0] > failed[1]:
                 self.broken[r["tool"]].append(("incidents", "the failed check comes before the good one", [r["row"]]))
+        self.stretches = {r["incidentId"]: self.stretch(r) for r in self.t["incidents"] if r["kind"] == "wrong-program"}
         out = []
         for incident in self.t["incidents"]:
             id_ = incident["incidentId"]
@@ -306,34 +330,72 @@ class Inquiry(Warranted):
             if nameless[id_]:
                 answers[OTHERS] = ("unknown", "the plant asked about a car and its number is not recorded")
             out += [(id_, unit, *said) for unit, said in sorted(answers.items())]
-        for where, of in self.broken.items():
+        for where, of, whose in [(w, of, "of this equipment") for w, of in self.broken.items()] + [(w, of, "of a wrong program of this tool") for w, of in self.odd.items()]:
             for table, what, rows in of:
                 self.items[table, what, where] = {"item": table, "state": "contradictory", "where": where, "detail": what, "rows": sorted({n for t, w, r in of if (t, w) == (table, what) for n in r})[:20],
-                                                  "stops": "every car of the incidents of this equipment stays held", "record": "find out which of the records is wrong"}
+                                                  "stops": f"every car of the incidents {whose} stays held", "record": "find out which of the records is wrong"}
         return out
+
+    def stretch(self, incident):
+        """(moments at one of which the tool had the wrong program, when it may have had it without a break around them, what surely started then, why not).
+        What comes before the reason is None as far as nothing can be said of it."""
+        id_, tool, of, place = incident["incidentId"], incident["tool"], self.selected.get(incident["tool"]), (incident["tool"], self.at.get(incident["tool"]))
+        change, seen = incident.get("changeId"), incident.get("noticedAt")
+        if not incident.get("program") or not change and seen is None or "programs" not in self.t and "program" not in self.columns.get("tightenings", ()):
+            self.note("wrong-program", "missing")
+            return None, None, None, "incidents of a wrong program are not judged"
+        if of is None:
+            return None, None, None, "the records do not say where the tool works"
+        if "programs" not in self.t:
+            self.note("programs", "missing")
+        for column in ("quality", "session", "readNumber", "selectionCount") if "programs" in self.t else ():
+            if column not in self.columns["programs"]:
+                self.note(f"programs.{column}", "missing")
+        if "tightenings" in self.t and "program" not in self.columns["tightenings"]:
+            self.note("tightenings.program", "missing")
+        windows, rows = [], []
+        if change:  # the change brought the program shortly before each of its applications was written down
+            rows = [r for r in self.t.get("applications", []) if (r["changeId"], r["tool"]) == (change, tool)]
+            nameless = [r["row"] for r in self.t.get("applications", []) if r["tool"] == tool and r["changeId"] is None]  # any of them may be one more of this change
+            if not rows or nameless or any(r["appliedAt"] is None for r in rows):
+                self.note("applications", "partial" if "applications" in self.t else "missing", id_, nameless)
+                return None, None, None, "the applications of the change are not all recorded"
+            for r in rows:
+                span = self.span("applications", place, r["appliedAt"])
+                fine = self.resolution["applications"]
+                within = [round(c["seconds"] * 1000) for c in self.said("applied-within", None, place, r["appliedAt"] - fine, r["appliedAt"] + fine)]  # like a clock-error, it goes by the time written
+                if not span or not within:
+                    self.note("applied-within" if span else "clock-error/applications", "missing", tool)
+                    return None, None, None, "nobody warrants when the change was applied"
+                windows.append((span[0] - min(within), span[1]))
+        elif span := self.span("incidents", place, seen):
+            windows.append(span)
+        else:
+            self.note("clock-error/incidents", "missing", tool)
+            return None, None, None, "nobody warrants clock-error/incidents"
+        for id_ in ("incident-final", "program-names"):  # before the readings narrow the windows: that takes the incident at its word
+            if not all(self.said(id_, None, place, *w) for w in windows):
+                self.note(id_, "missing", tool)
+                return windows, None, None, f"nobody warrants {id_}"
+        if any(r.get("program") not in (None, incident["program"]) for r in rows):
+            self.odd[tool].append(("applications", "the change brought another program than the incident says", [r["row"] for r in rows]))
+        found = of.stretch(incident["program"], windows)
+        if found is None:
+            self.odd[tool].append(("incidents", "the tool had another program at the time of the incident", [incident["row"]]))
+            return windows, None, None, "the tool had another program at the time of the incident"
+        if not any(m[0] == incident["program"] for m in of.moments):
+            self.note("programs" if "programs" in self.t else "tightenings.program", "partial", tool, detail="no reading and no result that can be used shows the wrong program")
+            return windows, None, None, "no reading and no result that can be used shows the wrong program"
+        return windows, *found, None
 
     def answers(self, incident, asked):
         tool, station = incident["tool"], self.at.get(incident["tool"])
+        place = (tool, station)
 
         def held(why):
             return {u: ("unknown", why) for u in asked | {OTHERS}}
 
-        if incident["kind"] != "tool-check":
-            self.note("wrong-program", "missing")
-            return held("incidents of a wrong program are not judged")
-        if station is None:
-            return held("the records do not say where the tool works")
-        since, until = incident.get("suspectFrom"), incident.get("suspectTo")
-        for k, v in (("suspectFrom", since), ("suspectTo", until)):
-            if v is None:
-                self.note(f"incidents.{k}", "missing" if k not in self.columns["incidents"] else "partial", incident["incidentId"])
-        if since is None or until is None:
-            return held("the time of a check is not recorded")
-        place = (tool, station)
-        wide = [self.span("incidents", place, t) for t in (since, until)]
-        low, high = (wide[0][0], wide[1][1]) if all(wide) else (since, until)
-
-        def without(needs):
+        def lacking(needs, some="missing"):
             lack = []
             for id_, of in needs:
                 if of == "incidents":
@@ -345,39 +407,70 @@ class Inquiry(Warranted):
                     there = self.said(id_, of, place, low, high)
                 if not there:
                     lack.append(f"{id_}/{of}" if of else id_)
-                    self.note(lack[-1], "missing", tool)
+                    self.note(lack[-1], some if self.said(id_, of, place) else "missing", tool, detail="not warranted all the time" if some == "partial" and self.said(id_, of, place) else "")
             return lack
 
-        lack, unconfirmed = without(ALWAYS), without(TO_CONFIRM)
-        without(TO_NARROW)
-        if broken := [what for e in place for _, what, _ in self.broken[e]]:
+        broken = [what for of in (self.broken[tool], self.broken[station], self.odd[tool] if incident["kind"] == "wrong-program" else ()) for _, what, _ in of]
+        if incident["kind"] == "wrong-program":
+            windows, spans, certain, why = self.stretches[incident["incidentId"]]
+            if windows is None:
+                return held(f"the records contradict each other: {broken[0]}" if broken else why)
+            wide, low, high = windows, min(a for a, _ in spans or windows), max(b for _, b in spans or windows)
+            open_ = low == -EVER or high == EVER
+            if open_:  # the guarantees are asked for around the incident then
+                low, high = min(a for a, _ in windows), max(b for _, b in windows)
+            lacking([n for n in PROGRAM if ("program" in self.columns.get("tightenings", ()) if n[0] == "results-program" else "programs" in self.t)], "partial")
+            if open_ and "programs" in self.t:
+                self.note("programs", "partial", tool, detail="no other program is seen before the incident, or none after it")
+            during = "while the tool may have run with the wrong program"
+            other = self.selected[tool].elsewhere(incident["program"], spans or windows)
+            if other and not why:
+                self.note("another-time", "found", incident["incidentId"], detail="the tool had the program at another time too")
+        else:
+            if station is None:
+                return held("the records do not say where the tool works")
+            since, until, why = incident.get("suspectFrom"), incident.get("suspectTo"), None
+            for k, v in (("suspectFrom", since), ("suspectTo", until)):
+                if v is None:
+                    self.note(f"incidents.{k}", "missing" if k not in self.columns["incidents"] else "partial", incident["incidentId"])
+            if since is None or until is None:
+                return held("the time of a check is not recorded")
+            wide = [self.span("incidents", place, t) for t in (since, until)]
+            low, high = (wide[0][0], wide[1][1]) if all(wide) else (since, until)
+            spans, open_, during = [(low, high)] if low <= high else [], False, "while the tool may have run"
+
+            def certain(span, _):
+                return wide[0][1] < span[0] and span[1] < wide[1][0]
+
+        lack, unconfirmed = lacking([n for n in ALWAYS if incident["kind"] == "tool-check" or n[0] != "incident-final"]), lacking(TO_CONFIRM)
+        lacking(TO_NARROW)
+        if broken:
             return held(f"the records contradict each other: {broken[0]}")
         if lack:
             return held(f"nobody warrants {', '.join(lack)}")
+        if why:
+            return held(why)
         if self.states[station] is None:
             return held("the scans have no numbers")
-        # from the widest span of the two checks, without the times in which the tool surely stood still
-        free, at = [], low
-        for a, b in self.stops[tool]:
-            if b > at and a < high:
-                if a > at:
-                    free.append((at, a))
-                at = max(at, b)
-        free.append((at, high)) if at <= high else None
-        may = self.who(station, free)
-        surely = set() if unconfirmed else {self.surely(station, a, b) for (a, b), _ in self.works[tool] if wide[0][1] < a and b < wide[1][0]}
+        if open_:
+            return held("nothing shows when the wrong program began, or when it ended")
+        may = self.who(station, without(spans, self.stops[tool]))  # without the times in which the tool surely stood still
+        surely = set() if unconfirmed else {self.surely(station, *span) for span, row in self.works[tool] if certain(span, row)}
+        again = set()  # cars that may have been there when the tool had the program at another time: that is not what was asked, but it must be said
+        if incident["kind"] == "wrong-program":
+            again = self.who(station, without(other, self.stops[tool])) | {ANYONE for s in other if not self.said("tool-stays", None, place, *s)}
         out = {}
         for u in asked | (may - {ANYONE}) | {OTHERS}:
             if u in surely:
-                out[u] = ("affected", "a tightening of the tool between the checks can only have been on this car")
+                out[u] = ("affected", "a tightening of the tool " + ("between the checks" if incident["kind"] == "tool-check" else "with the wrong program") + " can only have been on this car")
             elif u in may:
-                out[u] = ("unknown", "the car may have been there while the tool may have run")
+                out[u] = ("unknown", f"the car may have been there {during}")
             elif ANYONE in may:
                 out[u] = ("unknown", "scans are missing: this car may have been there")
             elif u != OTHERS and not any(u in of for of in self.seen.values()):
                 out[u] = ("unknown", "no scan shows this car")
             else:
-                out[u] = ("not-affected", "the car was not there while the tool may have run")
+                out[u] = ("not-affected", f"the car was not there {during}" + (" around the incident, but it may have been when the tool had that program at another time" if {u, ANYONE} & again or u == OTHERS and again else ""))
         return out
 
     def checklist(self):

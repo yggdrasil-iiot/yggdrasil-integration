@@ -10,7 +10,17 @@ def between(rng, a, b, full=.5):
     return (a, b) if rng.random() < full or y - x < 20 else (x, y)
 
 
-def world(rng):
+def written(rng, t, when, tight, loose):
+    """What a clock shows at t. It is off by less than loose seconds, and by less than tight ones where the time it shows lies in when."""
+    for most in (loose, tight):
+        e = most - .002
+        at = t + rng.choice((-e, e, rng.uniform(-e, e)))
+        if not when[0] - 2 <= at <= when[1] + 2:  # what is left out of the time on a record is less than that
+            break
+    return at
+
+
+def world(rng, add=None, full=.5):
     def ms(t):
         return START + round(t * 1000)
 
@@ -25,16 +35,14 @@ def world(rng):
     error = {}
     for of, loose in (("visits", 8), ("tightenings", 5), ("signals", 3), ("incidents", 20)):
         when, tight = between(rng, 0, end), rng.choice((.2, .5, 1))
-        error[of] = lambda t, when=when, tight=tight, loose=loose: tight if when[0] <= t <= when[1] else loose
+        error[of] = when, tight, loose
         warrant("clock-error", None, of=of, seconds=loose)
         warrant("clock-error", when, of=of, seconds=tight)
 
     def clock(of, t):
-        # a clock that is a little off within what is warranted, rounded towards the truth
-        e = error[of](t) - .002
-        return ms(t + rng.choice((-e, e, rng.uniform(-e, e))))
+        return ms(written(rng, t, *error[of]))
 
-    numbered, corrected, alone = (between(rng, 0, end) for _ in range(3))
+    numbered, corrected, alone = (between(rng, 0, end, full) for _ in range(3))
     for id_, when in (("visits-numbered", numbered), ("visits-corrected", corrected), ("one-car", alone)):
         warrant(id_, when)
     warrant("tool-stays", None)
@@ -117,6 +125,7 @@ def world(rng):
         "scanTotals": [{"station": "S1", "first": first, "last": first + len(happened) - 1}] if rng.random() < .9 else [],
         "incidents": [{"incidentId": "I", "kind": "tool-check", "tool": "T1", "suspectFrom": clock("incidents", good), "suspectTo": clock("incidents", failed), "revision": 1}],
         "scope": [{"incidentId": "I", "unit": u} for u in sorted({u for u, _, _ in stays}) if rng.random() < .5]}, "claims": claims, "resolution": coarse}
+    known = {r["unit"] for r in visits} | {r["unit"] for r in records["tables"]["scope"]}
     if not visits:
-        return world(rng)
-    return records, touched, hit, {r["unit"] for r in visits} | {r["unit"] for r in records["tables"]["scope"]}
+        return world(rng, add, full)
+    return (add(rng, locals()) or world(rng, add, full)) if add else (records, touched, hit, known)
