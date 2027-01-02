@@ -3,10 +3,12 @@
 Line 2 stands as in E25, without station 3, from a folder that the tool of an earlier commit made. Nobody builds a car and nothing is judged.
 
   replaced   The folder is made again by the tool of today. Its Muninns have a volume, which Kubernetes does not add to a StatefulSet
-             that is there. Those without one are deleted, and the folder is applied.
-  late       The bridge of the joining process starts after its Muninn. What the Muninn sends has no birth for it until somebody asks
-             for a Rebirth.
-  released   Two people publish the next release. The folder is made from the same site file and applied, and every edge is asked for a Rebirth.
+             that is there. Those without one are deleted, and the folder is applied. Its Muninn of the joining process waits for a host,
+             which the one before did not.
+  restarted  Each bridge is killed while its Muninns go on. A new bridge has no birth of them. The confirmer tells them, they open a new
+             session and send again what did not arrive: nobody asks for a Rebirth, and no sample is missing. Without the confirmer the
+             data stays in the dead letters.
+  released   Two people publish the next release. The folder is made from the same site file and applied.
   added      The release after that has station 3. Its routing is added, the folder is made and applied, and its host is said to be online.
 """
 
@@ -108,7 +110,7 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
     # A Muninn of the earlier folder has no volume.
     added = {k: v for k, v in e29_e25.E25.added.items() if not k.startswith("muninn-")}
     settings = {k: v for k, v in e29_e25.E25.settings.items() if not k.startswith("muninn-")}
-    part, cases, again = None, {}, {}
+    part, cases, again, today, last_stream = None, {}, {}, False, {}
 
     # -- what is published ------------------------------------------------------------------------------
 
@@ -193,6 +195,15 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         self.wait(up, f"not every device came up: {devices}", 120)
         return True
 
+    def all_up(self, devices, before):
+        """Every device that sends something comes up by itself. Nobody stands at the tool, so its Muninn of the results sends nothing, and
+        nothing tells it that the bridge came later than its birth: a person asks it, or waits for the first result."""
+        quiet = [x for x in devices if x[1] == RESULT_DEVICE]
+        up = self.come_up([x for x in devices if x not in quiet], before)
+        for edge, _ in quiet:
+            self.rebirth(self.telemetry, self.group, edge)
+        return up and self.come_up(quiet, before)
+
     def workloads(self):
         return [f"{o['kind'].lower()}/{o['metadata']['name']}" for o in cluster.Made(self.site_line()).objects if o["kind"] in ("Deployment", "StatefulSet")]
 
@@ -254,56 +265,144 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
 
     def replaced(self):
         """2.3: a Muninn of an earlier folder gets its volume."""
-        before, results = self.sessions(), "data-muninn-results-0"
+        before, joined, results = self.sessions(), self.sessions("bridge-joining"), "data-muninn-results-0"
         volume = json.loads(cluster.kubectl("get", "pvc", results, "-o", "json").stdout)["metadata"]["uid"]
         there = {o["metadata"]["name"]: o for o in cluster.items(cluster.kubectl("get", "statefulsets", "-o", "json").stdout)}
         bare = {n for n, o in there.items() if n.startswith("muninn-") and not o["spec"].get("volumeClaimTemplates")}
-        self.tool = cluster.Services.tool
+        self.tool, self.today = cluster.Services.tool, True
         self.make_line()
         tried = cluster.kubectl("apply", "--server-side", "--dry-run=server", "-k", self.site_line(), ok=False)
         refused = set(re.findall(r'StatefulSet\.apps "([^"]+)" is invalid', tried.stderr))
         for name in sorted(bare):
             cluster.kubectl("delete", "statefulset", name)
         self.apply_line()
+        edge, joining = f"feed-{JOINING}", f"statefulset/muninn-{JOINING}"
+        self.wait(lambda: f"waiting for host host-{edge}" in self.log(joining), "the Muninn of the joining process does not wait", 60)
+        time.sleep(5)
+        waits = "born" not in self.log(joining)
+        self.online(self.mqtt, edge)
         self.cases.update({
             "replaced-control-without-the-deletion-kubernetes-refuses": tried.returncode != 0 and refused == bare and len(bare) > 1 or tried.stderr[-1500:],
-            "replaced-every-device-comes-up-again": self.come_up(self.devices(), before),
+            "replaced-every-device-comes-up-again": self.all_up(self.devices(), before),
+            "replaced-the-joining-process-waits-for-its-host": waits and self.come_up([(edge, e15.DEVICE)], joined, "bridge-joining"),
             "replaced-every-muninn-remembers-its-head": self.trusts_what_is_published(),
             "replaced-the-results-keep-their-volume": json.loads(cluster.kubectl("get", "pvc", results, "-o", "json").stdout)["metadata"]["uid"] == volume,
         })
 
-    def late(self):
-        """1.5: the bridge of the joining process is later than its Muninn."""
-        bridge, muninn = "deployment/bridge-joining", f"statefulset/muninn-{JOINING}"
-        cluster.kubectl("scale", bridge, "--replicas=0")
-        self.wait(lambda: not self.pods(bridge), "the bridge did not stop", 180)
-        old, = (p["metadata"]["uid"] for p in self.pods(muninn))
-        cluster.kubectl("delete", "pod", f"muninn-{JOINING}-0")
-        self.wait(lambda: [p for p in self.pods(muninn) if p["metadata"]["uid"] != old] and "session up" in self.log(muninn), "there is no birth", 120)
+    def numbers(self, topic):
+        """The sample numbers that the topic has now, of each device and stream: those that came at once, and those that were sent again."""
+        seen = {}
+        for told in self.in_kafka("kafka-get-offsets", "--topic", topic).stdout.split():
+            _, partition, end = told.rsplit(":", 2)  # up to this end, or a topic that grows is never read to one
+            if end == "0":
+                continue
+            rows = [json.loads(x) for x in self.in_kafka("kafka-console-consumer", "--topic", topic, "--partition", partition, "--offset", "earliest",
+                                                         "--max-messages", end, "--timeout-ms", "20000").stdout.splitlines() if x]
+            if len(rows) != int(end):
+                raise RuntimeError(f"{topic} {partition}: {len(rows)} of {end} messages were read")
+            for m in (m for m in rows if m.get("sampleSeq") is not None):
+                first, again = seen.setdefault((m["device"], m["sampleStream"]), (set(), set()))
+                (again if m.get("isHistorical") else first).add(m["sampleSeq"])
+                if not m.get("isHistorical"):  # an ended process may still be sent again
+                    self.last_stream[m["device"]] = m["sampleStream"]  # the partition has a device in its order
+        return seen
+
+    def killed(self, bridge, muninns):
+        """The bridge gets no time to do anything, and its Muninns go on. Returns what it said before, and whether they are the same pods."""
+        before, pods = self.sessions(bridge), lambda: {p["metadata"]["uid"]: p["status"]["containerStatuses"][0]["restartCount"] for m in muninns for p in self.pods(m)}
+        was = pods()
+        pod, = self.pods(f"deployment/{bridge}")
+        cluster.kubectl("delete", "pod", pod["metadata"]["name"], "--grace-period=0", "--force")
+
+        def listens():
+            there = [p["metadata"]["uid"] for p in self.pods(f"deployment/{bridge}")]
+            return len(there) == 1 and there != [pod["metadata"]["uid"]] and "[BRIDGE] subscribed" in self.log(f"deployment/{bridge}")
+        self.wait(listens, "the new bridge does not listen", 120)
+        return before, lambda: pods() == was
+
+    def healed(self, topic, devices, before):
+        """`before` has the stream that each device had, and its numbers. Waits until each of these streams goes on at once after the numbers it had before, has every number up to its last one, and has some of them
+        because they were sent again. What was not confirmed is sent again after half a minute. Returns what is not so."""
+        end = time.time() + 240
+        while True:
+            now, wrong = self.numbers(topic), {}
+            for d in devices:
+                if d not in before:
+                    wrong[d] = "it had no number before"
+                    continue
+                stream, was = before[d]
+                first, again = now.get((d, stream), (set(), set()))
+                late, last = [n for n in again if n > was], max(first, default=-1)
+                missing = sorted(set(range(max(first | again, default=-1) + 1)) - first - again)
+                if missing or not late or last <= max(was + 20, *late):
+                    wrong[d] = {"missing": missing[:20], "lastAtOnce": last, "before": was, "sentAgain": len(late)}
+            if not wrong or time.time() > end:
+                return wrong
+            time.sleep(5)
+
+    def reached(self, topic):
+        """The stream that each device has now in the topic, and the last number of it."""
+        self.last_stream = {}
+        seen = self.numbers(topic)
+        return {d: (s, max(seen[d, s][0] | seen[d, s][1])) for d, s in self.last_stream.items()}
+
+    def told(self, muninns):
+        """How often each of these Muninns was told that the bridge has no birth of its session."""
+        return {m: self.log(m).count("the bridge has no birth for this session") for m in muninns}
+
+    def more(self, told):
+        """Each was told once more: it opened its new session because of the confirmer, and not because its connection broke."""
+        silent = [m for m, n in self.told(list(told)).items() if n <= told[m]]
+        return silent == [] or str(silent)
+
+    def restarted(self):
+        """4.2: a bridge is gone for a moment, and nobody does anything about it."""
+        edge, confirmer, joining = f"feed-{JOINING}", "deployment/confirm-joining", [f"statefulset/muninn-{JOINING}"]
+        cluster.kubectl("scale", confirmer, "--replicas=0")
+        self.wait(lambda: not self.pods(confirmer), "the confirmer did not stop", 180)
+        (before, same), told = self.killed("bridge-joining", joining), self.told(joining)
+        known = self.reached("joining.messages")  # and no more of it until the edge has a birth again
         refused, taken = self.rows("joining.dead-letter"), self.rows("joining.messages")
-        cluster.kubectl("scale", bridge, "--replicas=1")
-        cluster.kubectl("rollout", "status", bridge, "--timeout=180s")
-        self.wait(lambda: "[BRIDGE] subscribed" in self.log(bridge), "the bridge does not listen", 60)
+        time.sleep(45)  # a Muninn that is told for the first time opens its new session at once
+        alone = self.sessions("bridge-joining")[1], self.rows("joining.messages") - taken, self.rows("joining.dead-letter") > refused
+        cluster.kubectl("scale", confirmer, "--replicas=1")
+        up, wrong = self.come_up([(edge, e15.DEVICE)], before, "bridge-joining"), self.healed("joining.messages", [e15.DEVICE], known)
+        self.cases.update({"restarted-control-without-the-confirmer-the-data-stays-a-dead-letter": alone == ({}, 0, True) or str(alone),
+                           "restarted-with-it-the-joining-process-comes-up-by-itself": up and same() and self.more(told),
+                           "restarted-every-number-of-the-joining-process-arrives": wrong == {} or str(wrong)})
+        # Nobody stands at the tool: it has no result to send, and its Muninn is told of the bridge by nothing.
+        read = [(e, d) for e, d in self.devices() if d != RESULT_DEVICE]
+        readers, known = [f"statefulset/muninn-{e}" for e, _ in read], self.reached("ot.messages")
+        told = self.told(readers)
+        before, same = self.killed("bridge-telemetry", readers)
+        up, wrong = self.come_up(read, before), self.healed("ot.messages", [d for _, d in read], known)
+        self.cases.update({"restarted-every-device-comes-up-by-itself": up and same() and self.more(told),
+                           "restarted-every-number-of-each-device-arrives": wrong == {} or str(wrong)})
+        # The confirmer does not come back, and a person helps.
+        cluster.kubectl("scale", confirmer, "--replicas=0")
+        self.wait(lambda: not self.pods(confirmer), "the confirmer did not stop", 180)
+        before, _ = self.killed("bridge-joining", joining)
+        refused, known = self.rows("joining.dead-letter"), self.reached("joining.messages")
         self.wait(lambda: self.rows("joining.dead-letter") > refused, "nothing went to the dead letters", 60)
-        before = self.sessions("bridge-joining")
-        alone = (before[1], self.rows("joining.messages") - taken)
-        self.rebirth(self.mqtt, e15.GROUP, f"feed-{JOINING}")
-        up = self.come_up([(f"feed-{JOINING}", e15.DEVICE)], before, "bridge-joining")
-        self.wait(lambda: self.rows("joining.messages") > taken, "no message after the Rebirth", 60)
-        self.cases.update({"late-control-without-a-birth-the-data-is-a-dead-letter": alone == ({}, 0) or str(alone), "late-after-the-rebirth-the-data-arrives": up})
+        self.rebirth(self.mqtt, e15.GROUP, edge)
+        up, (stream, was) = self.come_up([(edge, e15.DEVICE)], before, "bridge-joining"), known[e15.DEVICE]
+        self.wait(lambda: max(self.numbers("joining.messages")[e15.DEVICE, stream][0]) > was + 5, "no new value came after the Rebirth", 90)
+        cluster.kubectl("scale", confirmer, "--replicas=1")
+        cluster.kubectl("rollout", "status", confirmer, "--timeout=180s")
+        wrong = self.healed("joining.messages", [e15.DEVICE], known)
+        self.cases.update({"restarted-without-the-confirmer-a-person-asks-for-a-rebirth": up,
+                           "restarted-what-was-refused-arrives-once-the-confirmer-is-back": wrong == {} or str(wrong)})
 
     def take_over(self, name, devices):
-        """2.2, steps 4 and 5: applies the folder, and asks each edge for a Rebirth once the bridges listen."""
+        """2.2, steps 4 and 5: applies the folder, and every device that sends something comes up by itself once the bridges listen."""
         uids = {p["metadata"]["uid"] for w in self.workloads() for p in self.pods(w)}
         before = self.sessions()
         self.apply_line()
         kept = {w for w in self.workloads() for p in self.pods(w) if p["metadata"]["uid"] in uids}
         for bridge in ("bridge-telemetry", "bridge-joining"):
             self.wait(lambda: "[BRIDGE] subscribed" in self.log(f"deployment/{bridge}"), f"{bridge} does not listen", 60)
-        for edge, _ in devices:
-            self.rebirth(self.telemetry, self.group, edge)
-        self.cases.update({f"{name}-every-pod-that-takes-the-release-is-new": kept == {"deployment/bridge-joining", "deployment/confirm"} or str(kept),
-                           f"{name}-every-device-comes-up": self.come_up(devices, before)})
+        self.cases.update({f"{name}-every-pod-that-takes-the-release-is-new": kept == {"deployment/bridge-joining", "deployment/confirm", "deployment/confirm-joining"} or str(kept),
+                           f"{name}-every-device-comes-up": self.all_up(devices, before)})
 
     def released(self, before):
         """2.2: a new release, from its approval to the devices."""
@@ -337,7 +436,7 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
         muninn = f"statefulset/muninn-{NEW_EDGE}"
         self.wait(lambda: f"waiting for host host-{NEW_EDGE}" in self.log(muninn), "the new Muninn does not wait", 60)
         before = self.sessions()
-        self.java("muninn", "host", self.telemetry, "state", f"host-{NEW_EDGE}", "true", str(int(time.time() * 1000)))
+        self.online(self.telemetry, NEW_EDGE)
         up = self.come_up([(NEW_EDGE, NEW_DEVICE)], before)
         time.sleep(3)
         cluster.kubectl("scale", "deployment/bridge-telemetry", "--replicas=0")  # what reads the topic ends when nothing arrives for a while
@@ -351,6 +450,25 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
             "added-every-muninn-trusts-the-new-head": self.trusts_what_is_published(),
         })
 
+    # -- the services of the earlier folder ---------------------------------------------------------------
+
+    def resends(self, edge, *kept):
+        """Only the Muninn of the results kept its samples then."""
+        return super().resends(edge, *kept) if edge == RESULT_EDGE else ("--primary-host", f"host-{edge}")
+
+    def confirmer(self, name, broker, topics):
+        if name == "confirm":
+            self.start(name, "[CONFIRM]", "java", "-jar", self.jar["confirm"], "--kafka", self.servers, "--mqtt", broker, "--lookback-ms", "3600000")
+
+    def start(self, name, ready, *argv, **env):
+        if name == f"muninn-{JOINING}":  # it waited for nobody
+            ready, argv = "session up", argv[:argv.index("--primary-host")]
+        super().start(name, ready, *argv, **env)
+
+    def online(self, broker, edge):
+        if broker != self.mqtt or self.today:
+            super().online(broker, edge)
+
     def up(self):
         self.tool = earlier(self.work / "earlier")
         super().up()
@@ -360,7 +478,7 @@ class E25(e29_e25.E25):  # the name leads to the scenario of E25
             self.processes.pop(name).kill()
         self.replaced()
         self.ended_and_started_again()
-        self.late()
+        self.restarted()
         bundle = self.released(self.work / "bundle-rules")
         self.ended_and_started_again()  # before the next folder takes these pods away
         self.extended(bundle)

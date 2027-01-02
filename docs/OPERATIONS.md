@@ -34,7 +34,7 @@
 | 배포 폴더로 띄운 서비스의 승인을 회수함 | 시작할 때의 복사본으로 계속 동작한다. | 배포 폴더를 다시 만들어 적용한다. | 2.6 |
 | head 서명이 만료됨 | 만료된 head로는 새로 시작하지 않는다. | 만료 30일 전에 두 사람이 갱신한다. | 2.4 |
 | 레지스트리를 옛 사본으로 되돌림 | Bifrost와 Vor가 거부한다. Muninn은 볼륨에 head 기록이 있으면 시작하지 않는다. | 옛 사본으로 되돌리지 않는다. 옛 내용을 새 발행본으로 발행한다. | 2.3 |
-| 브리지보다 먼저 birth를 보낸 엣지가 있음 | 브리지가 그 엣지의 데이터를 `ot.dead-letter`로 보낸다. | 브리지를 먼저 띄운다. 순서가 바뀌었으면 Rebirth를 요청한다. | 1.5, 4.2 |
+| 브리지보다 먼저 birth를 보낸 엣지가 있다 | 브리지가 그 엣지의 데이터를 `ot.dead-letter`로 보낸다. 배포 폴더의 Muninn은 확인기(`muninn-confirm`)의 알림을 받고 새 세션을 열어 다시 보낸다. | 확인기가 실행 중인지 본다. 재전송을 쓰지 않는 Muninn이면 Rebirth를 요청한다. | 1.5, 4.2 |
 | 같은 엣지의 Muninn이나 같은 Kafka로 쓰는 브리지를 둘 띄움 | 막지 않는다. | 배포 파일의 복제본 수 1을 바꾸지 않는다. | 1.6 |
 | 브로커가 저장 한도보다 오래 끊김 | 한도를 넘은 값을 버린다. Forseti는 그 시간과 겹친 방문을 `insufficient`로 판정한다. | 현장에 맞는 한도를 정한다. `insufficient`인 차량은 따로 확인한다. | 4.2, 5 |
 | 명령 원장을 잃음 | 모든 명령을 거절한다. | 원장을 찾는다. 찾을 수 없을 때만 이유를 남기고 다시 봉인한다. | 4.5 |
@@ -105,8 +105,8 @@
    봉인하기 전에 만든 명령은 거절된다. 봉인한 뒤 새로 만든다.
 5. 브리지가 먼저 듣고 있는지 본다. 브리지는 구독하기 전에 나간 birth를 받지 못한다.
    확인: 브리지 로그에 `[BRIDGE] subscribed`가 나온다.
-6. [게이트] 엣지마다 호스트 상태를 online으로 발행한다: `java -jar muninn.jar host <mqttUrl> state host-<edge> true <지금 시각 밀리초>`. 배포 폴더의 설비 신호용 Muninn과 체결 결과용 Muninn은 이 메시지를 받을 때까지 birth를 보내지 않는다. 배포 폴더에는 이 메시지를 보내는 서비스가 없으므로 사람이나 현장의 호스트 프로그램이 보낸다. 메시지는 브로커에 보관된다(retained).
-7. 체결 프로세스용 Muninn은 호스트를 기다리지 않고 바로 birth를 보낸다. 브리지가 늦게 떴으면 브리지 로그에 `[BRIDGE] subscribed`가 나온 뒤 `java -jar muninn.jar host <mqttUrl> rebirth <group> <edge>`로 Rebirth를 요청한다. 그 전에 브리지가 받은 데이터는 dead-letter로 간다. [게이트]
+6. [게이트] 엣지마다 호스트 상태를 online으로 발행한다. `java -jar muninn.jar host <mqttUrl> state host-<edge> true <지금 시각 밀리초>`를 실행한다. 보낼 이름과 브로커는 배포 폴더의 `site-report.json`에 있는 `hostsToAnnounce`에서 본다. `telemetry` 아래 이름은 설비 신호 브로커로, `commands` 아래 이름은 명령 브로커로 보낸다. 배포 폴더의 모든 Muninn은 이 메시지를 받을 때까지 birth를 보내지 않는다. 이 메시지를 보내는 서비스는 배포 폴더에 없으므로 사람이나 현장의 호스트 프로그램이 보낸다. 메시지는 브로커에 보관된다(retained). 브로커가 보관된 메시지를 잃고 다시 시작했으면 다시 발행한다.
+7. [게이트] 브리지가 늦게 떴어도 데이터를 보내는 엣지에는 Rebirth를 요청하지 않는다. 확인기가 알리면 Muninn이 새 세션을 연다. 확인: `site-report.json`의 `services`에 있는 확인기(`confirm`, `confirm-joining`)마다 로그를 본다. 로그에 `[CONFIRM] reading`과 `[CONFIRM] confirming on`이 있어야 한다. 마지막 `[CONFIRM] confirming on` 뒤에 `[CONFIRM] failed`나 `[CONFIRM] MQTT away`가 없어야 한다. 8번에서 `session-up`이 나오지 않는 디바이스가 있으면 확인기를 먼저 고친다. 그래도 나오지 않으면 `java -jar muninn.jar host <mqttUrl> rebirth <group> <edge>`로 Rebirth를 요청한다. 예외: 아직 보낼 값이 없는 디바이스(체결이 없는 공구의 체결 결과)는 확인기가 알릴 수 없다. 첫 값이 나오면 스스로 회복한다. 그 값도 재전송한다. 바로 확인하려면 Rebirth를 요청한다.
 8. 브리지 로그에 디바이스마다 `[BRIDGE] session session-up <edge> <device>`가 나오고, Heimdall의 `/healthz`가 200인지 확인한다. 파드의 재시작 횟수가 더 늘지 않는지도 확인한다.
 9. Hermod 제어 화면에는 로그인이 없다. Service를 만들지 말고 `kubectl -n yggdrasil port-forward deployment/hermod-api 18090`으로 접속한다.
 
@@ -118,6 +118,15 @@
 - OPC UA 서버가 Heimdall의 인증서만 쓰기를 허락하도록 현장이 서버를 설정해야 한다. 그러기 전에는 다른 클라이언트가 Heimdall을 거치지 않고 쓸 수 있다.
 - Hermod를 노드 둘 이상에서 돌리려면 볼륨 `hermod-plugins`를 `ReadWriteMany`로 바꾼다.
 
+**재전송을 쓸 때**
+
+- 브로커의 `yggdrasil/stored/#`에는 확인기만 발행할 수 있게 접근 권한을 정한다. 확인 메시지에는 인증이 없다. 다른 프로그램이 발행하면 Muninn이 도착하지 않은 값을 도착한 것으로 안다.
+- 확인기가 살아 있는지 본다. 확인기가 멈춰 있으면 브리지가 다시 시작해도 Muninn은 스스로 회복하지 못한다.
+- 값을 보내지 않는 Muninn(체결이 없는 공구의 체결 결과)은 확인기가 알릴 수 없다. 첫 값이 나오면 브리지가 한 번 거부한다. 그 뒤 Muninn이 새 세션을 열어 그 값을 재전송한다.
+- Kafka의 `ot.messages`, `ot.dead-letter`, `joining.messages`, `joining.dead-letter` 보존 기간을 확인기(`muninn-confirm`)의 `--lookback-ms`보다 짧게 두지 않는다. 확인기는 저장된 값과 거부된 값을 모두 읽는다. 배포 도구는 `--lookback-ms`를 1시간과 가장 긴 `storeMaxAge` 가운데 큰 값으로 정한다. 확인기는 시작할 때 이 기간의 기록을 다시 읽는다. 그래서 `storeMaxAge`를 늘리면 시작이 느려진다. 얼마나 느려지는지는 재지 않았다.
+- 디바이스의 정의나 이름을 바꾸거나 `storeMaxAge`, `storeMaxBytes`를 줄이기 전에 보관된 값이 모두 도착했는지 확인한다. 정의가 바뀌면 앞 정의의 값은 재전송하지 않는다. 한도를 줄이면 도착하지 않은 값도 지워질 수 있다. 방법: Muninn을 멈춘다. 그 볼륨을 붙인 파드에서 `java -jar muninn.jar check-store /data/store`를 실행한다. 종료 코드가 0이면 모두 도착했다. [미실행]
+- 브로커를 바꾸거나 보관된 메시지를 지웠으면 호스트 상태를 다시 발행한다.
+
 ## 2. 변경 반영
 
 ### 2.1 먼저 알아 둘 것
@@ -128,11 +137,18 @@
 
 ### 2.2 새 발행본 반영 [게이트]
 
+**적용하기 전에**
+
+- 설비 신호 브로커에서 `DDATA`를 읽는 모든 소비자(Vor, Forseti 브리지, JSON 브리지, 현장 자체 프로그램)가 `is_historical`이 켜진 값을 지금 값으로 쓰지 않는지 확인한다. 하나라도 확인되지 않으면 이 배포 폴더를 적용하지 않는다. 위그드라실의 세 소비자는 기준 버전에서 이 표시를 다룬다. 현장 자체 프로그램은 현장이 확인한다.
+- 준비되지 않은 현장은 통합 저장소의 커밋 `c54a271`에서 배포 도구와 `deploy` 폴더를 꺼내 쓴다. 새 발행본은 그 배포 도구로도 반영할 수 있다. 그동안 그 뒤의 배포 도구 수정과 제품 기준 버전은 받지 못한다. 브리지가 다시 시작하면 사람이 Rebirth를 요청해야 한다.
+- 커밋 `c54a271`이나 그 이전의 배포 도구로 만든 배포 폴더를 쓰던 현장은 적용하기 전에 체결 프로세스용 Muninn의 호스트 상태를 online으로 발행한다. 그전의 Muninn은 호스트를 기다리지 않았다. 보낼 이름은 새 `site-report.json`의 `hostsToAnnounce`에 있다.
+- 브로커에 접근 권한을 두었으면 적용하기 전에 모든 Muninn이 호스트 상태 토픽 `spBv1.0/STATE/host-<edge>`와 `yggdrasil/stored/v1/<edge>/#`를 구독할 수 있게 한다. 체결 프로세스용 Muninn은 명령 브로커에서 이 권한이 필요하다. 권한이 없으면 값을 보관만 하고 보내지 못한다. 보관 한도를 넘으면 오래된 값부터 사라진다.
+
 1. Bifrost에서 새 발행본을 승인하고 발행한다. 확인: `gates mapping verify-head <registry> <stream>`이 종료 코드 0으로 끝난다.
 2. 같은 `site.json`으로 배포 폴더를 다시 만든다.
 3. 사이트 git에서 차이를 읽는다. 바뀐 설비와 정의가 예상과 같은지 본다.
 4. `kubectl apply --server-side -k <폴더>`로 적용한다. 내용이 바뀐 ConfigMap은 새 이름을 얻으므로 그것을 쓰는 파드가 새로 뜬다.
-5. 브리지가 `[BRIDGE] subscribed`를 남긴 뒤, 그보다 먼저 birth를 보낸 엣지에 Rebirth를 요청한다. 확인: 디바이스마다 `[BRIDGE] session session-up`이 나온다.
+5. 데이터를 보내는 엣지에는 Rebirth를 요청하지 않는다. 확인: 브리지 로그에 디바이스마다 `[BRIDGE] session session-up`이 나와야 한다. 2분이 지나도 나오지 않는 디바이스가 있으면 1.5의 7번을 따른다.
 
 **주의**
 
@@ -248,7 +264,7 @@ head가 만료되면 제품마다 다르게 움직인다.
 
 | 변경 항목 | 순서와 주의 |
 | --- | --- |
-| Q-wire v2(재전송) | Vor와 Forseti 브리지를 먼저 올리고, 그다음 Muninn의 `--reconnect`와 `--store`를 적용한다. 지키지 않으면 재전송된 옛 값을 지금 값으로 읽는다. |
+| Q-wire v2(재전송) | 설비 신호를 읽는 소비자(Vor, Forseti 브리지, JSON 브리지, 현장 자체 프로그램)를 먼저 올린다. 그다음 Muninn의 `--reconnect`와 `--store`를 적용한다. 현장 자체 프로그램은 현장이 확인한다. 순서를 지키지 않으면 재전송된 옛 값을 지금 값으로 읽는다. 배포 도구가 만든 배포 폴더는 재전송을 항상 켠다. |
 | Q-wire v3(대체 시각과 빠진 멤버) | JSON 브리지, Vor, Forseti 브리지를 먼저 올린다. 지키지 않으면 읽은 시각을 설비 시각으로 읽는다. 아직 초안이며 Muninn에 구현되지 않았다. |
 | Q-wire event v2(체결 결과) | 소비자를 모두 올리고, 브리지에 새 디바이스와 정의 해시를 등록하고 Forseti의 routing에 넣은 뒤, 마지막에 Muninn의 `--joining-results`를 켠다. 지키지 않으면 체결 결과를 현재 값으로 읽는다. |
 | birth 번호 | 최신 Muninn은 기본으로 보낸다. 받는 쪽을 기다리지 않아도 된다. JSON 브리지가 어떤 엣지에 번호를 요구하도록 바꾼 뒤에는 그 엣지의 Muninn에서 번호를 끄지 않는다. |
@@ -262,8 +278,8 @@ head가 만료되면 제품마다 다르게 움직인다.
 2. `site.json`의 `telemetry.definitions`에 그 설비가 쓰는 정의가 있는지 본다. 없으면 도구가 설비 이름과 함께 거부한다.
 3. `telemetry.routing`을 쓰면 그 파일에도 넣는다. 파일과 발행본의 디바이스가 다르면 도구가 거부한다.
 4. 명령을 받는 설비면 Heimdall 정책에 규칙을 더한다. [미실행]
-5. 배포 폴더를 다시 만들어 2.2의 3번부터 5번까지를 그대로 실행한다. 기존 엣지에도 Rebirth를 요청한다.
-6. 새 엣지에 호스트 상태를 online으로 발행하며, 새 Muninn은 그때까지 `waiting for host`를 남기고 기다린다. 브리지 로그에 새 디바이스의 `session-up`이 나오는지 확인한다.
+5. 배포 폴더를 다시 만든다. 이어서 2.2의 3번부터 5번까지 실행한다. 이때 5번에서는 원래 있던 디바이스만 확인한다. 새 디바이스는 아직 올라오지 않는다.
+6. 새 엣지의 호스트 상태를 online으로 발행한다. 새 Muninn은 그때까지 `waiting for host`를 남기고 기다린다. 확인: 브리지 로그에 새 디바이스의 `session-up`이 나와야 한다. `ot.messages`에 그 디바이스의 값이 들어와야 한다.
 
 - 엣지 하나에는 디바이스 하나만 둔다.
 
@@ -273,7 +289,7 @@ head가 만료되면 제품마다 다르게 움직인다.
 
 ### 3.5 소비자를 나중에 붙일 때
 
-- Vor는 아무것도 발행하지 않으며 birth를 받기 전에는 `no-sample`로 답한다. 실행 중인 엣지에 붙였으면 Rebirth를 요청한다. Forseti 브리지도 스스로 요청하지 않는다.
+- Vor는 아무것도 발행하지 않는다. birth를 받기 전에는 `no-sample`로 답한다. 실행 중인 엣지에 Vor를 붙였으면 Rebirth를 요청한다. 확인기는 브리지가 받은 것만 안다. Vor가 birth를 받지 못한 것은 알리지 않는다. Forseti 브리지도 스스로 Rebirth를 요청하지 않는다.
 
 ### 3.6 공구의 작업 횟수를 쓸 때
 
@@ -326,9 +342,9 @@ Sindri의 `checks <incident>`는 공구가 마지막으로 합격한 점검과 �
 
 | 보이는 것 | 뜻 | 저절로 풀리는가 | 사람이 할 일 |
 | --- | --- | --- | --- |
-| `[BRIDGE] failed`와 종료 코드 1 | Kafka 쓰기 실패 등이다. `--reconnect true`여도 Kafka 실패는 브리지를 끝낸다. | 쿠버네티스가 다시 띄운다. | Kafka를 복구하고, 다시 뜬 뒤 엣지마다 Rebirth를 요청한다. |
-| `ot.dead-letter`에 데이터가 쌓임 | 브리지가 그 엣지의 birth를 받지 못했다. 시작이 늦었거나 연결이 끊겼던 경우다. | 다음 birth가 오면 풀린다. Muninn과 `muninn-confirm`이 `--confirm` 구성으로 실행 중이면 스스로 새 세션을 연다. | 엣지에 Rebirth를 요청한다. |
-| `[BRIDGE] no-birth` 줄의 `state`가 `open` | 그 엣지에 유효한 birth가 없어 브리지가 데이터를 거부한다. 줄에 거부 건수와 디바이스 이름이 나온다. 첫 거부 뒤 15초에 나오고 5분마다 다시 나온다. | 다음 birth가 오면 풀린다. 이때 `end`가 `birth`인 줄이 나온다. | 엣지에 Rebirth를 요청하고 `end`가 `birth`인 줄을 확인한다. |
+| `[BRIDGE] failed`와 종료 코드 1 | Kafka 쓰기 실패 등이다. `--reconnect true`여도 Kafka 실패로 브리지가 끝난다. | 쿠버네티스가 브리지를 다시 띄운다. Kafka와 확인기가 돌아와 새 확인이 도착하면 Muninn이 보관 중인 값을 재전송한다. | 보관 한도(`storeMaxAge`, `storeMaxBytes`)를 넘기 전에 Kafka를 복구한다. 시간이나 용량 가운데 하나라도 넘긴 값은 오래된 것부터 사라진다. 사라진 값은 되살릴 수 없다. |
+| `ot.dead-letter`나 `joining.dead-letter`에 데이터가 쌓인다. | 사유(`reason`)가 `birthless`나 `missing-birth`이면 브리지가 그 엣지의 birth를 받지 못한 것이다. 브리지 시작이 늦었거나 연결이 끊겼던 경우다. | 이 두 사유는 확인기가 실행 중이면 Muninn이 새 세션을 열고 재전송해 풀린다. 확인기가 멈춰 있거나 사유가 다르면 풀리지 않는다. | 사유를 확인한다. 두 사유이면 그 브리지의 확인기가 실행 중인지 본다(`ot`는 `confirm`, `joining`은 `confirm-joining`). 재전송을 쓰지 않는 Muninn이면 Rebirth를 요청한다. 다른 사유는 따로 조사한다. |
+| `[BRIDGE] no-birth` 줄의 `state`가 `open` | 그 엣지에 유효한 birth가 없어 브리지가 데이터를 거부한다. 줄에 거부 건수와 디바이스 이름이 나온다. 첫 거부 뒤 15초에 나온다. 그 뒤 5분마다 다시 나온다. | 확인기가 실행 중이면 Muninn이 새 birth를 보내 풀린다. 이때 `end`가 `birth`인 줄이 나온다. | 그 브리지의 확인기가 실행 중인지 먼저 본다. 확인기가 실행 중인데도 계속되면 엣지에 Rebirth를 요청한다. 그 뒤 `end`가 `birth`인 줄을 확인한다. |
 | `[BRIDGE] no-birth` 줄의 `refused`가 0 | 브리지가 연결을 잃었다 되찾은 뒤 그 엣지에서 아무것도 오지 않는다. 한 번만 나온다. | 엣지가 birth를 보내면 풀린다. | 그 엣지의 Muninn이 살아 있는지 확인한다. 살아 있으면 Rebirth를 요청한다. |
 | `[BRIDGE] refused` 줄 | birth가 있는 엣지의 메시지 일부를 거부했다. 건수일 뿐 고장 판정이 아니다. 늦게 도착한 메시지일 수도 있고, 엣지의 birth 번호가 뒤로 돌아갔을 수도 있다. 브리지는 둘을 구분하지 못한다. | 늦은 메시지였다면 줄이 더 나오지 않는다. | 5분마다 계속 나오거나 `reasons`에 `NBIRTH`가 있으면 엣지의 세션 저장소를 옛 사본으로 복원했는지 확인한다. |
 | `[BRIDGE] lines-dropped`, `notices-full`, `notices-missed` 줄 | `lines-dropped`는 로그를 읽는 쪽이 느려 줄을 버렸을 때 나온다. `notices-full`은 따라가는 엣지가 1,000개를 넘었을 때 나온다. `notices-missed`는 그동안 세지 못한 거부 건수다. 기록과 재연결에는 영향이 없다. | 여유가 생기면 풀린다. | 그 시간의 거부는 `ot.dead-letter`에서 센다. |
@@ -417,7 +433,7 @@ Sindri의 `checks <incident>`는 공구가 마지막으로 합격한 점검과 �
 | --- | --- | --- |
 | `--registry-outage-limit`(최신 Muninn) | 제한 없음. 승인 파일을 읽지 못해도 수집을 계속한다. | 승인을 확인하지 못하면 멈춰야 하는 현장 |
 | `--hierarchy-floor`(Muninn) | 꺼짐(배포 폴더는 `/data/head-floor.json`으로 켬) | 레지스트리에 직접 붙여 쓰는 현장은 켠다. |
-| `--store-max-age`, `--store-max-bytes`(Muninn, `--reconnect`와 `--store`를 쓸 때) | 직접 적어야 한다. 시작값은 `30m`과 `8388608`이다. 10분 끊김과 1초 주기를 가정한 값이며 현장에서 재지 않았다. | 더 오래 끊기거나 멤버가 많은 현장 |
+| `storeMaxAge`, `storeMaxBytes`(`site.json`의 `telemetry`, `joiningProcess`, `joiningResults`). 직접 실행할 때는 `--store-max-age`, `--store-max-bytes`를 적어야 한다. | `30m`, `8388608`. 10분 끊김과 1초 주기를 가정한 값이다. 현장에서 재지 않았다. | 더 오래 끊기거나 멤버가 많은 현장에서 바꾼다. `storeMaxBytes`가 `65536`보다 작거나 볼륨의 절반(설비 신호와 체결 프로세스 `33554432`, 체결 결과 `536870912`)보다 크면 배포 도구가 거부한다. 쓰인 값은 `site-report.json`의 `resending`에 나온다. 늦게 도착한 값을 판정에 쓰려면 Forseti 규칙의 허용 지연(`allowedLatenessMs`)도 함께 본다. |
 | `--detect-margin`(Muninn) | 150초 | 호스트의 MQTT keepalive가 60초보다 길면 늘린다. |
 | 브로커의 `max-queue-size` | 시작값 200,000. 브리지 하나에 엣지 약 240개까지를 가정한 값이다. | 엣지가 더 많은 현장 |
 | head 만료 | 90일 | 두 사람이 모이는 주기에 맞춘다. |
@@ -437,6 +453,7 @@ Sindri의 `checks <incident>`는 공구가 마지막으로 합격한 점검과 �
 | 체결 결과 수집(`--joining-results`)을 생산에 쓰기 | 시험용이다. 공개 시뮬레이터로만 시험했다. |
 | 공구 작업 횟수를 Muninn으로 수집 | 기능이 없다. 점검할 때 직접 읽는 시험용 도구만 있다. |
 | 수집한 값을 설비 제어나 인터록에 쓰기 | 설계 목적이 아니다. |
+| 설비 신호 브로커에 `is_historical`을 다루지 않는 소비자가 있는 구성 | 커밋 `c54a271`보다 새 배포 도구로 만든 배포 폴더를 쓰지 않는다. 재전송된 옛 값을 지금 값으로 읽는다. |
 | 설비 신호와 체결 프로세스를 같은 MQTT 브로커로 보내기 | Forseti 브리지는 연결한 브로커의 모든 데이터를 기록한다. 같은 브로커를 쓰면 설비 신호가 `joining.messages`에도, 체결 프로세스가 `ot.messages`에도 들어간다. 배포 도구는 호스트와 포트가 같은 두 주소를 거부한다. 이름이나 포트만 다른 같은 브로커는 도구가 구별하지 못하므로 사람이 확인한다. |
 | 브로커 클러스터, 다른 브로커로 이어 주는 브리지, 공유 구독 | JSON 브리지가 전제하지 않는다. |
 | JSON 브리지에 Muninn이 아닌 엣지를 잇기 | 재시작 앞뒤 메시지의 시각 차이가 5ms보다 큰지 먼저 재야 한다. |

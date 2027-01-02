@@ -98,13 +98,13 @@ class E26(e25.E25):
         """Nobody selects a program in this run."""
 
     def results_up(self):
-        """What tells the Muninn at the tool that a sample is in Kafka. It keeps a sample until then, and longer."""
-        self.start("confirm", "[CONFIRM]", "java", "-Xmx256m", "-jar", self.jar["confirm"], "--kafka", self.servers, "--mqtt", self.telemetry, "--lookback-ms", "3600000")
+        """What tells each Muninn that a sample is in Kafka. It keeps a sample until then, and longer."""
+        self.confirmer("confirm", self.telemetry, "ot")
 
     def feed(self, edge, device, *more):
         if device == TOOL:
-            self.tool = (edge, device, *more, "--reconnect", "--store", self.work / "store", "--store-max-bytes", "50000000", "--store-max-age", "1h", "--confirm")
-            super().feed(*self.tool, broker=self.relay.url)
+            self.tool = edge, device, *more
+            super().feed(*self.tool, broker=self.relay.url, kept=("50000000", "1h"))
         else:
             super().feed(edge, device, *more)
 
@@ -128,7 +128,7 @@ class E26(e25.E25):
         at(CUT[0], "cut", self.relay.cut)
         at(CUT[1], "restored", self.relay.restore)
         at(STOPPED[0], "killed", kill)
-        at(STOPPED[1], "startedAgain", lambda: super(E26, self).feed(*self.tool, broker=self.relay.url))
+        at(STOPPED[1], "startedAgain", lambda: super(E26, self).feed(*self.tool, broker=self.relay.url, kept=("50000000", "1h")))
 
     def story(self):
         steps = self.steps = {}
@@ -194,6 +194,8 @@ def check(a, folder):
         "the-oracle-agrees": (compared["outcome"], compared["accepted"], compared["differences"], compared["oracleDigestMismatches"]) == ("equal", True, 0, 0)
             and compared["cuts"] == compared["cutsCompared"] > 0 and compared["groundTruth"]["ok"] is True,
         "no-message-was-refused": captured["rates"]["rejected"] == 0 and captured["counts"]["ot.dead-letter"] == 0,
+        "every-number-of-the-others-arrived-the-first-time": e25.only_again(e25.messages(folder), but=(TOOL,)) == {},
+        "no-message-of-the-others-was-lost-on-the-way": e25.gaps(e25.messages(folder, "ot.sessions"), but=(TOOL,)) == [],
         "the-lineage-holds": lineage.code == 0,
     }
 

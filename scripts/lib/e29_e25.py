@@ -11,7 +11,7 @@ class E25(cluster.Services, e25.E25):
     """E25's line 2: Heimdall, the bridges, the Muninns and the confirmer in the cluster, from the folder that scripts/site_deployment.py makes of deploy/line2/site.json."""
 
     manifests = {"heimdall": ("line2", "heimdall"), "bridge": ("line2", "bridge-telemetry"), "bridge-joining": ("line2", "bridge-joining"),
-                 "confirm": ("line2", "confirm"), **{f"muninn-{n}": ("line2", f"muninn-{n}") for n in (
+                 "confirm": ("line2", "confirm"), "confirm-joining": ("line2", "confirm-joining"), **{f"muninn-{n}": ("line2", f"muninn-{n}") for n in (
                      "line2-station1", "line2-station1-nutrunner1", "line2-station1-nutrunner2", "line2-station2", "line2-station3", "joining-management", "results")}}
     # A bridge stops on SIGTERM here, and one that lives for months has to find its broker again.
     dropped = {n: ("--stop-file", "--run-record") for n in ("bridge", "bridge-joining")}
@@ -27,8 +27,10 @@ class E25(cluster.Services, e25.E25):
 
     def places(self):
         return {self.registry: "/site/registry", self.definitions: "/site/definitions", self.work / "ledger": "/data/ledger", self.work / "edge-pki": "/site/identity",
-                self.work / "trust": "/site/trust", self.work / "results-store": "/data/store", self.work / "pins-bridge.json": "/release/pins.json",
-                self.work / "joining-devices.json": "/release/joining-devices.json", self.routing: "/release/routing.json", self.intake: "/release/joining-intake.json"}
+                self.work / "trust": "/site/trust", self.work / "pins-bridge.json": "/release/pins.json",
+                self.work / "joining-devices.json": "/release/joining-devices.json", self.routing: "/release/routing.json", self.intake: "/release/joining-intake.json",
+                **{self.work / f"store-{n}": "/data/store" for n in (*(f"feed-{x}" for x in ("joining-management", "results")), *(
+                    k.removeprefix("muninn-") for k in self.manifests if k.startswith("muninn-line2-")))}}
 
     def overlay(self, name, line):
         """Heimdall starts before the rules of the line are published, and everything else after: two runs of the tool, as at a site with a new release."""

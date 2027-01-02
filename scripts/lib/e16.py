@@ -358,8 +358,8 @@ def main():
             (f"{i}/JoiningProcessManagement.{tag}", "explained") for i in (1, n) for tag in ("SelectedJoiningProcessId", "SelectionCount")),
         "the-edge-ledger-is-whole": "COMPLETE" in whole_ledger and "NOT" not in whole_ledger and manifest["ledgerEnds"] == [{"group": GROUP, "edge": EDGE, "end": "sealed"}],
         "the-release-becomes-a-deployment-of-the-whole-line": made["services"] == sorted([
-            "heimdall", "bridge-telemetry", "bridge-joining", *(f"muninn-joining-l3-n{i}" for i in range(1, n + 1)),
-            *(f"muninn-{STREAM}-l3-station{(i + 1) // 2}-l3-n{i}" for i in range(1, n + 1))]) and kinds.count("StatefulSet") == 2 * n + 1 and kinds.count("Deployment") == 2,
+            "heimdall", "bridge-telemetry", "bridge-joining", "confirm", "confirm-joining", *(f"muninn-joining-l3-n{i}" for i in range(1, n + 1)),
+            *(f"muninn-{STREAM}-l3-station{(i + 1) // 2}-l3-n{i}" for i in range(1, n + 1))]) and kinds.count("StatefulSet") == 2 * n + 1 and kinds.count("Deployment") == 4,
         "the-api-server-has-room-for-every-object": largest < 1 << 20,
         "a-lost-entry-is-named": "command.ledger.behind-head" in cut_ledger,
     }
