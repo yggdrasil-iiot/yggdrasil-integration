@@ -19,13 +19,17 @@ its own folder.
                           With both: policy: a policy.json in place of the one in the registry; settings: further environment of
                           Heimdall; acceptLoss: why entries of the ledger are gone for good, for the next time it is sealed
   telemetry               stream, group, periodMs; definitions: "<semantic definition>@<version>" to "<definition>@<version>";
-                          routing: the bridge's routing file
+                          routing: the bridge's routing file; storeMaxBytes, storeMaxAge
   joiningProcess          definition, periodMs, name: one reader for each tool that takes a joining process.
-                          "{equipment}" in the name stands for the tool
+                          "{equipment}" in the name stands for the tool; storeMaxBytes, storeMaxAge
   joiningResults          definition, equipment, mapping, name, periodMs, storeMaxBytes, storeMaxAge
   hermod                  recipe: "<recipe>@<version>" in the registry; principal: whose key it signs its commands with;
                           workers, controlPlanes: how many of each, 1 if it says nothing; events: true to publish the runs over
                           MQTT; settings: further environment of "worker" and "api"
+
+Every Muninn keeps what it reads on its volume and sends it again until it is in Kafka. storeMaxAge (30m) and storeMaxBytes (8388608) say
+how much it keeps: what is older or more is gone if it has not arrived by then. Each waits until its host is online, and a person says
+so at the broker: hostsToAnnounce in the report has the names.
 
 Everything that is wrong is reported at once, and then nothing is written. <out> is a folder of its own that a site can keep in
 git: it has a copy of the manifests it builds on, and the same input gives the same bytes. An earlier <out> of this tool is
@@ -61,12 +65,19 @@ KEYS = {  # what a site file may say: True for what it has to
     "network": {"plant": False, "mqtt": False, "kafka": False, "database": False, "temporal": False},
     "images": {"heimdall": False, "muninn": False, "bridge": False, "confirm": False, "hermod": False},
     "commandGate": {"stream": False, "certificates": False, "group": False, "edge": False, "anyServer": False, "policy": False, "settings": False, "acceptLoss": False},
-    "telemetry": {"stream": True, "group": True, "periodMs": True, "definitions": True, "routing": False},
-    "joiningProcess": {"definition": True, "periodMs": True, "name": True},
-    "joiningResults": {"definition": True, "equipment": True, "mapping": True, "name": True, "periodMs": True, "storeMaxBytes": True, "storeMaxAge": True},
+    "telemetry": {"stream": True, "group": True, "periodMs": True, "definitions": True, "routing": False, "storeMaxBytes": False, "storeMaxAge": False},
+    "joiningProcess": {"definition": True, "periodMs": True, "name": True, "storeMaxBytes": False, "storeMaxAge": False},
+    "joiningResults": {"definition": True, "equipment": True, "mapping": True, "name": True, "periodMs": True, "storeMaxBytes": False, "storeMaxAge": False},
     "hermod": {"recipe": True, "principal": True, "workers": False, "controlPlanes": False, "events": False, "settings": False},
 }
 TEXTS = {"addresses": tuple(ADDRESSES), "images": tuple(KEYS["images"]), "commandGate": ("stream", "group", "edge", "policy", "acceptLoss"), "hermod": ("recipe", "principal")}
+
+# What Muninn keeps of its samples: if the site file does not say it, and at most, by the size of its volume. It writes before it deletes,
+# and deletes an eighth at a time, so half of a volume is the most.
+KEPT_AGE, KEPT_BYTES, KEPT_AT_LEAST = "30m", 8_388_608, 65_536
+VOLUMES = {"64Mi": 33_554_432, "1Gi": 536_870_912}
+UNITS = {"ms": 1, "s": 1000, "m": 60_000, "h": 3_600_000, "d": 86_400_000}
+LOOKBACK = 3_600_000  # a confirmer reads at least this much of Kafka again when it starts, and never less than a Muninn keeps
 
 
 def sha(content, algorithm="sha256"):
@@ -171,6 +182,7 @@ class Site:
         self.home, self.problems, self.workloads, self.notes = path.resolve().parent, [], {}, {}
         self.given = read(path)
         self.release, self.definitions, self.streams, self.edge, self.certificates = {}, {}, {}, None, {}
+        self.kept, self.hosts, self.keeping = {}, {}, {}  # by broker: how long its Muninns keep a sample, and whom they wait for; by part: what it says
         self.keys("", self.given)
         for part in KEYS:
             if part and part in self.given:
@@ -186,6 +198,7 @@ class Site:
         self.telemetry()
         self.joining_process()
         self.joining_results()
+        self.confirmers()
         self.hermod()
         self.network()
         self.pack()
@@ -218,8 +231,9 @@ class Site:
 
     def broker(self, name):
         """The host and the port of an MQTT address, to see whether two are the same. Two names of one broker look different here."""
+        text = str(self.addresses.get(name) or "")
         try:
-            url = urllib.parse.urlsplit(str(self.addresses.get(name) or ""))
+            url = urllib.parse.urlsplit(text if "//" in text else f"//{text}")
             return url.hostname and (url.hostname.rstrip("."), url.port or (8883 if url.scheme in ("ssl", "tls", "mqtts") else 1883))
         except ValueError:
             return None
@@ -343,7 +357,33 @@ class Site:
         self.add(name, "muninn", "StatefulSet", "muninn", name, {"args": ["feed", "/site/definitions", ref, version, self.address("plant", "PLANT_URL"), namespace, node,
                  broker, group, edge, "--hierarchy", "/site/registry/mappings", stream, equipment, "--session", str(period), *more, "--hierarchy-floor", "/data/head-floor.json"]}, **container)
 
+    def resends(self, part, broker, host, volume="64Mi"):
+        """The arguments of a Muninn that keeps its samples until they are in Kafka. Muninn and the confirmer refuse what is refused here."""
+        given = self.given[part]
+        age, most = given.get("storeMaxAge", KEPT_AGE), given.get("storeMaxBytes", KEPT_BYTES)
+        found = re.fullmatch(r"([1-9][0-9]{0,8})(ms|s|m|h|d)", age) if isinstance(age, str) else None
+        ms = int(found[1]) * UNITS[found[2]] if found else 0
+        if not found or ms >= 10**16:
+            self.wrong(f"{part}.storeMaxAge: a duration such as 30m, 12h or 7d expected")
+        if type(most) is not int or not KEPT_AT_LEAST <= most <= VOLUMES[volume]:
+            self.wrong(f"{part}.storeMaxBytes: a number from {KEPT_AT_LEAST} to {VOLUMES[volume]} expected, half of the volume of {volume}")
+        self.kept.setdefault(broker, []).append(ms)
+        self.hosts.setdefault(broker, []).append(host)
+        self.keeping[part] = {"storeMaxAge": age, "storeMaxBytes": most}
+        return ["--reconnect", "--primary-host", host, "--store", "/data/store", "--store-max-bytes", str(most), "--store-max-age", str(age), "--confirm"]
+
+    def confirmers(self):
+        """What tells the Muninns of a broker which samples are in Kafka: one for each bridge, because it reads the topics of that bridge."""
+        for broker, name, suffix, url, topics in (("telemetry", "confirm", None, "$(TELEMETRY_URL)", "ot"), ("commands", "confirm-joining", "joining", "$(MQTT_URL)", "joining")):
+            if broker in self.kept:
+                self.add(name, "confirm", "Deployment", "confirm", suffix, {"args": ["--kafka", "$(KAFKA)", "--mqtt", url, "--lookback-ms", str(max([LOOKBACK, *self.kept[broker]])),
+                         "--messages-topic", f"{topics}.messages", "--dead-letter-topic", f"{topics}.dead-letter", "--client-id", f"muninn-{name}"]},
+                         labels={"app.kubernetes.io/name": name} if suffix else None)  # confirm selects its pods by this name alone
+        if self.kept:
+            self.notes.update(resending=self.keeping, hostsToAnnounce={b: sorted(h) for b, h in self.hosts.items()})
+
     def bridge(self, name, suffix, arguments, **container):
+        self.kept.setdefault("commands" if suffix == "joining" else "telemetry", [])  # a bridge without a reader has its confirmer too
         self.add(name, "bridge", "Deployment", "bridge", suffix, {"args": ["--mqtt", *arguments, "--reconnect", "true"], **container})
 
     def telemetry(self):
@@ -363,7 +403,7 @@ class Site:
             device = release.path(equipment)
             edge = device.partition(":")[2].replace(":", "-")
             self.reader(edge, read_as[semantic], *node, self.address("telemetry", "TELEMETRY_URL"), given["group"], edge, given["stream"], equipment, given["periodMs"],
-                        "--primary-host", f"host-{edge}")
+                        *self.resends("telemetry", "telemetry", f"host-{edge}"))
             self.pins[device] = self.definitions[read_as[semantic]]
         for semantic, equipment in unknown.items():
             self.wrong(f"telemetry.definitions: nothing for {semantic}, which {len(equipment)} equipment has, {equipment[0]} first")
@@ -396,7 +436,7 @@ class Site:
             name = given["name"].replace("{equipment}", equipment)
             namespace, _, node = binding["method"]["objectNodeId"].removeprefix("nsu=").partition(";s=")
             self.reader(name, given["definition"], namespace, node, self.address("commands", "MQTT_URL"), binding["command"]["group"], f"feed-{name}", gate["stream"], equipment,
-                        given["periodMs"])
+                        given["periodMs"], *self.resends("joiningProcess", "commands", f"host-feed-{name}"))
         self.bridge("bridge-joining", "joining", [self.address("commands", "MQTT_URL"), "--kafka", self.address("kafka", "KAFKA"), "--client-id", "joining-bridge",
                     *(x for t in ("messages", "sessions", "dead-letter") for x in (f"--{t}-topic", f"joining.{t}"))])
 
@@ -417,11 +457,9 @@ class Site:
         if device in self.pins:
             self.wrong(f"joiningResults.equipment: {given['equipment']} is already read for its signals")
         self.reader(given["name"], given["definition"], "-", "-", self.address("telemetry", "TELEMETRY_URL"), self.given["telemetry"]["group"], edge, stream, given["equipment"],
-                    given["periodMs"], "--reconnect", "--primary-host", f"host-{edge}", "--store", "/data/store", "--store-max-bytes", str(given["storeMaxBytes"]),
-                    "--store-max-age", str(given["storeMaxAge"]), "--confirm", "--joining-results", "/release/joining-intake.json",
+                    given["periodMs"], *self.resends("joiningResults", "telemetry", f"host-{edge}", "1Gi"), "--joining-results", "/release/joining-intake.json",
                     spec={"volumeClaimTemplates": [{"metadata": {"name": "data"}, "spec": {"accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "1Gi"}}}}]})
         self.pins[device], self.result_device = self.definitions[given["definition"]], device
-        self.add("confirm", "confirm", "Deployment", "confirm", None, None)
 
     def hermod(self):
         given = self.given.get("hermod")
@@ -456,8 +494,8 @@ class Site:
         if not isinstance(given.get("events", False), bool):
             self.wrong("hermod.events: true or false expected")
 
-    def add(self, name, base, kind, workload, suffix, container, spec=None, components=()):
-        """A folder with one service. `suffix` tells several of the same base apart."""
+    def add(self, name, base, kind, workload, suffix, container, spec=None, components=(), labels=None):
+        """A folder with one service. `suffix` tells several of the same base apart, and so do `labels` instead of the usual one."""
         full = f"{workload}-{suffix}" if suffix else workload
         if not re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?", full) or len(full) > 52:  # a StatefulSet puts 11 characters into a label of 63
             self.wrong(f"{name}: {full} cannot be the name of a workload: small letters, digits and hyphens, 52 at most")
@@ -467,7 +505,7 @@ class Site:
         if components:
             content.update(components=[f"../../base/{c}" for c in components])
         if suffix:
-            content.update(nameSuffix=f"-{suffix}", labels=[{"pairs": {"app.kubernetes.io/instance": suffix}, "includeSelectors": True}])
+            content.update(nameSuffix=f"-{suffix}", labels=[{"pairs": labels or {"app.kubernetes.io/instance": suffix}, "includeSelectors": True}])
         self.workloads[name] = {"base": base, "name": full, "kustomization": content, "patch": {
             "apiVersion": "apps/v1", "kind": kind, "metadata": {"name": workload},
             "spec": {"template": {"spec": {"containers": [{"name": workload, **container}] if container else []}}, **(spec or {})}}}
@@ -524,7 +562,7 @@ class Site:
         content = {"registry.tgz": archive(files)}
         if self.definitions:
             content["definitions.tgz"] = archive(tree(self.home / self.given.get("definitions", "")))
-        if self.pins:
+        if self.pins or "bridge-telemetry" in self.workloads:  # which reads the file also when it has no pin
             content["pins.json"] = (json.dumps(self.pins, indent=2) + "\n").encode()
         if self.routed:
             content["routing.json"] = self.routed

@@ -557,6 +557,8 @@ E29는 다른 게이트의 이야기와 검사를 그대로 두고, 서비스만
 | `deploy/images` | Dockerfile |
 | `deploy/test` | 게이트용 클러스터 설정 |
 
+배포 도구(`scripts/site_deployment.py`)가 만드는 배포 폴더에서는 모든 Muninn이 값을 보관했다가 Kafka 저장이 확인될 때까지 다시 보낸다. 배포 폴더에는 브리지마다 확인기(`muninn-confirm`)가 하나씩 있다.
+
 Heimdall과 Muninn은 레지스트리를 압축 파일로 받아 스스로 서명을 확인한다. Hermod의 제어 화면에는 로그인이 없다. 그래서 파드 안에서만 듣고 Service를 두지 않는다. 접속할 때는 `kubectl port-forward`를 쓴다.
 
 게이트는 배포 파일을 적용하기 전에 그 인자와 환경 변수를 원래 게이트가 서비스를 띄우는 값과 비교한다. 값이 다르면 멈춘다.
@@ -598,7 +600,7 @@ bash scripts/run-e29.sh e23   # 또는 e25, e27, restart, procedures, several
 `procedures`는 [운영 절차서](docs/OPERATIONS.md)의 절차 네 개를 라인 2에서 차례로 실행하고 아래 항목을 검사한다.
 
 - 볼륨이 없던 이전 폴더의 Muninn을 새 폴더로 바꾼다. StatefulSet을 지우지 않으면 Kubernetes가 거부하고, 지우면 모든 디바이스가 다시 올라오며 체결 결과를 받는 Muninn의 볼륨은 그대로 남는다.
-- 체결 프로세스의 브리지를 Muninn보다 늦게 띄운다. birth를 받지 못한 데이터는 dead-letter로 가고, Rebirth를 요청하면 데이터가 들어온다.
+- 브리지 둘을 차례로 강제로 끝낸다. 값을 보내는 디바이스는 사람 없이 새 세션으로 올라온다. 거부됐던 번호까지 모두 Kafka에 도착한다. 확인기(`muninn-confirm`)가 없으면 새 세션으로 올라오지 않는다. 데이터는 dead-letter에 남는다. 이때 사람이 Rebirth를 요청하면 올라온다.
 - 새 발행본을 승인하고 발행해 적용한다. 발행본을 쓰는 파드가 모두 새로 뜨고, 모든 디바이스가 올라오며, 모든 Muninn이 새 head를 기록한다.
 - 설비 하나를 더할 때 routing 파일에 없으면 도구가 거부한다. 새 Muninn은 호스트가 online이 될 때까지 기다리고, 그 뒤 값이 Kafka에 들어온다.
 

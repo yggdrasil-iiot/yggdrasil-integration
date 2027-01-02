@@ -156,7 +156,7 @@ class E33(e25.E25):
         self.results_up()
         devices = [*((e, d) for e, d, *_ in edges), *self.results]
         for edge, _ in devices:
-            self.java("muninn", "host", self.telemetry, "state", f"host-{edge}", "true", str(int(time.time() * 1000)))
+            self.online(self.telemetry, edge)
         self.wait(lambda: all(f"[BRIDGE] session session-up {e} {d}" in (self.work / "bridge.log").read_text(encoding="utf-8") for e, d in devices),
                   "the feeds are not up", 60)
 
@@ -308,6 +308,8 @@ def check(a, folder):
             and compared["cuts"] == compared["cutsCompared"] > 0 and compared["groundTruth"]["ok"] is True
             and compared["keysAtLastCut"]["forseti.joining-results"] == len(e25.joining_rows(folder)),
         "no-message-was-refused": captured["rates"]["rejected"] == 0 and captured["counts"]["ot.dead-letter"] == 0 and captured["counts"]["ot.messages"] > 1000,
+        "every-number-arrived-the-first-time": e25.only_again(e25.messages(folder)) == {},
+        "no-message-was-lost-on-the-way": e25.gaps(e25.messages(folder, "ot.sessions")) == [],
         "the-lineage-holds": lineage.code == 0,
     }
 

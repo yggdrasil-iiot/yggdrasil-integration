@@ -201,24 +201,36 @@ class E25(e21.E21):
         self.results_up()
         devices = [*((e, d) for e, d, *_ in edges), *self.results]
         for edge, _ in devices:
-            self.java("muninn", "host", self.telemetry, "state", f"host-{edge}", "true", str(int(time.time() * 1000)))
+            self.online(self.telemetry, edge)
         self.wait(lambda: all(f"[BRIDGE] session session-up {e} {d}" in (self.work / "bridge.log").read_text(encoding="utf-8") for e, d in devices),
                   "the feeds are not up", 60)
         # Forseti's preflight knows its own two placements only; the recorder refuses a capture that does not fit the scenario.
 
-    def feed(self, edge, device, ref, version, ns, node, instance, *more, broker=None):
+    def resends(self, edge, most="8388608", age="30m"):
+        """The arguments of a Muninn that keeps what it reads until it is in Kafka."""
+        return ("--reconnect", "--primary-host", f"host-{edge}", "--store", self.work / f"store-{edge}", "--store-max-bytes", most, "--store-max-age", age, "--confirm")
+
+    def confirmer(self, name, broker, topics):
+        """What tells the Muninns of a broker what the bridge beside it has written to Kafka."""
+        self.start(name, "[CONFIRM]", "java", "-Xmx256m", "-jar", self.jar["confirm"], "--kafka", self.servers, "--mqtt", broker, "--lookback-ms", "3600000",
+                   "--messages-topic", f"{topics}.messages", "--dead-letter-topic", f"{topics}.dead-letter", "--client-id", f"muninn-{name}")
+
+    def online(self, broker, edge):
+        """Says that the host is there, as a person does. Until then Muninn sends nothing."""
+        self.java("muninn", "host", broker, "state", f"host-{edge}", "true", str(int(time.time() * 1000)))
+
+    def feed(self, edge, device, ref, version, ns, node, instance, *more, broker=None, kept=()):
         self.start(f"muninn-{edge}", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, ref, version,
                    self.opcua, ns, node, broker or self.telemetry, self.group, edge, "--hierarchy", self.registry / "mappings", self.stream, instance, "--session", self.period,
-                   "--primary-host", f"host-{edge}", *more)
+                   *self.resends(edge, *kept), *more)
 
     def results_up(self):
-        """The Muninn that subscribes to the tool's results, and what tells it that a result is in Kafka: until then it keeps it on disk."""
-        self.start("confirm", "[CONFIRM]", "java", "-Xmx256m", "-jar", self.jar["confirm"], "--kafka", self.servers, "--mqtt", self.telemetry, "--lookback-ms", "3600000")
+        """The Muninn that subscribes to the tool's results, and what tells every Muninn of this broker that a sample is in Kafka."""
+        self.confirmer("confirm", self.telemetry, "ot")
         (edge, device), = self.results
         self.start("muninn-results", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, self.result_model, "1.0.0",
                    self.opcua, "-", "-", self.telemetry, self.group, edge, "--hierarchy", self.registry / "mappings", self.stream, device.rpartition(":")[2],
-                   "--session", self.period, "--reconnect", "--primary-host", f"host-{edge}", "--store", self.work / "results-store", "--store-max-bytes", "50000000",
-                   "--store-max-age", "1h", "--confirm", "--joining-results", self.intake)
+                   "--session", self.period, *self.resends(edge, "50000000", "1h"), "--joining-results", self.intake)
 
     def joining_up(self):
         for topic in JOINING_TOPICS.values():
@@ -226,8 +238,11 @@ class E25(e21.E21):
         self.start("bridge-joining", "[BRIDGE] subscribed", "java", "-jar", self.jar["bridge"], "--mqtt", self.mqtt, "--kafka", self.servers, "--client-id", "joining-bridge",
                    *(x for name, topic in JOINING_TOPICS.items() for x in (f"--{name}-topic", topic)),
                    "--stop-file", self.work / "bridge-joining.stop", "--run-record", self.work / "bridge-joining-run.json")
-        self.start(f"muninn-{JOINING}", "session up", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, JOINING, "1.0.0", self.opcua, e21.NS,
-                   e21.FEEDS[JOINING][0], self.mqtt, e15.GROUP, f"feed-{JOINING}", "--hierarchy", self.registry / "mappings", "line2", "nutrunner1", "--session", "1000")
+        self.confirmer("confirm-joining", self.mqtt, "joining")
+        edge = f"feed-{JOINING}"
+        self.start(f"muninn-{JOINING}", f"waiting for host host-{edge}", "java", "-Xmx256m", "-jar", self.jar["muninn"], "feed", self.definitions, JOINING, "1.0.0", self.opcua, e21.NS,
+                   e21.FEEDS[JOINING][0], self.mqtt, e15.GROUP, edge, "--hierarchy", self.registry / "mappings", "line2", "nutrunner1", "--session", "1000", *self.resends(edge))
+        self.online(self.mqtt, edge)
 
     def down(self):
         super().down()
@@ -314,6 +329,8 @@ class E25(e21.E21):
         samples = self.recording / "samples"
         samples.mkdir()
         (samples / f"{JOINING_TOPICS['messages']}.jsonl").write_text(self.consumed(JOINING_TOPICS["messages"]), encoding="utf-8", newline="\n")
+        for name in ("dead-letter", "sessions"):
+            (self.recording / f"joining-{name}.jsonl").write_text(self.consumed(JOINING_TOPICS[name]), encoding="utf-8", newline="\n")
         shutil.copytree(self.work / "ledger", self.recording / "ledger")
         self.sindri("export", "--out", self.work / "records-all")
         for name in ("occupancy", "permits", "genealogy"):
@@ -356,6 +373,30 @@ class Lineage:
         self.code, self.said = done.returncode, done.stdout + done.stderr
 
 
+def messages(folder, topic="ot.messages"):
+    """What Forseti's capture has of this topic."""
+    return [x["value"] for p in sorted((folder / "capture" / topic).glob("*.jsonl")) for x in read_lines(p)]
+
+
+def gaps(sessions, but=()):
+    """Where the bridge saw that a message of an edge did not reach it. This has the first ones after a birth too, which only_again cannot tell
+    from what Muninn read before its host was there. Without one session-up there is nothing to go by."""
+    if not any(e["kind"] == "session-up" for e in sessions):
+        return ["no session-up"]
+    return [e for e in sessions if e["kind"] == "seq-gap" and e["device"] not in but]
+
+
+def only_again(rows, but=()):
+    """The numbers of each stream that did not come at once: they came when they were sent again, or never. What Muninn read before its host was there does not count:
+    it is older than the first number it sent at once. Sending again hides a loss on the way, and nobody cut anything here."""
+    first, again = {}, {}
+    for m in rows:
+        if m.get("sampleSeq") is not None and m["device"] not in but:
+            (again if m.get("isHistorical") else first).setdefault(m["sampleStream"], set()).add(m["sampleSeq"])
+    late = {s: sorted(set(range(min(numbers), max(numbers | again.get(s, set())) + 1)) - numbers) for s, numbers in first.items()}
+    return {s: numbers for s, numbers in {**{s: sorted(numbers) for s, numbers in again.items() if s not in first}, **late}.items() if numbers}
+
+
 def journal(folder, name):
     """The rows of a journal in the order they were written. Rows without a key report progress."""
     lines = [x for p in sorted((folder / "judged/journals" / name).glob("*.jsonl")) for x in read_lines(p)]
@@ -392,6 +433,9 @@ def check(a, folder):
             and compared["cuts"] == compared["cutsCompared"] > 0 and compared["groundTruth"]["ok"] is True and compared["keysAtLastCut"]["forseti.affected"] == 3
             and compared["keysAtLastCut"]["forseti.joining-results"] == len(joining_rows(folder)),
         "no-message-was-refused": captured["rates"]["rejected"] == 0 and captured["counts"]["ot.dead-letter"] == 0 and captured["counts"]["ot.messages"] > 1000,
+        "no-joining-process-was-refused": read_lines(folder / "joining-dead-letter.jsonl") == [],
+        "every-number-arrived-the-first-time": only_again([*messages(folder), *read_lines(folder / f"samples/{JOINING_TOPICS['messages']}.jsonl")]) == {},
+        "no-message-was-lost-on-the-way": gaps(messages(folder, "ot.sessions")) + gaps(read_lines(folder / "joining-sessions.jsonl")) == [],
         "the-lineage-holds": lineage.code == 0,
         "the-lineage-leads-to-the-definition-and-the-rules": all(x in lineage.said for x in (f"{TOOL}: tool-model 1.0.0", f"{RELEASE[0]} {RELEASE[1]}", f"signed head {STREAM}")),
     }

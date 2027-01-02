@@ -6,9 +6,11 @@
 import copy
 import hashlib
 import io
+import itertools
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -89,7 +91,7 @@ class SiteTest(unittest.TestCase):
             "commandGate": {"stream": "line", "certificates": [SEEN]},
             "telemetry": {"stream": "line", "group": "line", "periodMs": 250, "definitions": {"tool@1.0.0": "reading@1.0.0"}, "routing": "routing.json"},
             "joiningProcess": {"definition": "joining@1.0.0", "periodMs": 1000, "name": "joining-{equipment}"},
-            "joiningResults": {"definition": "result@1.0.0", "equipment": "results", "mapping": "intake.json", "name": "results", "periodMs": 250, "storeMaxBytes": 1000, "storeMaxAge": "1h"}}
+            "joiningResults": {"definition": "result@1.0.0", "equipment": "results", "mapping": "intake.json", "name": "results", "periodMs": 250, "storeMaxBytes": 1_000_000, "storeMaxAge": "1h"}}
 
     def keys(self, *ledgers):
         put(self.home / "registry/identity/authorized-keys.jsonl", json.dumps({"principal": "recipe-writer", "publicKey": "a"}).encode() + b"\n")
@@ -143,7 +145,7 @@ class SiteTest(unittest.TestCase):
 
     def test_the_whole_line(self):
         report = self.make()
-        self.assertEqual(sorted(["heimdall", "bridge-telemetry", "bridge-joining", "confirm", "muninn-results", *(f"muninn-joining-n{i}" for i in (1, 2, 3)),
+        self.assertEqual(sorted(["heimdall", "bridge-telemetry", "bridge-joining", "confirm", "confirm-joining", "muninn-results", *(f"muninn-joining-n{i}" for i in (1, 2, 3)),
                                  "muninn-line-station1-n1", "muninn-line-station1-n2", "muninn-line-station2-n3"]), report["services"])
         self.assertEqual((3, 3), (report["readEquipment"], report["commandedTools"]))
         self.assertEqual(["line", "results", "site", "station1", "station2"], report["equipmentWithoutSignals"])
@@ -178,6 +180,61 @@ class SiteTest(unittest.TestCase):
         sizes = {next(x.split()[1] for x in o.splitlines() if x.startswith("  name: muninn-")): o.partition("storage: ")[2].split()[0] for o in readers}
         self.assertEqual("1Gi", sizes.pop("muninn-results"))  # the one that keeps results
         self.assertEqual({"64Mi"}, set(sizes.values()))
+
+    def arguments(self, name):
+        """What the container of a workload gets, in the folder as Kubernetes would take it."""
+        found, = [o for o in self.rendered() if re.search(r"^kind: (Deployment|StatefulSet)$", o, re.M) and f"\n  name: {name}\n" in o]
+        lines = found.partition("      containers:\n")[2].partition("args:\n")[2].splitlines()
+        return [x.strip()[2:].strip("\"'") for x in itertools.takewhile(lambda x: x.startswith("        - "), lines)], found
+
+    def test_every_muninn_sends_again_what_did_not_arrive(self):
+        report = self.make(self.changed(telemetry={"storeMaxAge": "2h"}, joiningProcess={"storeMaxBytes": 65536}))
+        kept = {"muninn-line-station1-n1": ("2h", 8388608, "host-line-station1-n1"), "muninn-joining-n2": ("30m", 65536, "host-feed-joining-n2"), "muninn-results": ("1h", 1_000_000, "host-feed-results")}
+        for name, (age, most, host) in kept.items():
+            told, _ = self.arguments(name)
+            at = told.index("--reconnect")
+            self.assertEqual(["--reconnect", "--primary-host", host, "--store", "/data/store", "--store-max-bytes", str(most), "--store-max-age", age, "--confirm"], told[at:at + 10])
+        self.assertEqual({"telemetry": {"storeMaxAge": "2h", "storeMaxBytes": 8388608}, "joiningProcess": {"storeMaxAge": "30m", "storeMaxBytes": 65536},
+                          "joiningResults": {"storeMaxAge": "1h", "storeMaxBytes": 1_000_000}}, report["resending"])
+        self.assertEqual({"telemetry": ["host-feed-results", "host-line-station1-n1", "host-line-station1-n2", "host-line-station2-n3"],
+                          "commands": [f"host-feed-joining-n{i}" for i in (1, 2, 3)]}, report["hostsToAnnounce"])
+
+    def test_what_a_muninn_keeps_if_the_site_file_does_not_say(self):
+        site = self.changed(joiningResults={"storeMaxBytes": None, "storeMaxAge": None})
+        self.assertEqual({p: {"storeMaxAge": "30m", "storeMaxBytes": 8388608} for p in ("telemetry", "joiningProcess", "joiningResults")}, self.make(site)["resending"])
+        self.assertEqual("10m", self.make(self.changed(joiningResults={"storeMaxBytes": None, "storeMaxAge": "10m"}))["resending"]["joiningResults"]["storeMaxAge"])
+
+    def test_each_bridge_has_its_confirmer(self):
+        self.make(self.changed(telemetry={"storeMaxAge": "2h"}))
+        for name, url, topics, lookback in (("confirm", "$(TELEMETRY_URL)", "ot", 7_200_000), ("confirm-joining", "$(MQTT_URL)", "joining", 3_600_000)):
+            told, found = self.arguments(name)
+            self.assertEqual({"--kafka": "$(KAFKA)", "--mqtt": url, "--lookback-ms": str(lookback), "--messages-topic": f"{topics}.messages",
+                              "--dead-letter-topic": f"{topics}.dead-letter", "--client-id": f"muninn-{name}"}, dict(zip(told[::2], told[1::2])))
+            # Each selects its own pods only. The selector of a Deployment cannot be changed, and confirm had this one before.
+            self.assertEqual(f"app.kubernetes.io/name: {name}", found.partition("matchLabels:\n")[2].partition("\n  strategy")[0].strip())
+            self.assertEqual(3, found.count(f"app.kubernetes.io/name: {name}\n") + (name == "confirm"), found)
+            self.assertTrue("yggdrasil/kafka: \"yes\"" in found and "yggdrasil/mqtt: \"yes\"" in found)
+
+    def test_a_confirmer_without_the_other(self):
+        site = self.changed()
+        del site["joiningResults"], site["joiningProcess"]
+        self.assertTrue({"confirm"} == {s for s in self.make(site)["services"] if s.startswith("confirm")})
+        site = self.changed()
+        del site["joiningResults"], site["telemetry"]
+        report = self.make(site)
+        self.assertEqual(({"confirm-joining"}, ["commands"]), ({s for s in report["services"] if s.startswith("confirm")}, list(report["hostsToAnnounce"])))
+
+    def test_what_a_muninn_cannot_keep(self):
+        for part, most in (("telemetry", 33_554_432), ("joiningProcess", 33_554_432), ("joiningResults", 536_870_912)):
+            for wrong in (65_535, most + 1, "8388608", True, 1e6, None, 0):
+                site = self.changed()
+                site[part]["storeMaxBytes"] = wrong
+                self.refused(f"{part}.storeMaxBytes: a number from 65536 to {most} expected", site=site)
+            for wrong in ("", "30", "0m", "1.5h", "30 m", "1w", 30, None, "999999999d"):
+                site = self.changed()
+                site[part]["storeMaxAge"] = wrong
+                self.refused(f"{part}.storeMaxAge: a duration", site=site)
+            self.make(self.changed(**{part: {"storeMaxBytes": most, "storeMaxAge": "7d"}}))
 
     def test_the_ledger_is_sealed_by_a_person(self):
         report = self.make()
@@ -306,7 +363,7 @@ class SiteTest(unittest.TestCase):
                      "two services would have this name", site=site)
 
     def test_one_broker_for_both_bridges(self):
-        for commands, telemetry in (("tcp://broker:1883", "tcp://broker:1883"), ("tcp://Broker", "tcp://broker:1883"), ("ssl://10.20.0.9:1884", "tcp://10.20.0.9:1884")):
+        for commands, telemetry in (("tcp://broker:1883", "tcp://broker:1883"), ("tcp://Broker", "tcp://broker:1883"), ("ssl://10.20.0.9:1884", "tcp://10.20.0.9:1884"), ("broker:1883", "tcp://broker")):
             self.refused("commands and telemetry are the same broker", site=self.changed(addresses={"commands": commands, "telemetry": telemetry}))
         self.make(self.changed(addresses={"commands": "tcp://broker:1883", "telemetry": "tcp://broker:1884"}))
         alone = self.changed(addresses={"telemetry": "tcp://broker:1883"})  # with one bridge there is nothing to keep apart
