@@ -282,12 +282,22 @@ class Line:
 
     def audits(self):
         """The ledger as the edge left it, and a copy of it without its last entry."""
-        edge, = (p.parent for p in (self.kit / "ledger").rglob("ledger.head"))
-        cut = self.work / "cut"
+        edge, cut = self.edge(), self.work / "cut"
         shutil.copytree(edge, cut)
         last = max(cut.glob("*.jsonl"))
         last.write_bytes(b"".join(last.read_bytes().splitlines(keepends=True)[:-1]))
-        return [self.run("java", "-jar", self.jar["gates"], "command-log", "audit", d, "--keys", self.registry, ok=(0, 1)).stdout.strip() for d in (edge, cut)]
+        return [self.audit(d) for d in (edge, cut)]
+
+    def edge(self):
+        return next(p.parent for p in (self.kit / "ledger").rglob("ledger.head"))
+
+    def audit(self, folder):
+        return self.run("java", "-jar", self.jar["gates"], "command-log", "audit", folder, "--keys", self.registry, ok=(0, 1)).stdout.strip()
+
+    def sealed(self):
+        """Whether the edge's head counts its last entry. Heimdall writes the entry first: killed between the two, it leaves an entry that the
+        head does not know, and nobody can miss that one."""
+        return "later than the head" not in self.audit(self.edge())
 
     def selections(self):
         return [x.split("[SIM] select ")[1].strip() for x in (self.work / "sim.log").read_text(encoding="utf-8", errors="replace").splitlines() if "[SIM] select " in x]
@@ -326,6 +336,7 @@ def main():
         total += time.monotonic() - begun
         last = line.command(n)
         selected = line.selections()
+        line.wait(line.sealed, "Heimdall did not sign its last entry")
         line.stop("heimdall")
         code, manifest, changes = line.history()
         whole_ledger, cut_ledger = line.audits()
@@ -370,7 +381,7 @@ def main():
         "generated": {"submissionFiles": sum(1 for f in folder.rglob("*") if f.is_file()), "commandRules": whole["granted"], "toolsChangedInSecondRun": len(again["changed"]),
                       "services": len(made["services"]), "releaseBytes": made["releaseBytes"], "configMaps": kinds.count("ConfigMap")},
         "machineSeconds": {**line.seconds, "total": round(total, 1)},
-        "preflightRequests": after["requests"], "refusal": refused, "jarSha256": {k: digest(j) for k, j in line.jar.items()}}
+        "preflightRequests": after["requests"], "refusal": refused, "ledger": {"whole": whole_ledger, "cut": cut_ledger}, "jarSha256": {k: digest(j) for k, j in line.jar.items()}}
     text = json.dumps(report, indent=2) + "\n"
     (a.out / "report.json").write_text(text, encoding="utf-8", newline="\n")
     print(text)
