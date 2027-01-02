@@ -83,14 +83,14 @@ def stamp(at):
     return datetime.datetime.fromtimestamp(at / 1000, datetime.UTC).isoformat(timespec="milliseconds")
 
 
-def write(of, warranted, language, folder, profile):
+def write(of, warranted, language, folder, profile, files=FILES, times=TIMES, numbers=NUMBERS):
     """Writes the files of the plant and, in profile, how to read them. Tables or columns that `of` lacks are not written."""
     look, tables, known = LOOK[language], [], {}
     zone = zoneinfo.ZoneInfo(look["zone"])
     folder.mkdir(parents=True)
     profile.mkdir(parents=True)
     for table, lines in of.items():
-        file, titles, words, extra = FILES[language][table]
+        file, titles, words, extra = files[language][table]
         columns = [c for c in titles if any(c in r for r in lines) or not lines]
         back = {c: {v: k for k, v in w.items()} for c, w in words.items()}
         text = io.StringIO()
@@ -100,13 +100,13 @@ def write(of, warranted, language, folder, profile):
             cells = []
             for c in columns:
                 v = r[c]
-                if v and c in TIMES:
+                if v and c in times:
                     v = datetime.datetime.fromtimestamp(ms(v) / 1000, zone).strftime(look["form"][1])[:-3]
                 cells.append(back[c].get(v, v) if c in back else v)
             w.writerow([*cells, PEOPLE[language][n % 3] if n % 2 else REMARKS[language]])
         raw = text.getvalue().encode(look["encoding"])
         (folder / file).write_bytes((b"\xef\xbb\xbf" if language == "de" else b"") + raw)
-        kind = {c: {"base": "dateTime", "format": look["form"][0]} if c in TIMES else INTEGER if c in NUMBERS else STRING for c in columns}
+        kind = {c: {"base": "dateTime", "format": look["form"][0]} if c in times else INTEGER if c in numbers else STRING for c in columns}
         tables.append({"url": file, "dialect": {"encoding": look["encoding"], "delimiter": look["delimiter"]},
                        "tableSchema": {"columns": [*({"titles": titles[c], "name": c, "datatype": kind[c]} for c in columns), {"titles": extra, "suppressOutput": True}]}})
         known[table] = {"files": [file], **({"words": {c: w for c, w in words.items() if c in columns}} if words else {})}

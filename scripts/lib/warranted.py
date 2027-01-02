@@ -43,19 +43,17 @@ WHY = {
 State = collections.namedtuple("State", "who since until surely_since surely_until")  # the widest span and the one that is certain
 
 
-class Inquiry:
+Scans = collections.namedtuple("Scans", "numbers void nameless unclear first total lost")  # numbers: {number: the scan that stands}
+
+
+class Warranted:
+    """Records, and what their plant warrants about them."""
+
+    why, partial, totals, alone = WHY, "cars that the missing rows may speak of stay held", "scanTotals", "incidents."  # alone: a row of these lacks what WHY says itself
+
     def __init__(self, records):
         self.t, self.columns, self.resolution, self.claims = records["tables"], records["columns"], records["resolution"], records["claims"]
-        self.broken, self.items, self.at, self.found = collections.defaultdict(list), {}, {}, {}
-        for r in self.t["equipment"]:
-            if self.at.setdefault(r["tool"], r["station"]) != r["station"]:
-                self.broken[r["tool"]].append(("equipment", "the tool has two stations", [r["row"]]))
-        self.seen = collections.defaultdict(set)  # {station: cars}
-        for r in self.t["visits"]:
-            self.seen[r["station"]].add(r["unit"])
-        self.states = {s: self.read_visits(s) for s in set(self.at.values()) | set(self.seen)}
-        self.stops = {tool: self.read_signals(tool) for tool in self.at}
-        self.works = {tool: self.read_tightenings(tool) for tool in self.at}
+        self.broken, self.items, self.found = collections.defaultdict(list), {}, {}
 
     # ---------------------------------------------------------------------------------------------- what is warranted
 
@@ -75,15 +73,13 @@ class Inquiry:
         return (at - round(min(errors) * 1000) - self.resolution[table], at + round(min(errors) * 1000) + self.resolution[table]) if errors else None
 
     def note(self, item, state, where="", rows=(), detail=""):
-        stops, record = WHY[item]
-        if state == "partial" and not item.startswith("incidents."):
-            stops = "cars that the missing rows may speak of stay held"
+        stops, record = self.why[item]
+        if state == "partial" and not item.startswith(self.alone):
+            stops = self.partial
         self.items[item, state, where] = {"item": item, "state": state, "where": where, "detail": detail, "rows": list(rows)[:20], "stops": stops, "record": record}
 
-    # ---------------------------------------------------------------------------------------------- cars
-
-    def read_visits(self, station):
-        """Who may have stood at the station and who surely did, in order. None when the scans cannot tell."""
+    def usable(self, station, totals):
+        """The scan of every number of a station after its corrections, and what is missing."""
         rows, by_id, wrong = [], {}, self.broken[station]
         for r in self.t["visits"]:
             if r["station"] != station:
@@ -121,23 +117,47 @@ class Inquiry:
                 wrong.append(("visits", "two scans with one number", [numbers[n]["row"], last[0]["row"]]))
             else:
                 numbers[n] = last[0]
-        totals = [r for r in self.t.get("scanTotals", []) if r["station"] == station]
         if len({(r.get("first"), r["last"]) for r in totals}) > 1:
-            wrong.append(("scanTotals", "two last numbers of one station", [r["row"] for r in totals]))
-        first, total = max((r.get("first") or 1 for r in totals), default=1), max((r["last"] for r in totals), default=None)
+            wrong.append((self.totals, "two last numbers of one station", [r["row"] for r in totals]))
+        first, total = max((1 if r.get("first") is None else r["first"] for r in totals), default=1), max((r["last"] for r in totals), default=None)
         if numbers and (total is not None and max(numbers) > total or min(numbers) < first):
             wrong.append(("visits", "a number above the last one or below the first", [numbers[min(numbers)]["row"], numbers[max(numbers)]["row"]]))
-        if total is None and "scanTotals" in self.t:
-            self.note("scanTotals", "partial", station)
+        if total is None and self.totals in self.t:
+            self.note(self.totals, "partial", station)
         lost = (max(numbers, default=first - 1) if total is None else total) - first + 1 - len(numbers)
         if lost > 0 or unclear or nameless:
             self.note("visits-numbered", "partial", station, unclear + [r["row"] for r in nameless], f"{lost} numbers without a scan that can be used")
-        marks, void = [], set()  # (number, car that stands there after it, car that stood there before it, span)
+        void = {n for n, r in numbers.items() if r["step"] == "cancel"}
+        return Scans({n: numbers[n] for n in sorted(numbers) if n not in void}, void, nameless, unclear, first, total, lost)
+
+
+class Inquiry(Warranted):
+    def __init__(self, records):
+        super().__init__(records)
+        self.at = {}
+        for r in self.t["equipment"]:
+            if self.at.setdefault(r["tool"], r["station"]) != r["station"]:
+                self.broken[r["tool"]].append(("equipment", "the tool has two stations", [r["row"]]))
+        self.seen = collections.defaultdict(set)  # {station: cars}
+        for r in self.t["visits"]:
+            self.seen[r["station"]].add(r["unit"])
+        self.states = {s: self.read_visits(s) for s in set(self.at.values()) | set(self.seen)}
+        self.stops = {tool: self.read_signals(tool) for tool in self.at}
+        self.works = {tool: self.read_tightenings(tool) for tool in self.at}
+
+    # ---------------------------------------------------------------------------------------------- cars
+
+    def read_visits(self, station):
+        """Who may have stood at the station and who surely did, in order. None when the scans cannot tell."""
+        scans = self.usable(station, [r for r in self.t.get("scanTotals", []) if r["station"] == station])
+        if scans is None:
+            return None
+        numbers, void, nameless, _, first, total, lost = scans
+        wrong = self.broken[station]
+        marks = []  # (number, car that stands there after it, car that stood there before it, span)
         for n in sorted(numbers):
             r = numbers[n]
-            if r["step"] == "cancel":
-                void.add(n)
-            elif r["unit"] is not None and (span := self.span("visits", (station,), r["scannedAt"])):
+            if r["unit"] is not None and (span := self.span("visits", (station,), r["scannedAt"])):
                 marks.append((n, r["unit"] if r["step"] == "arrive" else "", r["unit"] if r["step"] == "depart" else "", span))
         out, (last, there, since) = [], (first - 1, ANYONE, (-EVER, -EVER))
         late = (-EVER, 0)  # the latest time that an earlier number surely has, and its row

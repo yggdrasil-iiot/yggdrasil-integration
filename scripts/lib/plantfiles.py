@@ -4,6 +4,7 @@ tables.json describes the files in CSVW (W3C CSV on the Web), the part of it lis
 column of a file is listed there. One that stays at the plant has suppressOutput. site.json says which file holds which table, what the words of
 the plant mean, its time zone, and what the plant warrants about its records."""
 
+import collections
 import csv
 import datetime
 import hashlib
@@ -32,6 +33,11 @@ STAYS = {"status"}  # read at the plant, never handed out: part of what the plan
 CLAIMS = {"clock-error": {"of", "seconds"}, "visits-numbered": set(), "visits-corrected": set(), "one-car": set(), "tool-stays": set(), "incident-final": set(),
           "results-real": set(), "running-read": {"periodSeconds", "minRunSeconds"}}
 CLOCKS = ("visits", "tightenings", "signals", "incidents")
+# What an inquiry reads: a name for the exported format, its tables, the columns that are never empty and those that stay, the claims with what each
+# needs, the tables with a clock, the tables it cannot do without, the one that lists the equipment, and the claims that need from and to.
+# A column of kind "text" stays too: only whether there is one leaves. never_empty holds columns, or one column of one table as table.column.
+Form = collections.namedtuple("Form", "name tables never_empty stays claims clocks needs equipment dated")
+INCIDENT = Form("past-incident/1", TABLES, NEVER_EMPTY, STAYS, CLAIMS, CLOCKS, ("equipment", "visits", "incidents"), "equipment", {"visits-numbered"})
 CSVW = {"group": {"@context", "tables"}, "table": {"url", "dialect", "tableSchema"}, "dialect": {"delimiter", "encoding", "header", "quoteChar"},
         "schema": {"columns"}, "column": {"titles", "name", "datatype", "suppressOutput", "null"}, "datatype": {"base", "format"}}
 UNITS = {"yyyy": (r"(?P<Y>\d{4})", None), "MM": (r"(?P<m>\d\d)", None), "dd": (r"(?P<d>\d\d)", None), "HH": (r"(?P<H>\d\d)", 3_600_000), "mm": (r"(?P<M>\d\d)", 60_000),
@@ -63,8 +69,8 @@ def pattern(form):
                 raise Refused(f"date format {form!r}: not supported: {form[at]}")
             out, at = out + re.escape(form[at]), at + 1
     there = [f"(?P<{g}>" in out for g in "YmdHMSf"]
-    if not all(there[:4]) or there != sorted(there, reverse=True):
-        raise Refused(f"date format {form!r}: a day and an hour are needed, and nothing between them and the finest part may be left out")
+    if not all(there[:3]) or there != sorted(there, reverse=True):
+        raise Refused(f"date format {form!r}: a day is needed, and nothing between them and the finest part may be left out")
     return re.compile(out), fine
 
 
@@ -74,7 +80,7 @@ def instant(text, form, zone):
     if not found:
         raise ValueError(f"{text!r} does not have the format said")
     of = found.groupdict()
-    at = datetime.datetime(int(of["Y"]), int(of["m"]), int(of["d"]), int(of["H"]), int(of.get("M") or 0), int(of.get("S") or 0), int(of.get("f") or 0) * 1000)
+    at = datetime.datetime(int(of["Y"]), int(of["m"]), int(of["d"]), int(of.get("H") or 0), int(of.get("M") or 0), int(of.get("S") or 0), int(of.get("f") or 0) * 1000)
     if of.get("z"):
         at = datetime.datetime.fromisoformat(at.isoformat() + of["z"].replace("Z", "+00:00"))
     else:
@@ -113,10 +119,11 @@ def inside(folder, url):
 class Plant:
     """tables: {table: [{column: value, "row": its number}]}; absent columns are in no row. Times are ms, empty cells None."""
 
-    def __init__(self, folder, tables, site):
+    def __init__(self, folder, tables, site, form=INCIDENT):
+        self.form = form
         self.folder, self.site = folder, only("site.json", site, {"timezone", "tables", "sameWhen", "claims"})
         self.zone = zoneinfo.ZoneInfo(site["timezone"]) if site.get("timezone") else None
-        self.same = only("sameWhen", site.get("sameWhen", {}), {k for of in TABLES.values() for k, (kind, _) in of.items() if str(kind).isupper()})
+        self.same = only("sameWhen", site.get("sameWhen", {}), {k for of in form.tables.values() for k, (kind, _) in of.items() if str(kind).isupper()})
         only("tables.json", tables, CSVW["group"])
         if tables.get("@context") != "http://www.w3.org/ns/csvw":
             raise Refused("tables.json: @context is not http://www.w3.org/ns/csvw")
@@ -124,9 +131,9 @@ class Plant:
         if len(described) != len(tables["tables"]):
             raise Refused("tables.json: a file is described twice")
         self.tables, self.columns, self.resolution, self.report, self.lines = {}, {}, {}, [], []
-        for table, of in only("site.json tables", site["tables"], set(TABLES)).items():
+        for table, of in only("site.json tables", site["tables"], set(form.tables)).items():
             only(table, of, {"files", "words", "where"})
-            only(f"words of {table}", of.get("words", {}), {c for c, (kind, _) in TABLES[table].items() if isinstance(kind, tuple)})
+            only(f"words of {table}", of.get("words", {}), {c for c, (kind, _) in form.tables[table].items() if isinstance(kind, tuple)})
             if any(not isinstance(v, list) for v in (of["files"], *of.get("where", {}).values())):
                 raise Refused(f"{table}: files and every where are lists")
             self.tables[table], self.columns[table], self.resolution[table] = [], set(), 1
@@ -136,11 +143,13 @@ class Plant:
                 self.read(table, described.pop(url), of)
         if described:
             raise Refused(f"described but of no table: {', '.join(described)}")
-        for needed in ("equipment", "visits", "incidents"):
+        for needed in form.needs:
             if not self.tables.get(needed):
                 raise Refused(f"without {needed} there is no question to ask")
         self.alike()
-        self.withdraw()
+        self.withdrawn = []
+        if "incidents" in form.tables:
+            self.withdraw()
         self.claims = self.read_claims(site.get("claims", []))
 
     def read(self, table, described, of):
@@ -161,7 +170,7 @@ class Plant:
         titles = [c["titles"] for c in columns]
         if header != titles or len(set(titles)) != len(titles):
             raise Refused(f"{url}: its columns are {header}, described are {titles}")
-        known, names = TABLES[table], [c.get("name") for c in columns if not c.get("suppressOutput")]
+        known, names = self.form.tables[table], [c.get("name") for c in columns if not c.get("suppressOutput")]
         where = of.get("where", {})
         if len(set(names)) != len(names) or set(names) - set(known) or any(k not in titles for k in where):
             raise Refused(f"{url}: columns are named twice or unknown: {names}")
@@ -202,14 +211,14 @@ class Plant:
             for c, cell in zip(columns, cells):
                 if c.get("name") in names and not c.get("suppressOutput"):
                     try:
-                        row[c["name"]] = self.value(c["name"], known[c["name"]][0], None if cell == c.get("null", "") else cell, of.get("words", {}), forms)
+                        row[c["name"]] = self.value(table, c["name"], known[c["name"]][0], None if cell == c.get("null", "") else cell, of.get("words", {}), forms)
                     except ValueError as why:
                         raise Refused(f"{url}, line {lines.line_num}, {c['name']}: {why}") from None
             self.tables[table].append(row)
             kept += 1
         self.report.append({"file": url, "sha256": sha(raw), "table": table, "rows": kept, "rowsNotAsked": left, "staysHere": [c["titles"] for c in columns if c.get("suppressOutput")]})
 
-    def value(self, name, kind, cell, words, forms):
+    def value(self, table, name, kind, cell, words, forms):
         if cell is not None and name in words:
             if cell not in words[name]:
                 raise ValueError(f"{cell!r} is not among the words of site.json")
@@ -221,21 +230,23 @@ class Plant:
             for how in self.same.get(name, []):
                 cell = cell if cell is None else {"trim": str.strip, "upper": str.upper}[how](cell)
             cell = cell or None
+        elif kind == "text":
+            cell = cell if (cell or "").strip() else None  # as it was written
         elif cell is not None:
             if kind == "number" and not re.fullmatch(r"\d{1,15}", cell):
                 raise ValueError(f"{cell!r} is not a whole number")
             cell = int(cell) if kind == "number" else instant(cell, forms[name], self.zone)
-        if cell is None and name in NEVER_EMPTY:
+        if cell is None and self.form.never_empty & {name, f"{table}.{name}"}:
             raise ValueError("is empty")
         return cell
 
     def alike(self):
         """Under another name nobody can see any more that two spellings are one car."""
-        for kind in {k for of in TABLES.values() for k, _ in of.values() if str(k).isupper()}:
+        for kind in {k for of in self.form.tables.values() for k, _ in of.values() if str(k).isupper()}:
             seen = {}
             for table, of in self.tables.items():
                 for name in self.columns[table]:
-                    if TABLES[table][name][0] == kind:
+                    if self.form.tables[table][name][0] == kind:
                         for r in of:
                             if r[name] is not None:
                                 seen.setdefault("".join(r[name].split()).casefold(), set()).add(r[name])
@@ -259,20 +270,21 @@ class Plant:
             self.tables["scope"] = [r for r in self.tables["scope"] if r["incidentId"] not in gone]
 
     def read_claims(self, given):
-        ids, out = {v for r in self.tables["equipment"] for v in (r["station"], r["tool"])}, []
-        if both := {r["station"] for r in self.tables["equipment"]} & {r["tool"] for r in self.tables["equipment"]}:
+        listed = self.tables[self.form.equipment]
+        ids, out = {v for r in listed for v in (r["station"], r.get("tool")) if v}, []
+        if both := {r["station"] for r in listed} & {r.get("tool") for r in listed}:
             raise Refused(f"{sorted(both)[0]!r} is a station and a tool")
         for n, c in enumerate(given, 1):
-            if c.get("id") not in CLAIMS:
+            if c.get("id") not in self.form.claims:
                 raise Refused(f"claim {n}: unknown: {c.get('id')!r}")
-            of = CLAIMS[c["id"]]
+            of = self.form.claims[c["id"]]
             only(f"claim {n}", c, {"id", "saidBy", "basis", "from", "to", "equipment"} | of)
             if not c.get("saidBy") or not c.get("basis") or of - set(c):
                 raise Refused(f"claim {n} ({c['id']}): needs {', '.join(sorted({'saidBy', 'basis'} | of))}")
-            if any(type(c[k]) not in (int, float) or not 0 < c[k] < 1e9 for k in of - {"of"}) or "of" in of and c["of"] not in CLOCKS:
-                raise Refused(f"claim {n} ({c['id']}): a number above 0 is needed, and `of` is one of {', '.join(CLOCKS)}")
-            if c["id"] == "visits-numbered" and not ("from" in c and "to" in c):
-                raise Refused(f"claim {n} (visits-numbered): say from when to when the file reaches")
+            if any(type(c[k]) not in (int, float) or not 0 < c[k] < 1e9 for k in of - {"of"}) or "of" in of and c["of"] not in self.form.clocks:
+                raise Refused(f"claim {n} ({c['id']}): a number above 0 is needed, and `of` is one of {', '.join(self.form.clocks)}")
+            if c["id"] in self.form.dated and not ("from" in c and "to" in c):
+                raise Refused(f"claim {n} ({c['id']}): say from when to when the file reaches")
             if not isinstance(c.get("equipment", []), list) or set(c.get("equipment", [])) - ids:
                 raise Refused(f"claim {n} ({c['id']}): equipment is a list of stations and tools that the files know")
             limits = {k: round(datetime.datetime.fromisoformat(c[k]).timestamp() * 1000) for k in ("from", "to") if k in c and datetime.datetime.fromisoformat(c[k]).tzinfo}
@@ -284,7 +296,7 @@ class Plant:
         return out
 
     def records(self):
-        return {"tables": self.tables, "columns": {t: sorted(c - STAYS) for t, c in self.columns.items()}, "resolution": self.resolution, "claims": self.claims}
+        return {"tables": self.tables, "columns": {t: sorted(c - self.form.stays) for t, c in self.columns.items()}, "resolution": self.resolution, "claims": self.claims}
 
 
 def export(plant, out, keep, conclusion=None):
@@ -307,20 +319,23 @@ def export(plant, out, keep, conclusion=None):
             raise Refused("two ids got one name: export again")
         return other
 
-    files, records = {}, plant.records()
+    files, records, form, texts = {}, plant.records(), plant.form, []
     for table, of in records["tables"].items():
-        columns = ["row", *(c for c in TABLES[table] if c in records["columns"][table])]
+        columns = ["row", *(c for c in form.tables[table] if c in records["columns"][table])]
         text = io.StringIO()
         w = csv.writer(text, lineterminator="\n")
         w.writerow(columns)
         for r in of:
             line = [r["row"]]
             for c in columns[1:]:
-                kind, v = TABLES[table][c][0], r[c]
+                kind, v = form.tables[table][c][0], r[c]
+                if kind == "text" and v is not None:
+                    texts.append((table, r["row"], line[1], c, v))
+                    v = "written"
                 line.append("" if v is None else name(kind, v) if str(kind).isupper() else iso(v + shift) if kind == "time" else v)
             w.writerow(line)
         files[f"{table}.csv"] = text.getvalue().encode()
-    kinds = {r[c]: k for r in records["tables"]["equipment"] for c, k in (("station", "STATION"), ("tool", "TOOL"))}
+    kinds = {r[c]: k for r in records["tables"][form.equipment] for c, k in (("station", "STATION"), ("tool", "TOOL")) if r.get(c)}
     claims = [{**c, **{k: iso(c[k] + shift) for k in ("from", "to") if k in c}, **({"equipment": [name(kinds[e], e) for e in c["equipment"]]} if "equipment" in c else {})}
               for c in records["claims"]]
     files["claims.json"] = (json.dumps(claims, indent=1) + "\n").encode()
@@ -329,7 +344,7 @@ def export(plant, out, keep, conclusion=None):
         salt = secrets.token_bytes(32)
         sealed = sha(salt + conclusion.read_bytes())
         (keep / "seal.json").write_text(json.dumps({"salt": salt.hex(), "file": conclusion.name, "sealed": sealed}, indent=1) + "\n", encoding="utf-8", newline="\n")
-    files["manifest.json"] = (json.dumps({"format": "past-incident/1", "resolutionMs": records["resolution"], "sealedConclusion": sealed,
+    files["manifest.json"] = (json.dumps({"format": form.name, "resolutionMs": records["resolution"], "sealedConclusion": sealed,
                                           "sha256": {f: sha(b) for f, b in files.items()}}, indent=1) + "\n").encode()
     for file, raw in files.items():
         (out / file).write_bytes(raw)
@@ -337,14 +352,17 @@ def export(plant, out, keep, conclusion=None):
         csv.writer(f, lineterminator="\n").writerows([("name", "kind", "original"), *((k, kind, v) for k, (kind, v) in sorted(names.items()))])
     with open(keep / "rows.csv", "w", encoding="utf-8", newline="") as f:
         csv.writer(f, lineterminator="\n").writerows([("table", "row", "file", "line"), *plant.lines])
-    (keep / "export.json").write_text(json.dumps({"key": key.hex(), "shiftMs": shift, "files": plant.report, "withdrawn": plant.withdrawn, "claims": plant.site.get("claims", []),
+    if any(kind == "text" for of in form.tables.values() for kind, _ in of.values()):
+        with open(keep / "texts.csv", "w", encoding="utf-8", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows([("table", "row", "of", "column", "text"), *texts])
+    (keep / "export.json").write_text(json.dumps({"key": key.hex(), "shiftMs": shift, "files": plant.report, "withdrawn": plant.withdrawn, "timezone": plant.site.get("timezone"), "claims": plant.site.get("claims", []),
                                                   "manifest": sha(files["manifest.json"])}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
-def handed_out(folder):
+def handed_out(folder, of=INCIDENT):
     """The records of an exported folder, as Plant.records() gives them."""
     manifest = load(folder / "manifest.json")
-    if manifest.get("format") != "past-incident/1":
+    if manifest.get("format") != of.name:
         raise Refused("manifest.json: another format")
     if {p.name for p in folder.iterdir()} != {*manifest["sha256"], "manifest.json"}:
         raise Refused("the folder does not hold the files that were exported")
@@ -354,11 +372,11 @@ def handed_out(folder):
     form, tables, columns = pattern("yyyy-MM-ddTHH:mm:ss.SSSXXX")[0], {}, {}
     for file in manifest["sha256"]:
         table = file.removesuffix(".csv")
-        if table in TABLES:
+        if table in of.tables:
             with open(folder / file, encoding="utf-8", newline="") as f:
                 lines = csv.DictReader(f)
                 columns[table] = [c for c in lines.fieldnames if c != "row"]
-                kinds = {c: TABLES[table][c][0] for c in columns[table]}
+                kinds = {c: of.tables[table][c][0] for c in columns[table]}
                 tables[table] = [{"row": int(r["row"]), **{c: None if r[c] == "" else int(r[c]) if k == "number" else instant(r[c], form, None) if k == "time" else r[c] for c, k in kinds.items()}}
                                  for r in lines]
     claims = [{**c, **{k: instant(c[k], form, None) for k in ("from", "to") if k in c}} for c in load(folder / "claims.json")]
