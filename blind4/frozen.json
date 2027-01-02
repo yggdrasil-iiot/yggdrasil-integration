@@ -1,0 +1,41 @@
+{
+  "beacon": {
+    "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+    "round": 35350534,
+    "at": "2027-01-02T01:56:06Z"
+  },
+  "incidents": 600,
+  "withBrokenGuarantees": {
+    "vanish": 100,
+    "reset": 100,
+    "order": 100,
+    "swap-back": 100
+  },
+  "files": {
+    ".github/workflows/e46.yml": "0b0df653d4df72581729e1541248d736a574d26dee8da9ce3c4e7783273aa2eb",
+    "blind4/plant/audit.py": "c615774ee0545d29063d2bb5f59b62f4f77110dfd39c7e136357b9ec4d995484",
+    "blind4/plant/AUTHOR.md": "6ce554e1003e66bc578edc9e8a356975c9d2ca680ac50b997ea6b9ca63027668",
+    "blind4/plant/plant.py": "e11fa7df20391545bb53230ba8aad814c2e51a57bfb2319296f9dcbd1ae9dd98",
+    "blind4/plant/possible.py": "72eefb70394a6a504393e3a052605097bad634002573650ff8ff1e6a335c86af",
+    "blind4/plant/records.py": "a39148495147b736a9fa22c0e0ef9d2a9a5d0da38dc151e0959368e5b033412a",
+    "blind4/plant/score.py": "0b5874bf76c97d2a636b19c71ab466700ce316b612178672bd51e116bf9681a2",
+    "blind4/plant/test_plant.py": "e724bd10cd3ce32a2626b1c1929f828a9c115449d14cd690af0b7aeab877bac6",
+    "blind4/SPEC.md": "aa0f8bfa346cd023e48571721672b1637956fa4da0ded9f5ebedd72a8e31441e",
+    "blind4/sql/best.sql": "710f16e1d3084695fcc4573d9035ec360ac0e6583cf502f5946601b113772ed7",
+    "blind4/sql/NOTES.md": "bf8b8ef0b963a46a015e9c3f0f4d9ee4d691646c9cc15e0c0d77b51124092dc0",
+    "blind4/sql/plain.sql": "1746ba6375582ac173dc81d70f937ad92af4d42bd85d7fcc7f5262667fcd4330",
+    "blind4/sql/run.py": "85b602b180ccae807447a2b6c316efc861b7d4ad44450c838f6f13c185d173c7",
+    "blind4/sql/test_sql.py": "aa7435d0a36b6b106a89f192784f3c5bf3795c5d0b02876f92d5d514e9d08341",
+    "scripts/blind_answers.py": "ee1d68176d31c3abe318ec203c3ad09a53e60ebbcc75b3bd837351bb046adb04",
+    "scripts/blind_exam.py": "c55f8e02cd6a9f9d2d0a4482ea90e6f1aaa9b9e6fed36c88c676bac0fc2f1b0a",
+    "scripts/check_exam.py": "22c16d07d7fb92fd347f4b60f162555bf256417ce95b538e3f5c059338ee94b7",
+    "scripts/lib/blindfeed.py": "9e1282eec96c9b008330fc8314e1343a7aa01d0c5d5a99bf461f84e85556671f",
+    "scripts/lib/checkwork.py": "119d5790fe637da7cd3a0af75cdfafcbdb2e0afac8e99df07624ac2a501c0397",
+    "scripts/lib/checkwork_gaps.py": "9c45965a10f98746149aafc00bf1446fd88ef9368a5d34ed445aca8b9eb3f7ec",
+    "scripts/lib/checkwork_test.py": "257119708018a7ee068fc62eb5e203feaa6fd6553a5a6568a4eb13384fa6df7c",
+    "scripts/lib/inquiry.py": "3809c9cf863a0f191e1bc607a482287822a3ab4bc0361a38ec5fbc2a0cabcd79",
+    "scripts/lib/line4.py": "36f15d8a5ddc3b0fbafb56b3a77e5ea0c51753c937fa171a6ffc64740703b679",
+    "scripts/lib/lostwork.py": "ecb4001952d42c63c2b78011b757b927c2d98863253acbba0c3c9fdb888a049a",
+    "scripts/run-e46.sh": "7a82b891b7e03c36bfc62ba7cb154f41570812003b3c5921c15aab40e2851a30"
+  }
+}
