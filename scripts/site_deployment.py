@@ -8,7 +8,8 @@ The site file says what no release knows: the addresses, the images, and how eac
 its own folder.
 
   registry, definitions   the folder that Bifrost published the release into, and the one with the definitions for Muninn
-  addresses               plant, commands, telemetry, kafka, database (jdbc:postgresql://...), temporal
+  addresses               plant, commands, telemetry, kafka, database (jdbc:postgresql://...), temporal. With telemetry and joiningProcess,
+                          commands and telemetry are two brokers: each bridge writes down everything its broker has
   network                 plant, mqtt, kafka, database, temporal: the CIDRs (or NetworkPolicy peers) of an address that is a DNS
                           name with a dot
   images                  heimdall, muninn, bridge, confirm, hermod: the reference in the site's own registry
@@ -215,6 +216,14 @@ class Site:
             self.wrong(f"addresses.{name}: missing")
         return f"$({variable})"
 
+    def broker(self, name):
+        """The host and the port of an MQTT address, to see whether two are the same. Two names of one broker look different here."""
+        try:
+            url = urllib.parse.urlsplit(str(self.addresses.get(name) or ""))
+            return url.hostname and (url.hostname.rstrip("."), url.port or (8883 if url.scheme in ("ssl", "tls", "mqtts") else 1883))
+        except ValueError:
+            return None
+
     def stream(self, part, name):
         if name not in self.streams:
             try:
@@ -380,6 +389,9 @@ class Site:
         release = self.stream("commandGate", gate["stream"])
         if not release:
             return
+        if "telemetry" in self.given and self.broker("commands") == self.broker("telemetry") is not None:
+            self.wrong("addresses: commands and telemetry are the same broker. Each bridge writes down everything its broker has, so the readings would also go to "
+                       "joining.messages, and the joining processes to ot.messages. Give them two brokers")
         for equipment, binding in release.commands().items():
             name = given["name"].replace("{equipment}", equipment)
             namespace, _, node = binding["method"]["objectNodeId"].removeprefix("nsu=").partition(";s=")

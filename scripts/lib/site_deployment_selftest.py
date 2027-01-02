@@ -305,6 +305,14 @@ class SiteTest(unittest.TestCase):
         self.refused("network.plant: missing", "addresses.commands: missing", "reading@2.0.0 is not published", "nowhere.json is not there", "n1 is already read",
                      "two services would have this name", site=site)
 
+    def test_one_broker_for_both_bridges(self):
+        for commands, telemetry in (("tcp://broker:1883", "tcp://broker:1883"), ("tcp://Broker", "tcp://broker:1883"), ("ssl://10.20.0.9:1884", "tcp://10.20.0.9:1884")):
+            self.refused("commands and telemetry are the same broker", site=self.changed(addresses={"commands": commands, "telemetry": telemetry}))
+        self.make(self.changed(addresses={"commands": "tcp://broker:1883", "telemetry": "tcp://broker:1884"}))
+        alone = self.changed(addresses={"telemetry": "tcp://broker:1883"})  # with one bridge there is nothing to keep apart
+        del alone["joiningProcess"]
+        self.make(alone)
+
     def test_what_the_site_file_may_not_say(self):
         self.refused("commandGate.settings.POLICY_PATH", site=self.changed(commandGate={"settings": {"POLICY_PATH": "/tmp/policy.json"}}))
         self.refused("identityKey: not known here", site=self.changed(commandGate={"identityKey": "key"}))
